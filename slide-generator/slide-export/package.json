@@ -1,0 +1,17 @@
+{
+  "name": "slide-export",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test ../tests/conversion.test.mjs ../tests/presentation-plan.test.mjs ../tests/render.test.mjs ../tests/render-slots.test.mjs ../tests/slides.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "devDependencies": {
+    "@slidev/cli": "^53.1.0",
+    "@slidev/theme-default": "^0.25.0",
+    "jszip": "^3.10.2",
+    "playwright-chromium": "^1.65.1"
+  }
+}
