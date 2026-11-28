@@ -73,3 +73,10 @@ We also listed candidate features to consider after the core pipeline works:
 **What:** Brian takes over the code steward role from Eddy after PR #27. 
 **Who:** All team members.  
 **Why:** Every member records as code steward at least once.
+
+## 2026-11-28 — Slide Generator scope and PR split
+
+**What:** Agreed to simplify the Slide Generator website and split the work from [PR #25](https://github.com/cca814/ai-in-the-loop-final-project/pull/25).
+**Outcome:** Use English for the website. Keep `report.md` editable and `slides.md` read-only. Disable public GitHub repository URL loading and on-demand repository reading. Deliver two PRs: the frontend first, followed by backend API integration. For now, the backend PR will support only Gemini and remove the other provider implementations and settings; this does not rule out adding providers later.
+**Who:** All team members.
+**Why:** To reduce UI complexity and review the frontend and backend changes separately.

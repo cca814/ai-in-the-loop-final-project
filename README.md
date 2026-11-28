@@ -31,3 +31,7 @@ Then open <http://localhost:3000/api/health>. To check the whole flow, run `npm 
 - Design: [Slide Generator](docs/slide-generator.md), [Intent Supervisor](docs/intent-supervisor.md)
 - [Decisions log](DECISIONS.md)
 - [AI usage guidelines](ai_usage_guidelines.md)
+
+## Report frontend
+
+See [setup, usage and checks](slide-generator/README.md). The frontend supports Markdown editing, preview, split scrolling and downloads. Data loading, report generation and presentation exports will be connected in a separate backend PR.
