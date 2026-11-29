@@ -1,25 +1,32 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import MarkdownEditor from './markdown-editor';
-import { parseRecentProjects, readRecentProjects, rememberProject, subscribeRecentProjects } from './recent-projects';
 import { WorkspaceActionError } from './workspace-types';
-import type { ExportKind, WorkspaceActions, WorkspaceErrorCode, WorkspaceState } from './workspace-types';
+import type { ExportKind, WorkspaceActions, WorkspaceErrorCode, WorkspaceProject, WorkspaceState } from './workspace-types';
 import './workspace.css';
 
 const defaultBrief = 'Introduce the project and its overall architecture, then summarize recent progress and outstanding issues.';
 const errorMessages: Record<WorkspaceErrorCode, string> = {
-  empty_states: 'This project has no Project States yet.',
-  project_mismatch: 'The returned States do not match the requested project.',
+  project_mismatch: 'The returned State does not match the selected project.',
   empty_report: 'No report was returned. Your current draft has been kept.',
   empty_slides: 'No slide source was returned. Your current source has been kept.',
+  not_found: 'No current State is available for this project.',
+  invalid_response: 'The server returned incomplete or inconsistent data. Your current content has been kept.',
+  not_configured: 'The server Gemini configuration is missing or invalid. Check GEMINI_API_KEY and GEMINI_MODEL on the server.',
+  invalid_model_output: 'The model output failed validation. Your current content has been kept. Try again or simplify the brief.',
+  invalid_report: 'Each report page needs a title and Speaker Notes. HTML, executable expressions and code fences are not supported.',
+  invalid_request: 'The request is invalid. Load the project again and use a brief of at most 4,000 characters.',
+  request_too_large: 'The request is too large. Shorten the brief or report.',
+  invalid_slides: 'The slide source is invalid or contains unsupported syntax. Generate it again from the report.',
+  render_not_configured: 'Presentation export is not configured on the server yet.',
+  render_busy: 'The presentation renderer is busy. Please try again shortly.',
+  render_failed: 'Presentation export failed. Your report and slide source have been kept.',
+  popup_blocked: 'Allow pop-ups for this site, then open the presentation again.',
   unavailable: 'The service is unavailable. Please try again later.',
   rate_limited: 'The service is busy. Please wait before trying again.',
 };
-type ReportSource = { key: string; label: string };
-type Draft = { markdown: string; source: ReportSource | null };
-type Slides = { markdown: string; report: string; sourceKey: string | null; automaticEffects: boolean };
+type Slides = { markdown: string; report: string; automaticEffects: boolean };
 
 function download(markdown: string, filename: string) {
   const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }));
@@ -30,15 +37,13 @@ function download(markdown: string, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function ReportWorkspace({ actions = {} }: { actions?: WorkspaceActions }) {
+export default function ReportWorkspace({ actions }: { actions: WorkspaceActions }) {
   const [projectId, setProjectId] = useState('');
-  const recent = parseRecentProjects(useSyncExternalStore(subscribeRecentProjects, readRecentProjects, () => '[]'));
-  const [states, setStates] = useState<WorkspaceState[]>([]);
-  const [end, setEnd] = useState(0);
-  const [start, setStart] = useState(0);
-  const [includeRange, setIncludeRange] = useState(false);
+  const [projects, setProjects] = useState<WorkspaceProject[]>([]);
+  const [projectsLoaded, setProjectsLoaded] = useState(false);
+  const [selected, setSelected] = useState<WorkspaceState | null>(null);
   const [brief, setBrief] = useState(defaultBrief);
-  const [draft, setDraft] = useState<Draft>({ markdown: '', source: null });
+  const [report, setReport] = useState('');
   const [slides, setSlides] = useState<Slides | null>(null);
   const [confirmed, setConfirmed] = useState<string | null>(null);
   const [automaticEffects, setAutomaticEffects] = useState(true);
@@ -47,17 +52,11 @@ export default function ReportWorkspace({ actions = {} }: { actions?: WorkspaceA
   const busy = useRef(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const report = draft.markdown;
-  const selected = states[end];
-  const selectedStates = states.slice(includeRange ? start : end, end + 1);
-  const selectionKey = JSON.stringify(selectedStates.map(state => [state.project_id, state.event_id, state.source_commit_sha]));
-  const sourceMismatch = !!draft.source && draft.source.key !== selectionKey;
-  const slidesCurrent = !!slides && slides.report === report
-    && slides.sourceKey === (draft.source?.key ?? null)
-    && slides.automaticEffects === automaticEffects;
-  const canGenerateReport = !!actions.generateReport && !!selected;
-  const canGenerateSlides = !!actions.generateSlides && !!report.trim() && !sourceMismatch;
-  const canExport = !!actions.exportSlides && slidesCurrent && !sourceMismatch && confirmed === report;
+  const slidesCurrent = !!slides && slides.report === report && slides.automaticEffects === automaticEffects;
+  const projectChanged = !!selected && selected.project_id !== projectId;
+  const canGenerateReport = !!selected && !projectChanged;
+  const canGenerateSlides = !!report.trim() && !projectChanged;
+  const canExport = slidesCurrent && confirmed === report && !projectChanged;
 
   useEffect(() => {
     if (!report && !slides) return;
@@ -66,7 +65,7 @@ export default function ReportWorkspace({ actions = {} }: { actions?: WorkspaceA
     return () => window.removeEventListener('beforeunload', warn);
   }, [report, slides]);
 
-  async function run(label: string, operation: () => Promise<void>) {
+  const run = useCallback(async (label: string, operation: () => Promise<void>) => {
     if (busy.current) return;
     busy.current = true;
     setPending(label);
@@ -82,46 +81,46 @@ export default function ReportWorkspace({ actions = {} }: { actions?: WorkspaceA
       busy.current = false;
       setPending('');
     }
-  }
+  }, []);
 
-  function handleLoad(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const load = actions.loadStates;
-    if (!load || busy.current) return;
+  const handleListProjects = useCallback(() => {
+    const list = actions.listProjects;
+    if (busy.current) return;
+    void run('Refresh projects', async () => {
+      const result = await list();
+      setProjects(result);
+      setProjectId(previous => result.some(project => project.id === previous) ? previous : '');
+      setProjectsLoaded(true);
+    });
+  }, [actions.listProjects, run]);
+
+  useEffect(() => {
+    handleListProjects();
+  }, [handleListProjects]);
+
+  function handleLoad() {
+    if (busy.current || !projects.some(project => project.id === projectId)) return;
     if ((report || slides) && !window.confirm('Loading a project will clear the current report and slides. Continue?')) return;
     const id = projectId.trim();
-    void run('Load project states', async () => {
-      const result = await load(id);
-      if (!result.length) throw new WorkspaceActionError('empty_states');
-      if (result.some(state => state.project_id !== id)) throw new WorkspaceActionError('project_mismatch');
-      const ordered = [...result].sort((a, b) => Date.parse(a.updated_at) - Date.parse(b.updated_at) || a.event_id.localeCompare(b.event_id));
-      setStates(ordered);
-      setEnd(ordered.length - 1);
-      setStart(0);
-      setIncludeRange(false);
-      setDraft({ markdown: '', source: null });
+    void run('Load project', async () => {
+      const result = await actions.loadState(id);
+      if (result.project_id !== id) throw new WorkspaceActionError('project_mismatch');
+      setSelected(result);
+      setReport('');
       setSlides(null);
       setConfirmed(null);
-      rememberProject(id);
-      setNotice(`Loaded ${ordered.length} State versions.`);
+      setNotice('Project loaded.');
     });
   }
 
   function handleGenerateReport() {
-    const generate = actions.generateReport;
-    if (!generate || !selected || busy.current) return;
+    if (!selected || !canGenerateReport || busy.current) return;
     if (report && !window.confirm('Regenerating will replace the current report. Continue?')) return;
-    const first = selectedStates[0];
-    const source = {
-      key: selectionKey,
-      label: selectedStates.length === 1
-        ? `${selected.project_name}: PR #${selected.pull_request.number} (${selected.source_commit_sha.slice(0, 12)})`
-        : `${selected.project_name}: ${selectedStates.length} States, PR #${first.pull_request.number} through #${selected.pull_request.number}`,
-    };
     void run('Generate report', async () => {
-      const result = await generate({ states: selectedStates, brief });
+      const result = await actions.generateReport({ states: [selected], brief });
       if (!result.trim()) throw new WorkspaceActionError('empty_report');
-      setDraft({ markdown: result, source });
+      setReport(result);
+      setSlides(null);
       setConfirmed(null);
       setNotice('Report generated. Please review its content.');
     });
@@ -129,89 +128,56 @@ export default function ReportWorkspace({ actions = {} }: { actions?: WorkspaceA
 
   function editReport(value: string) {
     if (value === report) return;
-    setDraft({ ...draft, markdown: value });
+    setReport(value);
     setConfirmed(null);
   }
 
   function handleGenerateSlides() {
-    const generate = actions.generateSlides;
-    if (!generate || !canGenerateSlides || confirmed !== report || busy.current) return;
+    if (!canGenerateSlides || confirmed !== report || busy.current) return;
     if (slides && !window.confirm('Regenerating will replace the current slides.md. Continue?')) return;
     void run('Generate Slidev source', async () => {
-      const result = await generate({ report, automaticEffects });
+      const result = await actions.generateSlides({ report, automaticEffects });
       if (!result.trim()) throw new WorkspaceActionError('empty_slides');
-      setSlides({ markdown: result, report, sourceKey: draft.source?.key ?? null, automaticEffects });
+      setSlides({ markdown: result, report, automaticEffects });
       setNotice('Slidev source generated.');
     });
   }
 
   function handleExport() {
-    const exportSlides = actions.exportSlides;
-    if (!exportSlides || !canExport || !slides || busy.current) return;
+    if (!canExport || !slides || busy.current) return;
     void run('Export presentation', async () => {
-      await exportSlides({ markdown: slides.markdown, kind });
+      await actions.exportSlides({ markdown: slides.markdown, kind });
       setNotice('Presentation operation completed.');
     });
   }
 
   return (
     <main className="reports-workspace">
-      <header className="reports-header">
-        <div>
-          <p className="reports-brand">BRIDGING CODE AND INTENT</p>
-          <h1>Project Progress Report</h1>
-          <p className="reports-subtitle">Review project information, edit your report and create a presentation.</p>
-        </div>
-      </header>
-      <p className="reports-banner">Changes stay in this page. Download your Markdown before refreshing.</p>
+      <header className="reports-header"><h1>Project report</h1></header>
+      {(report || slides) && <p className="reports-caption">Download Markdown before leaving. Changes are not saved.</p>}
       <div className="reports-grid">
         <section className="reports-card" aria-labelledby="source-title">
-          <p className="reports-eyebrow">PROJECT STATE</p>
-          <h2 id="source-title">Report source</h2>
-          <form onSubmit={handleLoad}>
-            {!!recent.length && <>
-              <label className="reports-label" htmlFor="recent-project-id">Recent project IDs</label>
-              <select id="recent-project-id" value={recent.includes(projectId) ? projectId : ''}
-                disabled={!!pending || !actions.loadStates} onChange={event => setProjectId(event.target.value)}>
-                <option value="">Select a project</option>
-                {recent.map(id => <option key={id}>{id}</option>)}
-              </select>
-            </>}
-            <label className="reports-label" htmlFor="project-id">Project ID</label>
-            <input id="project-id" required pattern={"[a-z0-9][a-z0-9\\-]{1,62}"} maxLength={63}
-              value={projectId} disabled={!!pending || !actions.loadStates} onChange={event => setProjectId(event.target.value)} />
-            <button className="reports-primary" disabled={!!pending || !actions.loadStates || !projectId.trim()}>Load project states</button>
-            {!actions.loadStates && <p className="reports-caption">The project data source is not connected yet.</p>}
-          </form>
+          <div className="reports-sectionHeader">
+            <h2 id="source-title">Project</h2>
+            <button className="reports-secondary" disabled={!!pending} onClick={handleListProjects}>Refresh projects</button>
+          </div>
+          <select aria-label="Available projects" value={projects.some(project => project.id === projectId) ? projectId : ''}
+            disabled={!!pending || !projects.length} onChange={event => setProjectId(event.target.value)}>
+            <option value="">{projectsLoaded && !projects.length ? 'No projects available' : 'Select a project'}</option>
+            {projects.map(project => <option key={project.id} value={project.id}>
+              {projects.some(other => other.id !== project.id && other.name === project.name) ? `${project.name} (${project.id})` : project.name}
+            </option>)}
+          </select>
+          <button className="reports-primary" disabled={!!pending || !projects.some(project => project.id === projectId)}
+            onClick={handleLoad}>Load project</button>
+          {projectChanged && <p className="reports-stale" role="status">Load the selected project to continue.</p>}
           {selected && <>
-            <label className="reports-label reports-snapshotLabel" htmlFor="state-version">Version (range end)</label>
-            <select id="state-version" value={end} disabled={!!pending} onChange={event => {
-              const index = Number(event.target.value);
-              setEnd(index);
-              setStart(previous => Math.min(previous, index));
-              setConfirmed(null);
-            }}>
-              {states.map((state, index) => <option key={state.event_id} value={index}>PR #{state.pull_request.number} · {state.updated_at}</option>)}
-            </select>
-            <label className="reports-confirm">
-              <input type="checkbox" checked={includeRange} disabled={!!pending || !actions.generateReport}
-                onChange={event => { setIncludeRange(event.target.checked); setConfirmed(null); }} />
-              Include a range of versions
-            </label>
-            {includeRange && <>
-              <label className="reports-label" htmlFor="range-start">Range start (inclusive)</label>
-              <select id="range-start" value={start} disabled={!!pending || !actions.generateReport}
-                onChange={event => { setStart(Number(event.target.value)); setConfirmed(null); }}>
-                {states.slice(0, end + 1).map((state, index) => <option key={state.event_id} value={index}>PR #{state.pull_request.number} · {state.updated_at}</option>)}
-              </select>
-            </>}
-            <div className="reports-summary">
-              <strong>{selected.project_name}</strong>
-              <span>{selected.repository.full_name}</span>
-              <span>Data collected: {selected.updated_at}</span>
-              <span>Commit {selected.source_commit_sha.slice(0, 12)}</span>
-            </div>
-            <details className="reports-details"><summary>View Project State</summary><pre>{selected.content}</pre></details>
+            <p className="reports-caption">Loaded: {selected.project_name}</p>
+            <details className="reports-details">
+              <summary>Project details</summary>
+              <p className="reports-caption">{selected.repository.full_name}<br />Updated: {selected.updated_at}<br />PR #{selected.pull_request.number}<br />Commit: {selected.source_commit_sha}</p>
+              <pre>{selected.content}</pre>
+            </details>
           </>}
           <label className="reports-label reports-snapshotLabel" htmlFor="report-brief">Report brief</label>
           <textarea id="report-brief" rows={4} maxLength={4000} value={brief} disabled={!!pending || !canGenerateReport}
@@ -219,44 +185,31 @@ export default function ReportWorkspace({ actions = {} }: { actions?: WorkspaceA
           <button className="reports-primary" disabled={!!pending || !canGenerateReport} onClick={handleGenerateReport}>
             {report ? 'Regenerate report' : 'Generate report'}
           </button>
-          {!actions.generateReport && <p className="reports-caption">Report generation is not connected yet. You can edit a report directly.</p>}
         </section>
         <section className="reports-card reports-editorCard" aria-labelledby="report-title">
           <div className="reports-sectionHeader">
-            <div><p className="reports-eyebrow">REPORT DRAFT</p><h2 id="report-title">Report draft</h2></div>
+            <h2 id="report-title">Report</h2>
             <button className="reports-secondary" disabled={!report.trim()} onClick={() => download(report, 'report.md')}>Download Markdown</button>
           </div>
-          {draft.source && <p className="reports-caption">Report generated from {draft.source.label}.</p>}
-          {sourceMismatch && <p className="reports-stale" role="status">
-            This report was generated from a different State selection. Your edits are kept. Restore that selection or regenerate before creating a presentation.
-          </p>}
           <MarkdownEditor value={report} onChange={editReport} disabled={!!pending} />
         </section>
       </div>
       <section className="reports-card reports-slidesSection" aria-labelledby="slides-title">
-        <p className="reports-eyebrow">PRESENTATION</p>
-        <h2 id="slides-title">Create presentation</h2>
+        <h2 id="slides-title">Presentation</h2>
         <label className="reports-confirm">
           <input type="checkbox" checked={!!report && confirmed === report} disabled={!!pending || !canGenerateSlides}
             onChange={event => setConfirmed(event.target.checked ? report : null)} />
-          I have reviewed the current report
+          I have reviewed the report
         </label>
         <label className="reports-confirm">
-          <input type="checkbox" checked={automaticEffects} disabled={!!pending || !actions.generateSlides}
+          <input type="checkbox" checked={automaticEffects} disabled={!!pending}
             onChange={event => setAutomaticEffects(event.target.checked)} />
-          Let the model choose transitions and effects
+          Automatic effects
         </label>
-        <button className="reports-primary" disabled={!!pending || !canGenerateSlides || confirmed !== report} onClick={handleGenerateSlides}>
-          Generate Slidev source
-        </button>
-        <label className="reports-label reports-snapshotLabel" htmlFor="slides-markdown">Slidev source (read-only)</label>
-        <textarea id="slides-markdown" rows={12} value={slides?.markdown ?? ''} readOnly spellCheck={false} />
-        {slides && !slidesCurrent && <p className="reports-stale">The report or effects setting has changed. Regenerate the slide source before exporting.</p>}
+        <button className="reports-primary" disabled={!!pending || !canGenerateSlides || confirmed !== report} onClick={handleGenerateSlides}>Generate slides</button>
+        {slides && !slidesCurrent && <p className="reports-stale">The report or effects changed. Regenerate slides before exporting.</p>}
         <div className="reports-exportActions">
-          <button className="reports-secondary" disabled={!slides?.markdown.trim()}
-            onClick={() => slides && download(slides.markdown, 'slides.md')}>Download slides.md</button>
-          <label htmlFor="presentation-kind">Presentation format</label>
-          <select id="presentation-kind" value={kind} disabled={!!pending || !actions.exportSlides}
+          <select aria-label="Presentation format" value={kind} disabled={!!pending}
             onChange={event => setKind(event.target.value as ExportKind)}>
             <option value="web">Slidev web presentation</option>
             <option value="pptx">PowerPoint file</option>
@@ -266,10 +219,13 @@ export default function ReportWorkspace({ actions = {} }: { actions?: WorkspaceA
             {kind === 'web' ? 'Open web presentation' : kind === 'pptx' ? 'Download PPTX' : 'Download portable folder'}
           </button>
         </div>
-        {!actions.generateSlides && <p className="reports-caption">Slide generation is not connected yet. Generated source will appear here as read-only.</p>}
-        {!actions.exportSlides && <p className="reports-caption">Presentation exports are not connected yet.</p>}
+        {slides && <details className="reports-details">
+          <summary>Slidev source</summary>
+          <textarea aria-label="Slidev source (read-only)" id="slides-markdown" rows={8} value={slides.markdown} readOnly spellCheck={false} />
+          <button className="reports-secondary" onClick={() => download(slides.markdown, 'slides.md')}>Download slides.md</button>
+        </details>}
       </section>
-      <p className="reports-status" role="status">{pending ? `${pending} — please wait.` : notice}</p>
+      {(pending || notice) && <p className="reports-status" role="status">{pending ? pending + '...' : notice}</p>}
       {error && <p className="reports-error" role="alert">{error}</p>}
     </main>
   );

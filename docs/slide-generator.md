@@ -92,10 +92,24 @@ The full input and output are in [`slide-generator/API.md`](../slide-generator/A
 
 These endpoints have no authentication, so anyone who knows the URL can read or overwrite a saved file.
 
-## 5. LLM Report Generation and Revision
+### 4.3 Local Report Workspace
 
-TBD
+Open `/reports` after following [setup](../slide-generator/README.md). Select a project and click **Load project** to fetch its current State through `/api/projects/{projectId}/state`. The page supports report generation, manual Markdown editing, synchronized preview and Markdown downloads.
 
-## 6. Slidev Presentation Generation
+The current UI has no range selection or save/open controls. Slides are read-only and require report review before export. Changes stay in the page only; download Markdown before refreshing. The saved-file APIs above are unchanged.
 
-TBD
+## 5. LLM Report Generation
+
+[Report Agent](../slide-generator/report-agent/README.md) reads current-format State snapshots and uses Gemini to generate a report based on the brief. Every page requires a title and Speaker Notes; Sources are optional. Missing information stays explicit. Validation checks structure and supplied source links, not every factual claim.
+
+Only Gemini is supported for now. Public repository reading, historical State reconstruction, Mock storage and conversation editing are outside this PR.
+
+## 6. Slidev Generation
+
+Confirmed report -> read-only Slidev source -> local web presentation, image-based PPTX or portable ZIP. Automatic effects choose validated settings without rewriting the confirmed text. Unsupported executable syntax is rejected.
+
+Web playback requires the local Next.js dev server; links expire after two hours. PPTX needs Chromium and does not preserve browser animations. See [slide export](../slide-generator/slide-export/README.md) for installation and output limits.
+
+## 7. Checks and Scope
+
+Tests are centralized in [tests/](../slide-generator/tests/); see [TESTING.md](../slide-generator/TESTING.md). They inject responses and do not call live Firebase or a paid model. Real Firebase/Gemini acceptance and a fresh macOS run remain unverified. Vercel rendering is outside this phase.

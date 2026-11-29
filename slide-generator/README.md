@@ -1,74 +1,6 @@
 # Slide Generator
 
-Requires Node.js 24.12+ for the shared dependencies. From the repository root:
-
-```sh
-cd slide-generator
-npm ci
-npm run dev
-```
-
-Windows: use `npm.cmd` if PowerShell blocks `npm.ps1`. Open **http://localhost:3000/reports** (or the printed port).
-
-Keep the terminal running; Ctrl+C stops the server. The `/` homepage is still the original scaffold. No `.env.local`, Firebase credentials, LLM key or separate Slidev install is needed for this frontend check.
-
-## Quick walkthrough
-
-1. Open `/reports` and paste the following into **Edit Markdown**:
-
-   ```markdown
-   # Project Overview
-
-   | Feature | Status |
-   | --- | --- |
-   | Report editor | Ready |
-
-   - [x] Review the report
-   - [ ] Connect the backend
-
-   ## Speaker Notes
-
-   Explain the current frontend and the planned backend integration.
-   ```
-
-2. Select **Preview**: expect a heading, table and two read-only task checkboxes. Raw HTML is not rendered.
-3. Select **Split**: expect the source and preview together. Repeat the sample until both panes scroll; scrolling either pane should move the other by the same percentage. Preview height is capped at 560px, or 420px on mobile where the panes stack.
-4. Switch back to **Edit**: the source must be unchanged. Click **Download Markdown**: `report.md` must contain that source.
-5. Expect Project ID, Report brief, generation and export controls to be disabled. Slide source is empty and read-only until backend integration. Refreshing clears the report; accept the browser's leave-page confirmation if shown.
-
-Public repo loading and repo reading are not exposed. After integration, the browser will remember up to 10 successful project IDs, and generated slides will be downloadable as `slides.md`.
-
-## Frontend integration
-
-`app/reports/workspace-types.ts` reuses the shared `ProjectState` type. A client-side adapter supplies `WorkspaceActions`: load all full States for a project, generate a report from the selected State/range and brief, generate slides, and deliver exports. The adapter owns validation, pagination and request timeouts. Ordinary callbacks cannot be passed from a server page.
-
-Known failures reject with `WorkspaceActionError` and a defined code; the UI supplies its message. Other errors show a generic message, never the raw error text.
-
-## Check
-
-From `slide-generator`:
-
-```sh
-node node_modules/typescript/bin/tsc --noEmit --incremental false
-node node_modules/eslint/bin/eslint.js app/reports
-```
-
-Use the walkthrough above for manual checks. Project IDs accept 2–63 lowercase letters, digits or hyphens, beginning with a letter or digit: `ab` and `demo-app` pass; empty, `a`, `INVALID/ID`, `bad_id`, `-ab`, spaces and 64 characters fail.
-
-Callback checks passed with a temporary fixture adapter. Repeat these checks after connecting an adapter, using two validated States A and B for the same project:
-
-| Operation | Expected result |
-| --- | --- |
-| Generate from B, edit, select A | Preserve edits, warn about source, block slides; selecting B clears the warning. |
-| Generate from inclusive range A–B | Receive both States in order; record that range as the report source. |
-| Reject load/generation, or return empty output | Keep existing content; unknown error details stay hidden. |
-| Edit a confirmed report | Clear confirmation and block export until reviewed and slides regenerated. |
-| Generate slides, change the report or effects | Block export until regenerated; export the new source. |
-| Submit twice while the first call is pending | Start only one operation. |
-
-These are frontend acceptance cases, not a committed automated suite. No browser-testing dependency, fixture adapter or runner is included. Firebase, Gemini and Slidev integration remain unverified.
-
-The existing `/api/projects` and `/api/health` endpoints retain their Firebase requirements; this PR does not change them. A full production build may still need the environment described in [API.md](API.md).
+Report editor: [setup and workflow](#report-workflow).
 
 The Slide Generator stores the Project State snapshots that the Intent Supervisor submits after each merged PR, and the `report.md` and `slides.md` files that users save. The data is kept in Firestore and served by a Next.js API, described in [API.md](API.md).
 
@@ -182,3 +114,60 @@ Every push to `main` that changes `slide-generator/` is deployed to Vercel produ
 | `scripts/api-test.mjs` | The API tests |
 | `schemas/` | The Project State JSON Schema, its field guide and example snapshots |
 | `API.md` | Input and output of every endpoint |
+
+## Report workflow
+
+Requires Node.js 24.12+. Follow the Firebase setup above, then install the rendering package from `slide-generator`:
+
+```sh
+npm ci --prefix slide-export
+```
+
+Add the Gemini settings to the existing `slide-generator/.env.local` (Git-ignored):
+
+```dotenv
+GEMINI_API_KEY=your-gemini-api-key
+GEMINI_MODEL=your-available-model-id
+```
+
+`LLM_PROVIDER` may be omitted or set to `gemini`; only Gemini is supported for now. `INGEST_TOKEN` is used by the upload API, not the report page.
+
+Projects must already have a current State submitted by the Intent Supervisor; the page does not create States.
+
+Start or restart `npm run dev` and open **http://localhost:3000/reports** (or the printed port). Windows: use `npm.cmd` if PowerShell blocks `npm.ps1`. See [Slide export](slide-export/README.md#local-setup) if Chromium installation needs attention.
+
+### Use the report editor
+
+1. Projects load when the page opens. Select one and click **Load project**. **Refresh projects** updates the list without clearing the draft.
+2. Only the project's current State is fetched. **Project details** shows the source; there are no history or range controls. Switching projects requires loading the new project before generation or export.
+3. Enter a brief and generate the report. Edit, preview or use synchronized split view; download Markdown before refreshing.
+4. Review and confirm the report, then generate read-only `slides.md`. Automatic effects let Gemini choose validated transitions and layout settings without rewriting the report.
+5. Download `slides.md`, open the local web presentation, or download PPTX/portable ZIP. Presentation rendering/playback is development-only; Vercel support is outside the current scope.
+
+Reports and slides stay in this page only. Download their Markdown before refreshing; save/open controls are not included.
+Loading a project over existing content or regenerating requires confirmation; failed requests preserve existing content.
+Changing the report or effects invalidates the corresponding presentation confirmation/output.
+
+### Report checks
+
+From `slide-generator`:
+
+```sh
+node --test tests/*.test.mjs
+node node_modules/next/dist/bin/next typegen
+node node_modules/typescript/bin/tsc --noEmit --incremental false
+node node_modules/eslint/bin/eslint.js app/reports report-agent slide-export tests
+```
+
+Tests use official schema examples and injected responses, not a Mock runtime API or a paid model.
+They do not establish live Firebase/Gemini correctness or presentation layout quality.
+See [Report Agent](report-agent/README.md) for CLI usage and [API.md](API.md) for existing storage endpoints.
+A production build retains the existing Firebase environment requirements.
+
+### Report code layout
+
+- `app/reports/`: English workspace and adapters for the existing project APIs.
+- `app/api/reports/`: report generation, slide generation and local rendering routes.
+- `report-agent/`: State preparation, Gemini transport, prompts and report validation.
+- `slide-export/`: Slidev conversion, effects and local web/PPTX/ZIP rendering.
+- `tests/`: automated tests and fixtures. No Mock Firebase or historical reconstruction runtime is included.

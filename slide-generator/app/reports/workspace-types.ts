@@ -2,6 +2,7 @@
 import type { ProjectState } from '../../lib/project-state';
 
 export type WorkspaceState = ProjectState;
+export type WorkspaceProject = { id: string; name: string };
 
 export type GenerateReportInput = {
   states: WorkspaceState[];
@@ -11,10 +12,21 @@ export type GenerateReportInput = {
 export type ExportKind = 'web' | 'pptx' | 'portable';
 
 export type WorkspaceErrorCode =
-  | 'empty_states'
   | 'project_mismatch'
   | 'empty_report'
   | 'empty_slides'
+  | 'not_found'
+  | 'invalid_response'
+  | 'not_configured'
+  | 'invalid_model_output'
+  | 'invalid_report'
+  | 'invalid_request'
+  | 'request_too_large'
+  | 'invalid_slides'
+  | 'render_not_configured'
+  | 'render_busy'
+  | 'render_failed'
+  | 'popup_blocked'
   | 'unavailable'
   | 'rate_limited';
 
@@ -26,11 +38,12 @@ export class WorkspaceActionError extends Error {
   }
 }
 
-// Supplied by a client-side API adapter in the integration PR.
+// Supplied by the client-side API adapter.
 // Reject with WorkspaceActionError for known failures; other errors stay generic.
 export type WorkspaceActions = {
-  loadStates?: (projectId: string) => Promise<WorkspaceState[]>;
-  generateReport?: (input: GenerateReportInput) => Promise<string>;
-  generateSlides?: (input: { report: string; automaticEffects: boolean }) => Promise<string>;
-  exportSlides?: (input: { markdown: string; kind: ExportKind }) => Promise<void>;
+  listProjects: () => Promise<WorkspaceProject[]>;
+  loadState: (projectId: string) => Promise<WorkspaceState>;
+  generateReport: (input: GenerateReportInput) => Promise<string>;
+  generateSlides: (input: { report: string; automaticEffects: boolean }) => Promise<string>;
+  exportSlides: (input: { markdown: string; kind: ExportKind }) => Promise<void>;
 };

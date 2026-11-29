@@ -1,6 +1,6 @@
 # Report Agent
 
-Current Project State snapshots ? Gemini JSON ? Markdown report.
+Current Project State snapshots -> Gemini JSON -> Markdown report.
 
 - Reads the shared schema and free-form `content`; no legacy feature/risk arrays.
 - Accepts one State or an inclusive selection of up to 100 States (200,000 input characters).
@@ -39,7 +39,7 @@ Next.js loads `.env.local` automatically. Never share keys or commit this file.
 
 ## API and tests
 
-`POST /api/reports/generate`: `{ states: ProjectState[], brief: string }` ? `{ report: string }`.
+`POST /api/reports/generate`: `{ states: ProjectState[], brief: string }` -> `{ report: string }`.
 Request size, operation time and retry counts are bounded. Errors contain fixed codes, not provider responses.
 
 From `slide-generator`:

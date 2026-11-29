@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import ReportWorkspace from './workspace';
+import ConnectedWorkspace from './connected-workspace';
 
 export const metadata: Metadata = {
   title: 'Reports | Bridging Code and Intent',
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function ReportsPage() {
-  return <ReportWorkspace />;
+  return <ConnectedWorkspace />;
 }
