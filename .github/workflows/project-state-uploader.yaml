@@ -1,0 +1,95 @@
+name: Project State Uploader
+
+# After a PR is merged into main, rewrite the Project State and submit it to the
+# Slide Generator (POST /api/projects/{projectId}/states, see slide-generator/API.md).
+on:
+  pull_request:
+    types: [closed]
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+# One submission per project at a time; queued runs read the newest base state.
+concurrency:
+  group: project-state-ai-in-the-loop-final
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    env:
+      PROJECT_ID: ai-in-the-loop-final
+      PROJECT_NAME: Bridging Code and Intent
+      SLIDE_API_URL: ${{ vars.SLIDE_API_URL }}
+      INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+      EVENT_ID: gh-run-${{ github.run_id }}
+      MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+      # PR text goes through env, never ${{ }} inside run:, so it cannot inject shell.
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      PR_TITLE: ${{ github.event.pull_request.title }}
+      PR_BODY: ${{ github.event.pull_request.body }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+      PR_MERGED_AT: ${{ github.event.pull_request.merged_at }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+    steps:
+      # Script and documents come from the merge commit on main; depth 2 includes its
+      # first parent so the merged diff can be computed.
+      - name: Checkout merge commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check configuration
+        id: provider
+        shell: bash
+        run: |
+          if [[ -z "$SLIDE_API_URL" ]]; then
+            echo "::error::Repository variable SLIDE_API_URL is not set"
+            exit 1
+          fi
+          if [[ -z "$INGEST_TOKEN" ]]; then
+            echo "::error::Repository secret INGEST_TOKEN is not set"
+            exit 1
+          fi
+          if [[ -n "$GEMINI_API_KEY" ]]; then
+            echo "name=gemini" >> "$GITHUB_OUTPUT"
+          elif [[ -n "$OPENAI_API_KEY" ]]; then
+            echo "name=openai" >> "$GITHUB_OUTPUT"
+          elif [[ -n "$ANTHROPIC_API_KEY" ]]; then
+            echo "name=anthropic" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::No AI API key configured"
+            exit 1
+          fi
+
+      - name: Generate and submit Project State
+        env:
+          PROVIDER: ${{ steps.provider.outputs.name }}
+        run: |
+          python scripts/project_state_uploader.py \
+            --provider "$PROVIDER" \
+            --output "$RUNNER_TEMP/project-state/snapshot.json"
+
+      - name: Upload snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-state-pr-${{ github.event.pull_request.number }}
+          path: ${{ runner.temp }}/project-state/
+          if-no-files-found: ignore
