@@ -80,3 +80,35 @@ We also listed candidate features to consider after the core pipeline works:
 **Outcome:** Use English for the website. Keep `report.md` editable and `slides.md` read-only. Disable public GitHub repository URL loading and on-demand repository reading. Deliver two PRs: the frontend first, followed by backend API integration. For now, the backend PR will support only Gemini and remove the other provider implementations and settings; this does not rule out adding providers later.
 **Who:** All team members.
 **Why:** To reduce UI complexity and review the frontend and backend changes separately.
+
+## 2026-11-28 — Walking skeleton
+
+**What:** Built two thin slices in the walking skeleton session: requesting a reviewer automatically for pull requests with a high significant change score, and reading the Project State back from Firestore with `GET /state`.
+
+**Outcome:** The reviewer step is in #30. The Project State was submitted by hand with an example snapshot instead of by the Intent Supervisor, and report and slide generation were left out. The worksheet is `docs/walking_skeleton.md`, merged in #27.
+
+**Who:** All team members.
+
+**Why:** To get one example through each part before merge day, and to find out early whether the pieces connect.
+
+## 2026-11-29 — Code steward: Ray
+
+**What:** Ray takes over the code steward role from Brian for merge day.
+
+**Outcome:** Ray wrote the merge plan below and reviewed #31 and the merge day PR on screen, leaving at least one real comment before approving each.
+
+**Who:** All team members.
+
+**Why:** Every member serves as code steward at least once, and Ray had not served yet.
+
+## 2026-11-29 — Merge day (steward: Ray)
+
+**What:** Merged the open pull requests and checked that main runs end to end before submitting CP2.
+
+**Plan:** Merge #29, #31, #32 and then #33, and close #25. No conflicts are expected, because every branch is rebased onto main before merging. Done means that a reviewer is added automatically to a pull request with a high significant change score, that a snapshot is uploaded when a PR is merged, and that the Project State is read back with `GET /state`. The worksheet is `docs/merge_day.md`.
+
+**Outcome (2026-11-29):** Merged #29, #31, #32 and #33 during the session, after #27, #30 and #28 earlier that day. Closed #25, because #29 and #33 replace it. No conflicts, because every branch was rebased onto main before merging. Fresh-clone test by Eddy: worked. main is green: the deploy and Project State Uploader runs passed, and npm run test:api passed 17/17 against production. The uploader stored a Project State after each of #31, #32 and #33, each built on the one before, and the report page reads the latest one with `GET /api/projects/ai-in-the-loop-final/state`. Slidev exports run only on a local server; Vercel returns 403 for them by design. Left for after CP2: issues #21, #23 and #24.
+
+**Who:** All team members.
+
+**Why:** To submit CP2 from a clean main that runs end to end.
