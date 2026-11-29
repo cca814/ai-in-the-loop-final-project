@@ -51,7 +51,7 @@ PR analysis, impact routing, and Project State uploads run only for PR branches 
 
 Production: <https://slide-generator-delta.vercel.app>
 
-To run it locally, you need Node.js 22 or later and the Firebase values described in the [setup guide](slide-generator/README.md#run-it-locally).
+To run it locally, you need Node.js 24.12 or later and the Firebase values described in the [setup guide](slide-generator/README.md#run-it-locally).
 
 ```bash
 cd slide-generator
@@ -70,6 +70,6 @@ Then open <http://localhost:3000/api/health>. To check the whole flow, run `npm 
 - [Decisions log](DECISIONS.md)
 - [AI usage guidelines](ai_usage_guidelines.md)
 
-## Report frontend
+## Report workflow
 
-See [setup, usage and checks](slide-generator/README.md). The frontend supports Markdown editing, preview, split scrolling and downloads. Data loading, report generation and presentation exports will be connected in a separate backend PR.
+See [setup, usage and checks](slide-generator/README.md#report-workflow) to load Project States, generate and edit reports, and create local Slidev presentations, PPTX files or portable ZIPs.
