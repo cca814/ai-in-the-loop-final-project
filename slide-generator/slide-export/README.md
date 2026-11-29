@@ -37,15 +37,16 @@ It refuses to overwrite an existing output file.
 
 | Output | Behavior |
 | --- | --- |
-| Web | Local Slidev playback with transitions; link expires after two hours and needs the Next.js dev server |
+| Web | Local Slidev playback with transitions; link expires after two hours and needs the Next.js server |
 | PPTX | Slide images; text is not editable and browser animations are not preserved |
 | Portable ZIP | Unzip; run `node serve.mjs` inside `presentation` on macOS/Linux, or `start.cmd` on Windows |
 
 Web presentations use the original local location:
 `slide-export/node_modules/.report-presentations/<id>/`.
 Expired folders are cleaned when another web presentation is built.
-No shared cloud file storage is used. Rendering and playback reject production mode;
-Vercel deployment is outside this phase.
+No shared cloud file storage is used. Both `npm run dev` and `npm run build` followed
+by `npm start` are supported locally. Rendering and playback return 403 on Vercel
+(`VERCEL=1`); Vercel deployment is outside this phase.
 
 ## API
 

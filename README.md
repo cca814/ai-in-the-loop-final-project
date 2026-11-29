@@ -51,7 +51,7 @@ PR analysis, impact routing, and Project State uploads run only for PR branches 
 
 Production: <https://slide-generator-delta.vercel.app>
 
-To run it locally, you need Node.js 22 or later and the Firebase values described in the [setup guide](slide-generator/README.md#run-it-locally).
+To run it locally, you need Node.js 24.12 or later and the Firebase values described in the [setup guide](slide-generator/README.md#run-it-locally).
 
 ```bash
 cd slide-generator

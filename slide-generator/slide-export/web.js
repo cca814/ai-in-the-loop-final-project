@@ -45,7 +45,8 @@ export async function buildWebSlides(slides, { build = buildSlides, signal, root
   } finally { await removeJob(job); }
 }
 
-export async function serveWebSlides(id, assets = [], { root = decksRoot } = {}) {
+export async function serveWebSlides(id, assets = [], { root = decksRoot, vercel = process.env.VERCEL === '1' } = {}) {
+  if (vercel) return new Response('Presentation playback is not supported on Vercel.', { status: 403 });
   if (!validId.test(id) || !safeParts(assets)) return new Response('Not found', { status: 404 });
   try {
     const directory = join(root, id);

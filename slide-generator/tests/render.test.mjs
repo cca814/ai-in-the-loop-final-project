@@ -25,7 +25,7 @@ async function buildFixture() {
 }
 const exists = path => stat(path).then(() => true, () => false);
 
-// Opt in against a running Next dev server to catch bundling failures that
+// Opt in against a running local Next.js server to catch bundling failures that
 // injected render functions cannot detect. This never calls Gemini or Firebase.
 test('Next routes build real web, PPTX and portable outputs', {
   skip: !process.env.REPORT_TEST_BASE_URL, timeout: 240_000,
@@ -146,7 +146,7 @@ test('render endpoints reject missing bodies before rendering', async () => {
   let calls = 0;
   const task = async () => { calls++; throw new Error('Must not render'); };
   for (const mode of ['web', 'export', 'portable']) {
-    const handler = slideHandler(mode, { production: false, render: task, buildWeb: task, archive: task });
+    const handler = slideHandler(mode, { render: task, buildWeb: task, archive: task });
     const response = await handler(new Request('http://localhost/api/reports/' + mode, { method: 'POST' }));
     assert.equal(response.status, 400);
     assert.deepEqual(await response.json(), { error: 'invalid_slides' });
@@ -154,13 +154,33 @@ test('render endpoints reject missing bodies before rendering', async () => {
   assert.equal(calls, 0);
 });
 
-test('local render handler returns exact binary bytes and rejects production', async () => {
+test('local production rendering and playback are allowed, while Vercel is rejected', async () => {
   const options = { render: async () => Buffer.from([0x50, 0x4b, 0xff, 0]) };
-  assert.equal((await slideHandler('export', { ...options, production: true })(request({ slides }))).status, 403);
-  const response = await slideHandler('export', { ...options, production: false })(request({ slides }));
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get('content-length'), null);
-  assert.deepEqual([...new Uint8Array(await response.arrayBuffer())], [0x50, 0x4b, 0xff, 0]);
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousVercel = process.env.VERCEL;
+  try {
+    process.env.NODE_ENV = 'production';
+    process.env.VERCEL = '1';
+    const mustNotRender = async () => { assert.fail('Vercel must not render'); };
+    for (const mode of ['web', 'export', 'portable']) {
+      const blocked = await slideHandler(mode, { render: mustNotRender, archive: mustNotRender, buildWeb: mustNotRender })(request({ slides }));
+      assert.equal(blocked.status, 403);
+      assert.deepEqual(await blocked.json(), { error: 'render_not_configured' });
+    }
+    assert.equal((await serveWebSlides('invalid')).status, 403);
+    delete process.env.VERCEL;
+    // Invalid IDs return 404 rather than a production-mode 403.
+    assert.equal((await serveWebSlides('invalid')).status, 404);
+    const response = await slideHandler('export', options)(request({ slides }));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-length'), null);
+    assert.deepEqual([...new Uint8Array(await response.arrayBuffer())], [0x50, 0x4b, 0xff, 0]);
+  } finally {
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+    if (previousVercel === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = previousVercel;
+  }
 });
 
 test('unsafe slide source is rejected before rendering', async () => {

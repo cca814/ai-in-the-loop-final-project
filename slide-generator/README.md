@@ -11,7 +11,7 @@ The Slide Generator stores the Project State snapshots that the Intent Superviso
 
 ### Before you start
 
-- Node.js 22 or later, with npm.
+- Node.js 24.12 or later, with npm.
 - The three Firebase values for `.env.local`. Ask Eddy for them in a private message. Never commit them, or paste them into an issue, a PR or a group chat.
 
 Local development connects to **the same Firestore database as production**. Anything you write locally also appears on the deployed site, so use the example project `demo-app` for tests.
@@ -142,7 +142,7 @@ Start or restart `npm run dev` and open **http://localhost:3000/reports** (or th
 2. Only the project's current State is fetched. **Project details** shows the source; there are no history or range controls. Switching projects requires loading the new project before generation or export.
 3. Enter a brief and generate the report. Edit, preview or use synchronized split view; download Markdown before refreshing.
 4. Review and confirm the report, then generate read-only `slides.md`. Automatic effects let Gemini choose validated transitions and layout settings without rewriting the report.
-5. Download `slides.md`, open the local web presentation, or download PPTX/portable ZIP. Presentation rendering/playback is development-only; Vercel support is outside the current scope.
+5. Download `slides.md`, open the local web presentation, or download PPTX/portable ZIP. Local rendering/playback supports `npm run dev` and `npm start`; Vercel rendering/playback is disabled.
 
 Reports and slides stay in this page only. Download their Markdown before refreshing; save/open controls are not included.
 Loading a project over existing content or regenerating requires confirmation; failed requests preserve existing content.
@@ -162,7 +162,7 @@ node node_modules/eslint/bin/eslint.js app/reports report-agent slide-export tes
 Tests use official schema examples and injected responses, not a Mock runtime API or a paid model.
 They do not establish live Firebase/Gemini correctness or presentation layout quality.
 See [Report Agent](report-agent/README.md) for CLI usage and [API.md](API.md) for existing storage endpoints.
-A production build retains the existing Firebase environment requirements.
+For local production mode, run `npm run build`, then `npm start`. The build retains the existing Firebase environment requirements. Install `slide-export` dependencies on the same machine; presentation files still use local storage.
 
 ### Report code layout
 

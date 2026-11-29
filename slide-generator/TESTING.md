@@ -22,7 +22,7 @@ Coverage: current State schema/ranges, bounded Gemini retries, source validation
 project listing, current-State reads/errors, local playback/expiry,
 export cleanup, binary downloads and portable ZIP structure.
 
-With `npm run dev` running, check the real Next.js render routes without Gemini/Firebase (PowerShell):
+With `npm run dev` or a local `npm run build` followed by `npm start` running, check the real Next.js render routes without Gemini/Firebase (PowerShell):
 
 ```powershell
 $env:REPORT_TEST_BASE_URL = 'http://localhost:3000'
@@ -55,6 +55,6 @@ acceptance still require a separate run.
 
 Windows: both packages installed from their lockfiles in a fresh directory using Node.js 24.12, without copying environment files or existing packages. The default tests, route type generation, TypeScript and scoped ESLint pass.
 
-The optional HTTP render suite passes all 11 tests against local Next.js, including real web/PPTX/ZIP generation. Browser checks cover editing, project switching, failed-load preservation, read-only slides, downloads and export confirmation. Web and extracted portable presentations show visible content and navigation.
+The optional HTTP render suite passes all 11 tests against local Next.js, including real web/PPTX/ZIP generation in local `next start` production mode. Browser checks cover editing, project switching, failed-load preservation, read-only slides, downloads and export confirmation. Web and extracted portable presentations show visible content and navigation.
 
 Read-only checks reached the existing project list and current-State APIs. Live Gemini end-to-end acceptance and fresh macOS playback remain unverified.

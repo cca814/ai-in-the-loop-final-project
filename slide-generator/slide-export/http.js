@@ -17,10 +17,10 @@ function binaryResponse(buffer, contentType, filename) {
   return new Response(new Uint8Array(buffer), { headers: { ...headers, 'Content-Type': contentType, 'Content-Disposition': `attachment; filename="${filename}"` } });
 }
 
-export function slideHandler(mode, { render = exportPptx, archive = exportPortable, buildWeb = buildWebSlides, production = process.env.NODE_ENV === 'production' } = {}) {
+export function slideHandler(mode, { render = exportPptx, archive = exportPortable, buildWeb = buildWebSlides, vercel = process.env.VERCEL === '1' } = {}) {
   if (!['export', 'portable', 'web'].includes(mode)) throw new Error('Unsupported render operation');
   return async request => {
-    if (production) return Response.json({ error: 'render_not_configured' }, { status: 403, headers });
+    if (vercel) return Response.json({ error: 'render_not_configured' }, { status: 403, headers });
     if (!sameOrigin(request)) return Response.json({ error: 'cross_origin_request' }, { status: 403, headers });
     try {
       if (!request.body) throw new SlideSourceError('Missing body.');

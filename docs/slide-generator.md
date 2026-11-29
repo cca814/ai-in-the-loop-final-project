@@ -108,7 +108,7 @@ Only Gemini is supported for now. Public repository reading, historical State re
 
 Confirmed report -> read-only Slidev source -> local web presentation, image-based PPTX or portable ZIP. Automatic effects choose validated settings without rewriting the confirmed text. Unsupported executable syntax is rejected.
 
-Web playback requires the local Next.js dev server; links expire after two hours. PPTX needs Chromium and does not preserve browser animations. See [slide export](../slide-generator/slide-export/README.md) for installation and output limits.
+Web playback requires a local Next.js server (`npm run dev` or `npm run build` followed by `npm start`); links expire after two hours. Rendering/playback is disabled on Vercel. PPTX needs Chromium and does not preserve browser animations. See [slide export](../slide-generator/slide-export/README.md) for installation and output limits.
 
 ## 7. Checks and Scope
 
