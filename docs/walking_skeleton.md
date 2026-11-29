@@ -164,15 +164,3 @@ Answer these together, honestly. Nobody is graded on how good the answers sound.
    > Everyone doesn't write enough documents in repo.
 
 ---
-
-## Quick checklist (for you, not for grading)
-
-☐ All four of us were present for the session
-☐ All four of us built a piece, and each piece was explained by someone who did not write it
-☐ We have one agreed sentence about what the tool does
-☐ The pieces connected and something ran from input to output (Route 2: the new slice works), even if some parts were faked
-☐ The PR was reviewed by the steward with at least one real comment, and merged
-☐ We saved this worksheet as `docs/walking_skeleton.md` and added a line to `DECISIONS.md`
-
-If you could not tick all of these, that is okay. Write what happened in Part 5 and submit what you have.
-
