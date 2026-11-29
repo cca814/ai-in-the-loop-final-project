@@ -2,6 +2,11 @@ import { readFileSync } from 'node:fs';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 
+const MAX_STATE_COUNT = 100;
+// App-level character budget, not a Gemini token limit. Reserve space for prompts,
+// the report brief and correction messages within the overall operation budget.
+const MAX_STATE_JSON_CHARS = 200_000;
+
 // Reuse the team's schema without importing server-only modules.
 const schema = JSON.parse(readFileSync(new URL('../schemas/project_state.schema.json', import.meta.url), 'utf8'));
 const ajv = new Ajv2020({ allErrors: true });
@@ -11,7 +16,7 @@ export class StateInputError extends Error {}
 
 export function prepareStates(input) {
   const states = Array.isArray(input) ? input : [input];
-  if (!states.length || states.length > 100) throw new StateInputError('Select 1 to 100 Project States.');
+  if (!states.length || states.length > MAX_STATE_COUNT) throw new StateInputError(`Select 1 to ${MAX_STATE_COUNT} Project States.`);
   const ids = new Set();
   for (const state of states) {
     if (!validate(state)) throw new StateInputError('Project State does not match the current schema.');
@@ -23,7 +28,7 @@ export function prepareStates(input) {
     ids.add(state.event_id);
   }
   const ordered = structuredClone(states).sort((a, b) => Date.parse(a.updated_at) - Date.parse(b.updated_at) || a.event_id.localeCompare(b.event_id));
-  if (JSON.stringify(ordered).length > 200_000) throw new StateInputError('Select a smaller reporting range.');
+  if (JSON.stringify(ordered).length > MAX_STATE_JSON_CHARS) throw new StateInputError('Select a smaller reporting range.');
   return ordered;
 }
 

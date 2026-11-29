@@ -3,9 +3,9 @@
 Current Project State snapshots -> Gemini JSON -> Markdown report.
 
 - Reads the shared schema and free-form `content`; no legacy feature/risk arrays.
-- Accepts one State or an inclusive selection of up to 100 States (200,000 input characters).
+- Accepts up to 100 States, with a 200,000-character serialized State budget (JavaScript string length, not tokens). This app limit reserves room for prompts, the brief and corrections within the 220,000-character message budget.
 - Every report page has a title, bullets and Speaker Notes. Sources are optional and resolve to supplied PR links.
-- One output correction is allowed. Formatting and citations are checked; factual accuracy still needs review.
+- Invalid JSON, missing page fields or unknown citations trigger one correction; still-invalid output is rejected without publishing a partial report. These checks do not establish factual accuracy, which still needs review.
 - No repository reads, Mock storage or State writes in this path. Only Gemini is supported for now.
 
 ## Review order
