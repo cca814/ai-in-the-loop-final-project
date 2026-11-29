@@ -12,7 +12,7 @@ The Slide Generator stores the Project State snapshots that the Intent Superviso
 ### Before you start
 
 - Node.js 24.12 or later, with npm.
-- The three Firebase values for `.env.local`. Ask Eddy for them in a private message. Never commit them, or paste them into an issue, a PR or a group chat.
+- The three Firebase values for `.env.local`. Ask the Firebase maintainer for them in a private message. Never commit them, or paste them into an issue, a PR or a group chat.
 
 Local development connects to **the same Firestore database as production**. Anything you write locally also appears on the deployed site, so use the example project `demo-app` for tests.
 
@@ -30,9 +30,9 @@ Open `.env.local` and fill in:
 
 | Variable | Value |
 | --- | --- |
-| `FIREBASE_PROJECT_ID` | From Eddy |
-| `FIREBASE_CLIENT_EMAIL` | From Eddy |
-| `FIREBASE_PRIVATE_KEY` | From Eddy. Keep the surrounding double quotes and the `\n` sequences on one line. |
+| `FIREBASE_PROJECT_ID` | From the Firebase maintainer |
+| `FIREBASE_CLIENT_EMAIL` | From the Firebase maintainer |
+| `FIREBASE_PRIVATE_KEY` | From the Firebase maintainer. Keep the surrounding double quotes and the `\n` sequences on one line. |
 | `INGEST_TOKEN` | Any long random string for local use, for example the output of `openssl rand -hex 32` |
 
 Start the server:
