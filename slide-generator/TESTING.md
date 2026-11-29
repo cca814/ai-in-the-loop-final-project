@@ -12,7 +12,7 @@ node node_modules/typescript/bin/tsc --noEmit --incremental false
 node node_modules/eslint/bin/eslint.js app/reports report-agent slide-export tests
 ```
 
-The default suite runs 51 tests in `tests/` and skips one optional HTTP integration test, with official State examples under
+The default suite runs 52 tests in `tests/` and skips one optional HTTP integration test, with official State examples under
 `tests/fixtures/`. Provider, HTTP and rendering responses are injected for tests;
 no paid LLM or live Firebase calls are made. No Mock runtime API is needed.
 
@@ -53,7 +53,7 @@ acceptance still require a separate run.
 
 ## Current verification
 
-Windows: both packages installed from their lockfiles in a fresh directory using Node.js 24.12, without copying environment files or existing packages. The 51 default tests, route type generation, TypeScript and scoped ESLint pass.
+Windows: both packages installed from their lockfiles in a fresh directory using Node.js 24.12, without copying environment files or existing packages. The default tests, route type generation, TypeScript and scoped ESLint pass.
 
 The optional HTTP render suite passes all 11 tests against local Next.js, including real web/PPTX/ZIP generation. Browser checks cover editing, project switching, failed-load preservation, read-only slides, downloads and export confirmation. Web and extracted portable presentations show visible content and navigation.
 

@@ -1,6 +1,9 @@
 import { transitions, validatePresentationPlan } from './presentation-plan.js';
 import { validateSlideSource, SlideSourceError } from './validate-slides.js';
 
+// Report Agent escapes Markdown punctuation in labels, including brackets.
+const sourceLink = /^([ \t]*-[ \t]+\[(?:\\.|[^\]\\\r\n])+\]\((https:\/\/[^\s)]+)\))[ \t]*$/m;
+
 // Report page parsing for Slidev conversion; no provider dependencies.
 export class ReportFormatError extends Error {
   constructor(message, publicMessage) {
@@ -37,7 +40,7 @@ export function parseReport(report) {
     const script = page.slice(notes[0].index + notes[0][0].length, sources[0]?.index ?? page.length).trim();
     const sourceSection = sources.length ? page.slice(sources[0].index).trim() : '';
     if (!script || /<!--|-->/.test(script)) throw new ReportFormatError(`Page ${number} has invalid speaker notes`, `第 ${number} 頁的講稿不可為空或包含 HTML 註解標記。`);
-    if (sourceSection && !/^\s*-\s+\[[^\]]+\]\(https:\/\/[^\s)]+\)/m.test(sourceSection)) throw new ReportFormatError(`Page ${number} needs a source link`, `第 ${number} 頁如保留來源區塊，需提供 HTTPS Markdown 來源連結。`);
+    if (sourceSection && !sourceLink.test(sourceSection)) throw new ReportFormatError(`Page ${number} needs a source link`, `第 ${number} 頁如保留來源區塊，需提供 HTTPS Markdown 來源連結。`);
     return { body, script, sourceSection };
   });
 }
@@ -54,7 +57,7 @@ export function reportToSlides(report, { transition, presentationPlan } = {}) {
   const slides = pages.map(({ body, script, sourceSection }, index) => {
     // Image-based PPTX slides do not retain clickable Markdown links. Print the
     // destination as well, so readers can still see the source address.
-    const visibleSources = sourceSection.replace(/^(\s*-\s+\[[^\]]+\]\((https:\/\/[^\s)]+)\))\s*$/gm, '$1 — $2');
+    const visibleSources = sourceSection.replace(new RegExp(sourceLink.source, 'gm'), '$1 — $2');
     const effect = plan?.pages[index];
     let content = body;
     if (effect?.reveal) {
