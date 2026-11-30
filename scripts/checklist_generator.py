@@ -8,11 +8,7 @@ import sys
 from urllib import request
 from urllib.parse import quote
 
-DEFAULT_MODELS = {
-    "openai": "gpt-4.1-mini",
-    "anthropic": "claude-sonnet-4-20250514",
-    "gemini": "gemini-3.5-flash-lite",
-}
+from ai_config import DEFAULT_MODELS, resolve_model, resolve_provider
 API_KEYS = {
     "openai": "OPENAI_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
@@ -286,7 +282,7 @@ def generate_checklist(provider, model, context):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--provider", choices=DEFAULT_MODELS, required=True)
+    parser.add_argument("--provider", choices=DEFAULT_MODELS, help="Override ai.provider from repository config")
     parser.add_argument("--model", help="Override the provider's default model")
     parser.add_argument(
         "--repo-path",
@@ -298,6 +294,10 @@ def main(argv=None):
     )
     parser.add_argument("--output-dir", default="checklists")
     args = parser.parse_args(argv)
+    try:
+        args.provider = resolve_provider(args.provider, args.repo_path)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
     revision = resolve_main(args.repo_path, args.main_ref)
     output = Path(args.output_dir) / f"{revision}.md"
     if output.is_file() and "- [ ]" in output.read_text(encoding="utf-8"):
@@ -305,11 +305,7 @@ def main(argv=None):
         print(f"Main unchanged; reusing {output}")
     else:
         context = collect_context(args.repo_path, output, revision=revision)
-        model = (
-            args.model
-            or os.environ.get(f"{args.provider.upper()}_MODEL")
-            or DEFAULT_MODELS[args.provider]
-        )
+        model = resolve_model(args.provider, args.model, args.repo_path)
         checklist = generate_checklist(args.provider, model, context)
         checklist += f"\n<!-- main-commit: {revision} -->\n"
         output.parent.mkdir(parents=True, exist_ok=True)

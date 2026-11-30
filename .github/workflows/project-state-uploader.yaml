@@ -56,7 +56,6 @@ jobs:
           python-version: "3.12"
 
       - name: Check configuration
-        id: provider
         shell: bash
         run: |
           if [[ -z "$SLIDE_API_URL" ]]; then
@@ -67,23 +66,10 @@ jobs:
             echo "::error::Repository secret INGEST_TOKEN is not set"
             exit 1
           fi
-          if [[ -n "$GEMINI_API_KEY" ]]; then
-            echo "name=gemini" >> "$GITHUB_OUTPUT"
-          elif [[ -n "$OPENAI_API_KEY" ]]; then
-            echo "name=openai" >> "$GITHUB_OUTPUT"
-          elif [[ -n "$ANTHROPIC_API_KEY" ]]; then
-            echo "name=anthropic" >> "$GITHUB_OUTPUT"
-          else
-            echo "::error::No AI API key configured"
-            exit 1
-          fi
 
       - name: Generate and submit Project State
-        env:
-          PROVIDER: ${{ steps.provider.outputs.name }}
         run: |
           python scripts/project_state_uploader.py \
-            --provider "$PROVIDER" \
             --output "$RUNNER_TEMP/project-state/snapshot.json"
 
       - name: Upload snapshot

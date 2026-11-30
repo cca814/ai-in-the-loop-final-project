@@ -78,31 +78,10 @@ jobs:
           git cat-file -e "$PR_HEAD_SHA^{commit}"
           test -f scripts/significant_change_detector.py
 
-      - name: Select AI provider
-        if: steps.pr.outputs.current == 'true'
-        id: provider
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        shell: bash
-        run: |
-          if [[ -n "$GEMINI_API_KEY" ]]; then
-            echo "name=gemini" >> "$GITHUB_OUTPUT"
-          elif [[ -n "$OPENAI_API_KEY" ]]; then
-            echo "name=openai" >> "$GITHUB_OUTPUT"
-          elif [[ -n "$ANTHROPIC_API_KEY" ]]; then
-            echo "name=anthropic" >> "$GITHUB_OUTPUT"
-          else
-            echo "::error::No AI API key configured"
-            exit 1
-          fi
-
       - name: Analyze significant changes
         if: steps.pr.outputs.current == 'true'
         id: analysis
         env:
-          PROVIDER: ${{ steps.provider.outputs.name }}
           CHECKLIST_SHA: ${{ inputs.checklist-sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -110,7 +89,6 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           python scripts/significant_change_detector.py \
-            --provider "$PROVIDER" \
             --checklist-path "$RUNNER_TEMP/significant-change-checklist/$CHECKLIST_SHA.md" \
             --base-ref "$CHECKLIST_SHA" \
             --head-ref "$PR_HEAD_SHA" \

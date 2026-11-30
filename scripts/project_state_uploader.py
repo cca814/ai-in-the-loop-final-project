@@ -23,7 +23,8 @@ from urllib.error import HTTPError
 from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from checklist_generator import API_KEYS, DEFAULT_MODELS, collect_context  # noqa: E402
+from checklist_generator import API_KEYS, collect_context  # noqa: E402
+from ai_config import DEFAULT_MODELS, resolve_model, resolve_provider  # noqa: E402
 
 GENERATOR_NAME = "intent-supervisor"
 GENERATOR_VERSION = "0.1.0"
@@ -274,7 +275,7 @@ def submit(api_url, token, project_id, generate, http=http_json, log=print):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--provider", choices=DEFAULT_MODELS, required=True)
+    parser.add_argument("--provider", choices=DEFAULT_MODELS, help="Override ai.provider from repository config")
     parser.add_argument("--model", help="Override the provider's default model")
     parser.add_argument("--repo-path", default=".")
     parser.add_argument(
@@ -284,6 +285,10 @@ def main(argv=None):
     )
     parser.add_argument("--output", help="Also write the submitted snapshot JSON here")
     args = parser.parse_args(argv)
+    try:
+        args.provider = resolve_provider(args.provider, args.repo_path)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
 
     missing = [name for name in REQUIRED_ENV if not env(name)]
     token = env("INGEST_TOKEN")
@@ -295,11 +300,7 @@ def main(argv=None):
 
     api_url = env("SLIDE_API_URL").rstrip("/")
     project_id = env("PROJECT_ID")
-    model = (
-        args.model
-        or env(f"{args.provider.upper()}_MODEL")
-        or DEFAULT_MODELS[args.provider]
-    )
+    model = resolve_model(args.provider, args.model, args.repo_path)
 
     def generate(previous_content):
         return generate_content(args.provider, model, previous_content, args.repo_path), model

@@ -13,5 +13,14 @@
   },
   "dimension_owners": {},
   "max_files_per_key": 10,
-  "ignore_keys": []
+  "ignore_keys": [],
+  "ai": {
+    "provider": "anthropic",
+    "models": {
+      "gemini": "gemini-3.5-flash-lite",
+      "openai": "gpt-4.1-mini",
+      "anthropic": "claude-haiku-5-5"
+    },
+    "timeout_seconds": 120
+  }
 }
