@@ -225,7 +225,7 @@ def generate_checklist(provider, model, context):
         payload = {
             "model": model,
             "system": INSTRUCTIONS,
-            "max_tokens": 3000,
+            "max_tokens": 16384,
             "messages": [{"role": "user", "content": context}],
         }
     else:
