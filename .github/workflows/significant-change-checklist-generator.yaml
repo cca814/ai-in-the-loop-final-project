@@ -50,30 +50,9 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Check AI API Key Existence
-        if: steps.checklist_cache.outputs.cache-hit != 'true'
-        id: check_api_key
-        shell: bash
-        run: |
-          if [[ -n "$GEMINI_API_KEY" ]]; then
-            echo "provider=gemini" >> "$GITHUB_OUTPUT"
-
-          elif [[ -n "$OPENAI_API_KEY" ]]; then
-            echo "provider=openai" >> "$GITHUB_OUTPUT"
-
-          elif [[ -n "$ANTHROPIC_API_KEY" ]]; then
-            echo "provider=anthropic" >> "$GITHUB_OUTPUT"
-
-          else
-            echo "::error::No AI API key configured"
-            exit 1
-          fi
-
       - name: Generate Significant Change Checklist
-        if: steps.check_api_key.outputs.provider != ''
-        env:
-          PROVIDER: ${{ steps.check_api_key.outputs.provider }}
-        run: python scripts/checklist_generator.py --provider="$PROVIDER" --main-ref=HEAD
+        if: steps.checklist_cache.outputs.cache-hit != 'true'
+        run: python scripts/checklist_generator.py --main-ref=HEAD
 
       - name: Save checklist cache
         if: steps.checklist_cache.outputs.cache-hit != 'true'
