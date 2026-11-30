@@ -28,6 +28,7 @@ To run Intent Supervisor in your GitHub repository, install the workflows and sc
    - `significant_change_detector.py`
    - `impact_router.py`
    - `project_state_uploader.py`
+   - `ai_config.py` (shared model configuration)
 
 3. Copy `.github/intent-supervisor.json` into your repository. Update `default_owners`, `path_owners`, and `dimension_owners` with your team's GitHub usernames and repository paths. By default, Level 4 changes request owner reviews, and Level 5 changes require an owner to approve the current PR revision before the impact check passes.
 
@@ -35,7 +36,7 @@ To run Intent Supervisor in your GitHub repository, install the workflows and sc
 
    | Type | Name | Value |
    | --- | --- | --- |
-   | Secret | `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY` | At least one AI provider API key. If multiple keys are set, the workflows prefer Gemini, then OpenAI, then Anthropic. |
+   | Secret | `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY` | Provide the API key matching `ai.provider` in `.github/intent-supervisor.json` (`gemini`, `openai`, or `anthropic`). Python reads the provider and `ai.models` directly; workflows do not select a provider. |
    | Variable | `SLIDE_API_URL` | The deployed Slide Generator's base URL, such as `https://slide-generator-delta.vercel.app`. |
    | Secret | `INGEST_TOKEN` | The same ingest token configured on the target Slide Generator deployment. |
 
