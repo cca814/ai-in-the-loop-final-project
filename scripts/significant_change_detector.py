@@ -10,11 +10,7 @@ from urllib import request
 from urllib.error import URLError
 from urllib.parse import quote
 
-DEFAULT_MODELS = {
-    "openai": "gpt-4.1-mini",
-    "anthropic": "claude-sonnet-4-20250514",
-    "gemini": "gemini-3.5-flash-lite",
-}
+from ai_config import DEFAULT_MODELS, resolve_model, resolve_provider
 API_KEYS = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "gemini": "GEMINI_API_KEY"}
 MAX_DIFF_CHARS = 120000
 MIN_QUOTE_CHARS = 8  # a quote must contain some real text, not just "}" or "+"
@@ -395,7 +391,7 @@ def markdown(context, assessment, metrics, dependency_keys=(), key_notes=()):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--provider", choices=DEFAULT_MODELS, required=True)
+    parser.add_argument("--provider", choices=DEFAULT_MODELS, help="Override ai.provider from repository config")
     parser.add_argument("--model")
     parser.add_argument("--repo-path", default=".")
     parser.add_argument("--checklist-path", required=True)
@@ -409,6 +405,10 @@ def main(argv=None):
     parser.add_argument("--significant-level", type=int, choices=range(1, 6), default=4)
     args = parser.parse_args(argv)
     try:
+        args.provider = resolve_provider(args.provider, args.repo_path)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+    try:
         outputs = [Path(p).resolve() for p in (args.output, args.json_output) if p]
         inputs = [Path(p).resolve() for p in (args.checklist_path, args.pr_event_path, args.pr_body_file) if p]
         if len(set(outputs)) != len(outputs) or any(p in inputs for p in outputs):
@@ -419,7 +419,7 @@ def main(argv=None):
         context = collect_context(args.repo_path, args.base_ref or pr.get("base", {}).get("sha") or "origin/main",
                                   args.head_ref or pr.get("head", {}).get("sha") or "HEAD", args.checklist_path,
                                   args.pr_title if args.pr_title is not None else pr.get("title", ""), body)
-        model = args.model or os.environ.get(f"{args.provider.upper()}_MODEL") or DEFAULT_MODELS[args.provider]
+        model = resolve_model(args.provider, args.model, args.repo_path)
         raw = analyze_pr(args.provider, model, json.dumps(context, ensure_ascii=False))
         # Keys are validated on their own and never affect the score or completeness.
         dependency_keys, key_notes = validate_dependency_keys(raw, context)
