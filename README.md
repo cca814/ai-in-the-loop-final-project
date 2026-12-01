@@ -50,7 +50,7 @@ PR analysis, impact routing, and Project State uploads run only for PR branches 
 
 ### Slide Generator
 
-Production: <https://slide-generator-delta.vercel.app>
+Production: <https://ai-in-the-loop-final.aronchiang.com/reports>
 
 To run it locally, you need Node.js 24.12 or later and the Firebase values described in the [setup guide](slide-generator/README.md#run-it-locally).
 
