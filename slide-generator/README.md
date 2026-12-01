@@ -4,8 +4,8 @@ Report editor: [setup and workflow](#report-workflow).
 
 The Slide Generator stores the Project State snapshots that the Intent Supervisor submits after each merged PR, and the `report.md` and `slides.md` files that users save. The data is kept in Firestore and served by a Next.js API, described in [API.md](API.md).
 
-- **Production:** <https://slide-generator-delta.vercel.app>
-- **Health check:** <https://slide-generator-delta.vercel.app/api/health> returns `{"ok":true,"firestore":true}` when the server can reach Firestore.
+- **Production:** <https://ai-in-the-loop-final.aronchiang.com/reports>
+- **Health check:** <https://ai-in-the-loop-final.aronchiang.com/api/health> returns `{"ok":true,"firestore":true}` when the server can reach Firestore.
 
 ## Run it locally
 
