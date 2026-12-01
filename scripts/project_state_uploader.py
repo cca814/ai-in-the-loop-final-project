@@ -152,7 +152,7 @@ def call_llm(provider, model, instructions, user_input):
         payload = {
             "model": model,
             "system": instructions,
-            "max_tokens": 4000,
+            "max_tokens": 16384,
             "messages": [{"role": "user", "content": user_input}],
         }
     else:

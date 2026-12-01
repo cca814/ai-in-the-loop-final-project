@@ -129,7 +129,7 @@ def analyze_pr(provider, model, context):
         payload = {
             "model": model,
             "system": INSTRUCTIONS,
-            "max_tokens": 8192,
+            "max_tokens": 16384,
             "messages": [{"role": "user", "content": context}],
         }
     else:
