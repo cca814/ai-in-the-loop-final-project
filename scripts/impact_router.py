@@ -80,55 +80,93 @@ def dimension_owners(config, dimensions):
 
 
 def collect_keys(files, report_keys, config):
-    """Names other code could use to depend on the change, as {key: reason}.
+    """Names other code could use to depend on the change, as {key: {reason, file}}.
 
-    report_keys are the diff-verified names the Stage 1 AI extracted. The module
-    names of changed files are added as a language-independent baseline, which
-    still works when the AI returns nothing or the diff was truncated. Dependency
-    manifests and lockfiles are left out of that baseline (see MANIFEST_FILES).
+    report_keys are the diff-verified names the Stage 1 AI extracted; they are
+    searched as whole words (file is None). The module names of changed files are
+    added as a language-independent baseline, which still works when the AI returns
+    nothing or the diff was truncated. For these, file is the changed file's name,
+    and only references to that file are searched (see file_reference_pattern).
+    Dependency manifests and lockfiles are left out of the baseline (see
+    MANIFEST_FILES).
     """
     ignored = {k.lower() for k in config["ignore_keys"]}
     keys = {}
 
-    def add(key, reason):
+    def add(key, reason, file=None):
         if len(key) >= MIN_KEY_CHARS and key.lower() not in ignored and key not in keys:
-            keys[key] = reason[:300]
+            keys[key] = {"reason": reason[:300], "file": file}
 
     for entry in report_keys:
         why = f": {entry['why']}" if entry.get("why") else ""
         add(entry["key"], f"{entry['kind']} changed in {entry['path']}{why}")
     for f in files:
         for name in filter(None, (f["filename"], f.get("previous_filename"))):
-            if PurePosixPath(name).name in MANIFEST_FILES:
+            path = PurePosixPath(name)
+            if path.name in MANIFEST_FILES:
                 continue
-            add(PurePosixPath(name).stem, f"module name of {name}")
+            add(path.stem, f"module name of {name}", path.name)
     return keys
+
+
+def ere_escape(text):
+    """Escape text for a POSIX extended regular expression (git grep -E)."""
+    return "".join("\\" + c if c in ".[]()*+?{}|^$\\" else c for c in text)
+
+
+def file_reference_pattern(stem):
+    """git grep -E pattern for code that imports a module by its file name.
+
+    Matches Python `import stem` / `from pkg.stem import x` / `from pkg import stem`,
+    and JS/TS `from './dir/stem'`, `import './stem.js'`, `require('../stem')`. A bare
+    word match is not used: a file name is often also a common word or a label.
+    """
+    s, w = ere_escape(stem), "[A-Za-z0-9_]"
+    end = f"({w.replace('[', '[^', 1)}|$)"
+    python = (f"^[[:space:]]*(from|import)[[:space:]]+({w}+\\.)*{s}{end}"
+              f"|^[[:space:]]*from[[:space:]]+[A-Za-z0-9_.]+[[:space:]]+import[[:space:]]"
+              f"(.*[^A-Za-z0-9_])?{s}{end}")
+    js = f"(from|import|require\\(|import\\()[[:space:]]*[\"'][^\"']*/{s}(\\.{w}+)?[\"']"
+    return f"{python}|{js}"
+
+
+def git_grep(repo_path, args):
+    result = subprocess.run(
+        ["git", "-C", str(repo_path), "grep", "-n", "-I", *args, "--", ".", *GREP_EXCLUDES],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+    if result.returncode not in (0, 1):  # 1 means no match.
+        raise ValueError(f"git grep failed: {result.stderr.strip()}")
+    return result.stdout.splitlines()
 
 
 def find_dependents(repo_path, files, report_keys, config):
     """Search the base codebase for files that reference the changed names.
 
-    Returns (hits, skipped, searched). Files changed by the PR are not dependents of
-    themselves. A name found in more than max_files_per_key files is too common
+    AI-extracted names are searched as whole words. A changed file is searched by
+    its file name with extension (links, paths in scripts and config) and by import
+    statements that name it. Returns (hits, skipped, searched). Files changed by
+    the PR are not dependents of themselves. A name found in more than max_files_per_key files is too common
     to point at real dependents, so it is skipped; this adapts to each project
     instead of relying on a fixed stopword list.
     """
     changed = {name for f in files for name in (f["filename"], f.get("previous_filename")) if name}
     hits, skipped = [], []
     keys = collect_keys(files, report_keys, config)
-    for key, reason in keys.items():
-        result = subprocess.run(
-            ["git", "-C", str(repo_path), "grep", "-n", "-I", "-F", "-w", "-e", key, "--", ".",
-             *GREP_EXCLUDES],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
-        if result.returncode not in (0, 1):  # 1 means no match.
-            raise ValueError(f"git grep failed: {result.stderr.strip()}")
-        matches = []
-        for line in result.stdout.splitlines():
+    for key, entry in keys.items():
+        reason, file = entry["reason"], entry["file"]
+        if file is None:
+            lines = git_grep(repo_path, ["-F", "-w", "-e", key])
+        else:
+            lines = (git_grep(repo_path, ["-F", "-w", "-e", file])
+                     + git_grep(repo_path, ["-E", "-e", file_reference_pattern(key)]))
+        matches, seen = [], set()
+        for line in lines:
             path, number, text = line.split(":", 2)
-            if path not in changed:
+            if path not in changed and (path, number) not in seen:
+                seen.add((path, number))
                 matches.append({"key": key, "reason": reason, "path": path, "line": int(number),
                                 "text": text.strip()[:200]})
+        matches.sort(key=lambda m: (m["path"], m["line"]))
         file_count = len({m["path"] for m in matches})
         if file_count > config["max_files_per_key"]:
             skipped.append({"key": key, "files": file_count})
@@ -165,9 +203,11 @@ def decide(config, report, pr, dependency_hits=()):
     if not direct:
         direct = unique(config["default_owners"], exclude=[pr["author"]])
     # Step 3: owners of code that depends on the change, besides the direct owners.
+    # A text match is a lead, not proof, so they are listed in the comment only:
+    # they are not requested as reviewers and their approval does not unblock.
     dependent = unique(path_owners(config, [hit["path"] for hit in dependency_hits]),
                        exclude=[pr["author"], *direct])
-    eligible = direct + dependent
+    eligible = direct
 
     approvers = {a.lower() for a in pr["approvers"]}
     owner_approved = [o for o in eligible if o.lower() in approvers]
@@ -227,7 +267,8 @@ def dependency_markdown(decision, logins, cell):
                          f"{logins(owners) if owners else 'no owner configured'} |")
         if len(by_key) > MAX_SUMMARY_ROWS:
             lines.append(f"\n_{len(by_key) - MAX_SUMMARY_ROWS} more names in the details below._")
-        lines += ["", "A match is a lead, not proof of impact.", ""]
+        lines += ["", "A match is a lead, not proof of impact. These owners are not requested "
+                  "as reviewers; add one by hand if a match is real.", ""]
     if not deps and not skipped:
         return lines
     lines += ["<details>", f"<summary>All matches ({len(deps)})</summary>", ""]
@@ -253,7 +294,8 @@ def markdown(decision):
 
     if decision["owners"]:
         lines += [f"- Owners of the changed code: {logins(decision['direct_owners'])}",
-                  f"- Owners of code that depends on the change: {logins(decision['dependent_owners'])}"]
+                  f"- Owners of code that may depend on the change (not requested): "
+                  f"{logins(decision['dependent_owners'])}"]
     if decision["reviewers_to_request"]:
         lines.append(f"- Review requested from: {logins(decision['reviewers_to_request'])}")
     if decision["triggers"]:
