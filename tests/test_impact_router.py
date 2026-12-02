@@ -76,6 +76,20 @@ class DecideTest(unittest.TestCase):
         self.assertFalse(d["blocking"])
         self.assertEqual(d["reviewers_to_request"], ["frontend-a", "frontend-b"])
 
+    def test_score_zero_with_low_level_unknown_requests_no_review(self):
+        # Regression: a level-3 unknown and free-text limitations used to make a
+        # score-0 report inconclusive, which requested owner review.
+        import significant_change_detector as detector
+        r = report([(3, "unknown", "", "Operations"), (5, "not_matched", "", "API")])
+        context = {"items": r["items"], "limitations": ["no CI results"]}
+        r["metrics"] = detector.quantify(context, {**r["assessment"], "unknowns": ["license"]})
+        self.assertEqual(r["metrics"]["significance_score"], 0)
+        d = impact_router.decide(CONFIG, r, pr(changed=["frontend/a.ts"]))
+        self.assertFalse(d["inconclusive"])
+        self.assertFalse(d["needs_review"])
+        self.assertEqual(d["reviewers_to_request"], [])
+        self.assertIn("below routing thresholds", d["description"])
+
     def test_missing_or_stale_report_blocks(self):
         self.assertEqual(impact_router.decide(CONFIG, None, pr())["state"], "failure")
         stale = {**report([]), "head": "b" * 40}

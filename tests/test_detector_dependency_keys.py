@@ -122,5 +122,39 @@ class ValidateDependencyKeysTest(unittest.TestCase):
         self.assertNotIn("<details>", detector.markdown(context, assessment, metrics))
 
 
+class QuantifyTest(unittest.TestCase):
+    LEVELS = {"C1": 5, "C2": 4, "C3": 3, "C4": 1}
+
+    def quantify(self, statuses, limitations=(), unknowns=()):
+        context = {"items": [{"id": i, "level": lvl} for i, lvl in self.LEVELS.items()],
+                   "limitations": list(limitations)}
+        rows = [{"id": i, "status": statuses.get(i, "not_matched")} for i in self.LEVELS]
+        return detector.quantify(context, {"assessments": rows, "unknowns": list(unknowns)})
+
+    def test_no_match_and_no_unknown_is_not_significant(self):
+        metrics = self.quantify({})
+        self.assertIs(metrics["significant"], False)
+        self.assertEqual(metrics["significance_score"], 0)
+        self.assertTrue(metrics["assessment_complete"])
+
+    def test_unknown_below_threshold_is_not_inconclusive(self):
+        metrics = self.quantify({"C3": "unknown"}, limitations=["no CI"], unknowns=["license"])
+        self.assertIs(metrics["significant"], False)
+        self.assertEqual(metrics["unknown_count"], 1)
+        self.assertFalse(metrics["assessment_complete"])
+
+    def test_free_text_unknowns_alone_are_not_inconclusive(self):
+        self.assertIs(self.quantify({}, limitations=["x"], unknowns=["y"])["significant"], False)
+
+    def test_unknown_at_threshold_is_inconclusive(self):
+        self.assertIsNone(self.quantify({"C2": "unknown"})["significant"])
+        self.assertIsNone(self.quantify({"C1": "unknown", "C3": "matched"})["significant"])
+
+    def test_match_at_threshold_is_significant(self):
+        metrics = self.quantify({"C2": "matched", "C1": "unknown"})
+        self.assertIs(metrics["significant"], True)
+        self.assertEqual(metrics["significance_score"], 80)
+
+
 if __name__ == "__main__":
     unittest.main()

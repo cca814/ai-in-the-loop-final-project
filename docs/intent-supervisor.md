@@ -149,6 +149,8 @@ Routing is configured in `.github/intent-supervisor.json`, read from `main` so a
 | `dimension_owners`   |         | Dimension keyword (case-insensitive substring) to GitHub logins.     |
 | `default_owners`     |         | Fallback owners, normally the current code steward.                  |
 
+The Stage 1 result is inconclusive only when no item at or above the Stage 1 threshold (Level 4) matched and at least one item at or above that threshold is `unknown`. Lower-level unknown items and free-text limitations are still reported, but they do not make the result inconclusive because they cannot change it.
+
 Direct owners are resolved in this order: owners of the evidence paths and dimensions of matched items at or above `reviewer_min_level`; otherwise owners of all changed files; otherwise `default_owners`. The PR author is never an owner.
 
 ### 4.3 Dependent Owners
