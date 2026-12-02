@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Project State",
-  "description": "One project's state after a merged PR, submitted by the Intent Supervisor to POST /api/projects/{projectId}/states. The workflow script fills every field except content; content is the state itself, written as Markdown, and is stored as is.",
+  "description": "One project's state after a merged PR, submitted by the Intent Supervisor to POST /api/projects/{projectId}/states. The workflow script fills every field except content; content is the state itself, written as Markdown. The server stores content as a Markdown file in Vercel Blob and the other fields in Firestore.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -80,7 +80,7 @@
       }
     },
     "content": {
-      "description": "The project state as Markdown. The server stores it without checking its structure.",
+      "description": "The project state as Markdown. The server saves it unchanged as states/{projectId}/{eventId}.md in Vercel Blob, without checking its structure, and Firestore keeps only that path in content_path. The GET endpoints read the file and return it here.",
       "type": "string",
       "minLength": 1
     }

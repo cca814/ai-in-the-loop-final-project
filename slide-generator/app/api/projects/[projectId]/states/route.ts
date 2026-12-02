@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { FieldValue, Timestamp, type Query } from "firebase-admin/firestore";
+import { MARKDOWN, stateContentPath, writeBlob } from "@/lib/content-store";
 import { db } from "@/lib/firebase-admin";
 import { checkProjectState, PROJECT_ID } from "@/lib/project-state";
 
@@ -53,6 +54,17 @@ export async function POST(
   const projectRef = db.collection("projects").doc(projectId);
   const stateRef = projectRef.collection("states").doc(state.event_id);
 
+  // A re-run keeps its event_id but may generate different Markdown, so a stored
+  // state's file is never overwritten.
+  if ((await stateRef.get()).exists) {
+    return Response.json({ ok: true, duplicate: true, state_id: state.event_id });
+  }
+
+  // Save the file before the state, so a stored state always has its file.
+  const { content, ...fields } = state;
+  const contentPath = stateContentPath(projectId, state.event_id);
+  await writeBlob(contentPath, content, MARKDOWN);
+
   const result = await db.runTransaction(async (tx) => {
     const [stateSnap, projectSnap] = await tx.getAll(stateRef, projectRef);
 
@@ -69,7 +81,8 @@ export async function POST(
     }
 
     tx.create(stateRef, {
-      ...state,
+      ...fields,
+      content_path: contentPath,
       updated_at_ts: Timestamp.fromDate(new Date(state.updated_at)),
       received_at: FieldValue.serverTimestamp(),
     });

@@ -5,17 +5,19 @@ import Ajv2020 from "ajv/dist/2020";
 export const REPORT_ID = /^[A-Za-z0-9]{20}$/;
 const MAX_BYTES = 800 * 1024;
 
-export type ReportInput = { name: string; type: "report" | "slides"; content: string };
+// report.md and slide.json are always generated and saved together.
+// The server checks only that slide is a JSON object, not its fields.
+export type ReportInput = { name: string; report: string; slide: Record<string, unknown> };
 
 const ajv = new Ajv2020({ allErrors: true });
 const validate = ajv.compile<ReportInput>({
   type: "object",
   additionalProperties: false,
-  required: ["name", "type", "content"],
+  required: ["name", "report", "slide"],
   properties: {
     name: { type: "string", minLength: 1, maxLength: 200 },
-    type: { enum: ["report", "slides"] },
-    content: { type: "string" },
+    report: { type: "string" },
+    slide: { type: "object" },
   },
 });
 

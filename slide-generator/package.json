@@ -10,6 +10,7 @@
     "test:api": "node --env-file=.env.local tests/api-test.mjs"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "firebase-admin": "^14.5.1",

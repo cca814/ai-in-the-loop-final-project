@@ -1,3 +1,4 @@
+import { stateResponse } from "@/lib/content-store";
 import { db } from "@/lib/firebase-admin";
 import { PROJECT_ID } from "@/lib/project-state";
 
@@ -22,7 +23,5 @@ export async function GET(
     return Response.json({ error: "state_not_found" }, { status: 404 });
   }
 
-  delete state.updated_at_ts;
-  delete state.received_at;
-  return Response.json(state);
+  return stateResponse(state);
 }

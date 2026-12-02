@@ -6,7 +6,7 @@
 // To test the deployed site instead (needs the production INGEST_TOKEN in .env.local):
 //   BASE_URL=https://slide-generator-delta.vercel.app npm run test:api
 //
-// Each run uses a new project, api-test-<time>, and deletes it from Firestore at the end.
+// Each run uses a new project, api-test-<time>, and deletes it from Firestore and Vercel Blob at the end.
 // The snapshots are the examples in schemas/examples, moved to that project.
 
 import { readFileSync } from "node:fs";
@@ -14,6 +14,7 @@ import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { cert, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
+import { del, list } from "@vercel/blob";
 
 const BASE_URL = (process.env.BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const PROJECT = `api-test-${Date.now()}`;
@@ -44,6 +45,15 @@ async function call(method, path, body, headers = {}) {
 }
 
 after(async () => {
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    for (const prefix of [`states/${PROJECT}/`, `reports/${PROJECT}/`]) {
+      const { blobs } = await list({ prefix });
+      if (blobs.length) await del(blobs.map((blob) => blob.url));
+    }
+  } else {
+    console.log(`No Blob token found; delete states/${PROJECT}/ and reports/${PROJECT}/ in Vercel Blob by hand.`);
+  }
+
   if (!process.env.FIREBASE_PRIVATE_KEY) {
     console.log(`No Firebase values found; delete projects/${PROJECT} by hand.`);
     return;
@@ -144,50 +154,59 @@ test("one snapshot can be read by its event_id", async () => {
   assert.equal(body.base_state_id, null);
 });
 
-// Reports and slides
+// Reports: report.md and slide.json are saved together
 
+const slide = { pages: [{ title: "Progress", bullets: ["Email login is done"] }] };
 let reportId;
 
 test("a new report is saved with 201 and gets an id", async () => {
   const { status, body } = await call("POST", "/reports", {
     name: "Week 12 report",
-    type: "report",
-    content: "# Progress",
+    report: "# Progress",
+    slide,
   });
   assert.equal(status, 201);
   assert.match(body.id, /^[A-Za-z0-9]{20}$/);
   reportId = body.id;
 });
 
-test("the report list has the name but not the content", async () => {
+test("a report without slide, or with a slide that is not an object, is rejected with 400", async () => {
+  const missing = await call("POST", "/reports", { name: "x", report: "# x" });
+  assert.equal(missing.status, 400);
+  const notObject = await call("POST", "/reports", { name: "x", report: "# x", slide: "[]" });
+  assert.equal(notObject.status, 400);
+  assert.equal(notObject.body.error, "invalid_report");
+});
+
+test("the report list has the name but not the files", async () => {
   const { status, body } = await call("GET", "/reports");
   assert.equal(status, 200);
   const item = body.reports.find((r) => r.id === reportId);
   assert.equal(item.name, "Week 12 report");
-  assert.equal(item.content, undefined);
+  assert.equal(item.report, undefined);
+  assert.equal(item.slide, undefined);
 });
 
-test("saving again with the same id overwrites the report", async () => {
+test("opening a report returns report.md and slide.json", async () => {
+  const { status, body } = await call("GET", `/reports/${reportId}`);
+  assert.equal(status, 200);
+  assert.equal(body.report, "# Progress");
+  assert.deepEqual(body.slide, slide);
+});
+
+test("saving again with the same id replaces both files", async () => {
+  const newSlide = { pages: [{ title: "Progress, revised", bullets: [] }] };
   const saved = await call("PUT", `/reports/${reportId}`, {
     name: "Week 12 report v2",
-    type: "report",
-    content: "# Progress, revised",
+    report: "# Progress, revised",
+    slide: newSlide,
   });
   assert.equal(saved.status, 200);
 
   const { body } = await call("GET", `/reports/${reportId}`);
   assert.equal(body.name, "Week 12 report v2");
-  assert.equal(body.content, "# Progress, revised");
-});
-
-test("a save with a different type is rejected with 400", async () => {
-  const { status, body } = await call("PUT", `/reports/${reportId}`, {
-    name: "x",
-    type: "slides",
-    content: "y",
-  });
-  assert.equal(status, 400);
-  assert.equal(body.error, "type_mismatch");
+  assert.equal(body.report, "# Progress, revised");
+  assert.deepEqual(body.slide, newSlide);
 });
 
 test("an unknown report returns 404", async () => {
