@@ -2,7 +2,7 @@
 
 Report editor: [setup and workflow](#report-workflow).
 
-The Slide Generator stores the Project State snapshots that the Intent Supervisor submits after each merged PR, and the `report.md` and `slides.md` files that users save. The data is kept in Firestore and served by a Next.js API, described in [API.md](API.md).
+The Slide Generator stores the Project State snapshots that the Intent Supervisor submits after each merged PR, and the reports that users save, each a `report.md` with its `slide.json`. The Markdown and JSON files are kept in Vercel Blob and the other data in Firestore, served by a Next.js API described in [API.md](API.md).
 
 - **Production:** <https://ai-in-the-loop-final.aronchiang.com/reports>
 - **Health check:** <https://ai-in-the-loop-final.aronchiang.com/api/health> returns `{"ok":true,"firestore":true}` when the server can reach Firestore.
@@ -12,9 +12,9 @@ The Slide Generator stores the Project State snapshots that the Intent Superviso
 ### Before you start
 
 - Node.js 24.12 or later, with npm.
-- The three Firebase values for `.env.local`. Ask the Firebase maintainer for them in a private message. Never commit them, or paste them into an issue, a PR or a group chat.
+- The three Firebase values and the Blob token for `.env.local`. Ask the Firebase maintainer for them in a private message. Never commit them, or paste them into an issue, a PR or a group chat.
 
-Local development connects to **the same Firestore database as production**. Anything you write locally also appears on the deployed site, so use the example project `demo-app` for tests.
+Local development connects to **the same Firestore database and Blob store as production**. Anything you write locally also appears on the deployed site, so use the example project `demo-app` for tests.
 
 ### Steps
 
@@ -33,6 +33,7 @@ Open `.env.local` and fill in:
 | `FIREBASE_PROJECT_ID` | From the Firebase maintainer |
 | `FIREBASE_CLIENT_EMAIL` | From the Firebase maintainer |
 | `FIREBASE_PRIVATE_KEY` | From the Firebase maintainer. Keep the surrounding double quotes and the `\n` sequences on one line. |
+| `BLOB_READ_WRITE_TOKEN` | From the Firebase maintainer. Gives access to the Vercel Blob store that holds the Markdown and JSON files. |
 | `INGEST_TOKEN` | Any long random string for local use, for example the output of `openssl rand -hex 32` |
 
 Start the server:
@@ -71,11 +72,11 @@ curl -s "$P/state"; echo    # the latest snapshot, with its Markdown content
 **3. Save a report and open it again:**
 
 ```bash
-curl -s -X POST "$P/reports" -d '{"name":"Test report","type":"report","content":"# Hello"}'; echo
+curl -s -X POST "$P/reports" -d '{"name":"Test report","report":"# Hello","slide":{"pages":[]}}'; echo
 curl -s "$P/reports"; echo
 ```
 
-The first command returns the new report's `id`. Open it with `curl -s "$P/reports/<id>"`.
+The first command returns the new report's `id`. Open it, with both files, using `curl -s "$P/reports/<id>"`.
 
 ### Run the API tests
 
@@ -86,7 +87,7 @@ cd slide-generator
 npm run test:api
 ```
 
-[`tests/api-test.mjs`](tests/api-test.mjs) runs 17 checks through the whole flow: submitting snapshots (including a resubmission, an out-of-order snapshot and invalid ones), listing and reading them, and saving, listing, overwriting and opening a report. Each run uses a new project, `api-test-<time>`, and deletes it from Firestore when it finishes. Expected result: `pass 17`, `fail 0`.
+[`tests/api-test.mjs`](tests/api-test.mjs) runs 18 checks through the whole flow: submitting snapshots (including a resubmission, an out-of-order snapshot and invalid ones), listing and reading them, and saving, listing, overwriting and opening a report. Each run uses a new project, `api-test-<time>`, and deletes it from Firestore and its files from Blob when it finishes. Expected result: `pass 18`, `fail 0`.
 
 To test the deployed site, run `BASE_URL=https://slide-generator-delta.vercel.app npm run test:api`. This needs the production `INGEST_TOKEN` in `.env.local`.
 
@@ -103,6 +104,7 @@ To test the deployed site, run `BASE_URL=https://slide-generator-delta.vercel.ap
 Every push to `main` that changes `slide-generator/` is deployed to Vercel production by [`.github/workflows/deploy-slide-generator.yaml`](../.github/workflows/deploy-slide-generator.yaml), which then calls `/api/health`. To deploy without a new commit, open **Actions → Deploy Slide Generator → Run workflow**.
 
 - The Firebase values and `INGEST_TOKEN` for production are stored in the Vercel project settings.
+- The Blob store `slide-generator-blob` is connected to the Vercel project, which sets `BLOB_STORE_ID`. Deployed functions reach it with Vercel's OIDC token, so production does not need `BLOB_READ_WRITE_TOKEN`.
 - The workflow uses the repository secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`, and the variable `SLIDE_API_URL`. Only the repository owner can change them.
 
 ## Where things are
@@ -110,7 +112,7 @@ Every push to `main` that changes `slide-generator/` is deployed to Vercel produ
 | Path | Contents |
 | --- | --- |
 | `app/api/` | The API routes |
-| `lib/` | Firestore connection and request validation |
+| `lib/` | Firestore and Blob access, and request validation |
 | `tests/api-test.mjs` | The API tests |
 | `schemas/` | The Project State JSON Schema, its field guide and example snapshots |
 | `API.md` | Input and output of every endpoint |

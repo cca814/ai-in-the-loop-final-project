@@ -1,9 +1,9 @@
 # Slide Generator API
 
-The Slide Generator stores Project State snapshots, `report.md` files and `slides.md` files in Firestore and serves them over HTTP.
+The Slide Generator stores Project State snapshots and reports, and serves them over HTTP. The Markdown and JSON files (each snapshot's `content`, `report.md` and `slide.json`) are stored as private files in Vercel Blob; Firestore keeps the other fields and the path to each file. The API reads and writes both, so callers never deal with Blob directly.
 
 - **GitHub Actions** (Intent Supervisor) submit a snapshot after each merged PR.
-- **The frontend** reads projects, the current state and the snapshot history, and saves and opens `report.md` and `slides.md`.
+- **The frontend** reads projects, the current state and the snapshot history, and saves and opens reports, each made of a `report.md` and a `slide.json`.
 
 The format of a snapshot is defined in [`schemas/project_state.schema.json`](schemas/project_state.schema.json) and explained field by field in [`schemas/README.md`](schemas/README.md). Example snapshots are in [`schemas/examples/`](schemas/examples/).
 
@@ -76,6 +76,8 @@ Stores a new snapshot and makes it the project's current state.
 
 Besides the JSON Schema, the server checks that `project_id` in the body equals `{projectId}` in the URL. It does not check the structure of `content`.
 
+The server saves `content` as `states/{projectId}/{eventId}.md` in Vercel Blob before it stores the snapshot. A repeated `event_id` returns `200` without writing the file again, so a re-run that generates different Markdown cannot replace the stored one.
+
 #### Responses
 
 | Status | Meaning | Body |
@@ -136,6 +138,7 @@ The full snapshot, in the same format as the POST body. See [`schemas/examples/g
 | Status | Body |
 | --- | --- |
 | `404` | `{ "error": "project_not_found" }`: the project has no snapshot yet. |
+| `500` | `{ "error": "content_not_found" }`: the snapshot exists but its Markdown file is missing from Blob. |
 
 ### `GET /api/projects/{projectId}/states`
 
@@ -209,38 +212,41 @@ Returns one full snapshot, in the same format as the POST body.
 | --- | --- |
 | `200` | The snapshot. |
 | `404` | `{ "error": "state_not_found" }` |
+| `500` | `{ "error": "content_not_found" }`: the snapshot exists but its Markdown file is missing from Blob. |
 
-### Reports and slides
+### Reports
 
-A saved file is either a `report.md` (`"type": "report"`) or a `slides.md` (`"type": "slides"`). Both kinds are stored together and share these endpoints.
+A report has a name and two files that are always generated and saved together: `report.md`, the report text, and `slide.json`, the slides made from it. They are stored as `reports/{projectId}/{reportId}/report.md` and `slide.json` in Vercel Blob.
 
-Only the latest content is kept. Each save overwrites the previous content, and earlier content cannot be read back. If two tabs save the same file, the last save wins.
+Only the latest files are kept. Each save overwrites both files, and earlier versions cannot be read back. If two tabs save the same report, the last save wins.
 
 ### `POST /api/projects/{projectId}/reports`
 
-Saves a new file and returns its `id`. Use this the first time a file is saved, and `PUT` with the `id` after that.
+Saves a new report and returns its `id`. Use this the first time a report is saved, and `PUT` with the `id` after that.
 
 Request body, at most 800 KB:
 
 ```json
 {
   "name": "Week 12 progress report",
-  "type": "report",
-  "content": "# Progress\n\n..."
+  "report": "# Progress\n\n...",
+  "slide": { "pages": [{ "title": "Progress", "bullets": ["Email login is done"] }] }
 }
 ```
 
 | Field | Rule |
 | --- | --- |
 | `name` | 1 to 200 characters. Names do not need to be unique. |
-| `type` | `report` or `slides`. It cannot change after the file is created. |
-| `content` | The Markdown text. It may be empty. |
+| `report` | The Markdown text of `report.md`. It may be empty. |
+| `slide` | The contents of `slide.json`. It must be a JSON object; the server does not check its fields. |
+
+All three fields are required.
 
 Responses:
 
 | Status | Body |
 | --- | --- |
-| `201` | `{ "id": "8ZPWLqiGyWY6fm0jQImO", "name": "Week 12 progress report", "type": "report", "updated_at": "2026-11-23T14:53:59.446Z" }` |
+| `201` | `{ "id": "a28wfupxRbAdrEYPyYro", "name": "Week 12 progress report", "updated_at": "2026-12-02T10:54:02.680Z" }` |
 | `400` | `{ "error": "invalid_json" }` |
 | `400` | `{ "error": "invalid_report", "details": [ ... ] }`: a field is missing or breaks a rule above, or there is an extra field. |
 | `404` | `{ "error": "project_not_found" }` |
@@ -248,7 +254,7 @@ Responses:
 
 ### `GET /api/projects/{projectId}/reports`
 
-Lists the project's saved files, most recently updated first. Each item has no `content`. To read the content, call `GET /api/projects/{projectId}/reports/{reportId}`.
+Lists the project's reports, most recently updated first. Items have no files; it reads only Firestore. To read the files, call `GET /api/projects/{projectId}/reports/{reportId}`.
 
 Response `200`:
 
@@ -256,16 +262,9 @@ Response `200`:
 {
   "reports": [
     {
-      "id": "8ZPWLqiGyWY6fm0jQImO",
-      "name": "Week 12 slides",
-      "type": "slides",
-      "updated_at": "2026-11-23T14:56:39.447Z"
-    },
-    {
-      "id": "FVcPYaDRxstqWjVHAlPS",
+      "id": "a28wfupxRbAdrEYPyYro",
       "name": "Week 12 progress report",
-      "type": "report",
-      "updated_at": "2026-11-23T14:42:07.525Z"
+      "updated_at": "2026-12-02T10:54:02.680Z"
     }
   ]
 }
@@ -277,35 +276,35 @@ Response `200`:
 
 ### `GET /api/projects/{projectId}/reports/{reportId}`
 
-Returns one file with its content.
+Returns one report with both files: `report` as text, and `slide` as the JSON object.
 
 Response `200`:
 
 ```json
 {
-  "id": "8ZPWLqiGyWY6fm0jQImO",
-  "name": "Week 12 slides",
-  "type": "slides",
-  "content": "# Progress\n\n...",
-  "created_at": "2026-11-23T14:53:59.446Z",
-  "updated_at": "2026-11-23T14:56:39.447Z"
+  "id": "a28wfupxRbAdrEYPyYro",
+  "name": "Week 12 progress report",
+  "report": "# Progress\n\n...",
+  "slide": { "pages": [{ "title": "Progress", "bullets": ["Email login is done"] }] },
+  "created_at": "2026-12-02T10:54:02.680Z",
+  "updated_at": "2026-12-02T10:54:02.680Z"
 }
 ```
 
 | Status | Body |
 | --- | --- |
 | `404` | `{ "error": "report_not_found" }` |
+| `500` | `{ "error": "content_not_found" }`: the record exists but a file is missing from Blob. |
 
 ### `PUT /api/projects/{projectId}/reports/{reportId}`
 
-Overwrites the name and content of a saved file. The body is the same as for `POST`, and `type` must equal the type the file was created with.
+Replaces the name and both files of a saved report. The body is the same as for `POST`, with all three fields.
 
 | Status | Body |
 | --- | --- |
-| `200` | `{ "id": "8ZPWLqiGyWY6fm0jQImO", "name": "Week 12 slides", "type": "slides", "updated_at": "2026-11-23T14:56:39.447Z" }` |
+| `200` | `{ "id": "a28wfupxRbAdrEYPyYro", "name": "Week 12 progress report v2", "updated_at": "2026-12-02T11:00:00.000Z" }` |
 | `400` | `{ "error": "invalid_json" }` |
 | `400` | `{ "error": "invalid_report", "details": [ ... ] }` |
-| `400` | `{ "error": "type_mismatch", "type": "slides" }`: the file was created with another type, shown in `type`. Nothing changed. |
 | `404` | `{ "error": "report_not_found" }` |
 | `413` | `{ "error": "payload_too_large" }` |
 
@@ -329,10 +328,10 @@ Response `200`:
 | Show a project's current state | `GET /api/projects/{projectId}/state`, then render `content` as Markdown |
 | List what was merged in a reporting period | `GET /api/projects/{projectId}/states?from=...&to=...`, then read each `pull_request` |
 | Open one snapshot from the list | `GET /api/projects/{projectId}/states/{eventId}` |
-| Save a `report.md` or `slides.md` for the first time | `POST /api/projects/{projectId}/reports`, then keep the returned `id` |
-| Save it again | `PUT /api/projects/{projectId}/reports/{reportId}` |
-| List saved files by name | `GET /api/projects/{projectId}/reports` |
-| Open a saved file | `GET /api/projects/{projectId}/reports/{reportId}` |
+| Save a generated report and its slides for the first time | `POST /api/projects/{projectId}/reports`, then keep the returned `id` |
+| Save them again | `PUT /api/projects/{projectId}/reports/{reportId}` |
+| List saved reports by name | `GET /api/projects/{projectId}/reports` |
+| Open a saved report | `GET /api/projects/{projectId}/reports/{reportId}` |
 
 ```ts
 const params = new URLSearchParams({
@@ -344,16 +343,17 @@ const { snapshots, truncated } = await res.json();
 ```
 
 ```ts
-// First save: create the file and keep its id.
+// First save: create the report and keep its id. report is the Markdown text,
+// slide is the slide.json object.
 const created = await fetch(`/api/projects/${projectId}/reports`, {
   method: "POST",
-  body: JSON.stringify({ name, type: "slides", content }),
+  body: JSON.stringify({ name, report, slide }),
 });
 const { id } = await created.json();
 
-// Later saves: overwrite the same file.
+// Later saves: replace both files of the same report.
 await fetch(`/api/projects/${projectId}/reports/${id}`, {
   method: "PUT",
-  body: JSON.stringify({ name, type: "slides", content }),
+  body: JSON.stringify({ name, report, slide }),
 });
 ```

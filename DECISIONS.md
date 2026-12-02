@@ -112,3 +112,23 @@ We also listed candidate features to consider after the core pipeline works:
 **Who:** All team members.
 
 **Why:** To submit CP2 from a clean main that runs end to end.
+
+## 2026-12-02 — Vercel functions run in Tokyo
+
+**What:** Moved the Vercel function region from Hong Kong (`hkg1`) to Tokyo (`hnd1`).
+
+**Outcome:** Report generation returned `502 provider_unavailable` in production, while the same Gemini key worked locally. The Gemini API is not available in Hong Kong, and neither are the Anthropic and OpenAI APIs; all three support Japan. Since the move, the functions run in `hnd1` and generation works.
+
+**Who:** Eddy.
+
+**Why:** The providers decide by the server's location, so the functions must run in a region every provider we might use supports. Tokyo is close to the Firestore database. Rejected: staying in Hong Kong, where no provider works.
+
+## 2026-12-02 — Files in Vercel Blob
+
+**What:** Stored each Project State's Markdown and each report's `report.md` and `slide.json` as private files in Vercel Blob instead of as strings in Firestore.
+
+**Outcome:** Files live at `states/{projectId}/{eventId}.md` and `reports/{projectId}/{reportId}/report.md` and `slide.json`; Firestore keeps their paths. The Project State API is unchanged. Reports now take `name`, `report` and `slide` together, because the LLM generates both files at once, and only the latest files are kept; `slide.json` is checked only as a JSON object. The 14 stored states were moved to Blob, and Firestore keeps only their `content_path`. `npm run test:api` passes 18/18.
+
+**Who:** Eddy.
+
+**Why:** To store the Markdown and JSON as real files. Rejected: Cloudflare R2 (a second account and keys to manage), Supabase Storage (free projects pause after a week without use) and Cloud Storage for Firebase (needs the paid Blaze plan). Vercel Blob is part of our Vercel Hobby plan, and the deployed functions reach the connected store with Vercel's OIDC token, so production needs no extra key.
