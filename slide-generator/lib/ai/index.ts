@@ -3,6 +3,7 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { generateText, type LanguageModel } from "ai";
 import type { AIProvider } from "./type";
+import { AIConfigurationError } from "./errors";
 
 let client: AIProvider | undefined;
 
@@ -18,7 +19,7 @@ export default function getAIClient(): AIProvider {
       const model = process.env.GEMINI_MODEL;
 
       if (!apiKey || !model) {
-        throw new Error(
+        throw new AIConfigurationError(
           "Missing GEMINI_API_KEY or GEMINI_MODEL",
         );
       }
@@ -32,7 +33,7 @@ export default function getAIClient(): AIProvider {
       const model = process.env.CLAUDE_MODEL;
 
       if (!apiKey || !model) {
-        throw new Error(
+        throw new AIConfigurationError(
           "Missing ANTHROPIC_API_KEY or CLAUDE_MODEL",
         );
       }
@@ -42,7 +43,7 @@ export default function getAIClient(): AIProvider {
     }
 
     default:
-      throw new Error(`Unsupported AI provider: ${provider}`);
+      throw new AIConfigurationError(`Unsupported AI provider: ${provider}`);
   }
 
   client = {
