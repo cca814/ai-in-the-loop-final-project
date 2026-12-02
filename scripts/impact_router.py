@@ -21,6 +21,14 @@ MAX_SUMMARY_ROWS = 10
 MAX_DETAIL_ROWS = 30
 GREP_EXCLUDES = [":(exclude,glob)**/*.lock", ":(exclude,glob)**/package-lock.json",
                  ":(exclude,glob)checklists/**"]
+# Dependency manifests and lockfiles. Their module names ("package", "go", "Cargo")
+# are generic words, not names other code imports, so they are not searched.
+# Names the Stage 1 AI extracts from them (such as an added package) still are.
+MANIFEST_FILES = {"package.json", "package-lock.json", "npm-shrinkwrap.json", "yarn.lock",
+                  "pnpm-lock.yaml", "bun.lockb", "requirements.txt", "pyproject.toml",
+                  "poetry.lock", "Pipfile", "Pipfile.lock", "uv.lock", "go.mod", "go.sum",
+                  "Cargo.toml", "Cargo.lock", "Gemfile", "Gemfile.lock", "composer.json",
+                  "composer.lock"}
 DEFAULT_CONFIG = {
     "reviewer_min_level": 4,
     "block_min_level": 5,
@@ -76,7 +84,8 @@ def collect_keys(files, report_keys, config):
 
     report_keys are the diff-verified names the Stage 1 AI extracted. The module
     names of changed files are added as a language-independent baseline, which
-    still works when the AI returns nothing or the diff was truncated.
+    still works when the AI returns nothing or the diff was truncated. Dependency
+    manifests and lockfiles are left out of that baseline (see MANIFEST_FILES).
     """
     ignored = {k.lower() for k in config["ignore_keys"]}
     keys = {}
@@ -90,6 +99,8 @@ def collect_keys(files, report_keys, config):
         add(entry["key"], f"{entry['kind']} changed in {entry['path']}{why}")
     for f in files:
         for name in filter(None, (f["filename"], f.get("previous_filename"))):
+            if PurePosixPath(name).name in MANIFEST_FILES:
+                continue
             add(PurePosixPath(name).stem, f"module name of {name}")
     return keys
 

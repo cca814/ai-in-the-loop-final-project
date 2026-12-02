@@ -107,6 +107,17 @@ class DependentsTest(unittest.TestCase):
         self.assertEqual(list(keys), ["GetUser", "state-store", "user"])
         self.assertEqual(keys["GetUser"], "route changed in proto/user.proto: gRPC clients")
 
+    def test_collect_keys_skips_manifest_module_names_but_keeps_ai_keys(self):
+        # Regression: "package" and "package-lock" matched unrelated code (including
+        # this router's own exclude list) and requested its owners as reviewers.
+        files = [{"filename": "slide-generator/package.json"},
+                 {"filename": "slide-generator/package-lock.json"},
+                 {"filename": "go.mod"}, {"filename": "api/Cargo.lock"},
+                 {"filename": "slide-generator/lib/package-utils.ts"}]
+        ai = [{"key": "jszip", "kind": "other", "path": "slide-generator/package.json", "why": ""}]
+        keys = impact_router.collect_keys(files, ai, CONFIG)
+        self.assertEqual(list(keys), ["jszip", "package-utils"])
+
     def test_find_dependents_skips_changed_files_lock_files_and_common_names(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
