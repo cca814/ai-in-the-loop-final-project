@@ -1,4 +1,5 @@
 import { Timestamp } from "firebase-admin/firestore";
+import { JSON_TYPE, MARKDOWN, readBlob, reportFilePaths, writeBlob } from "@/lib/content-store";
 import { db } from "@/lib/firebase-admin";
 import { PROJECT_ID } from "@/lib/project-state";
 import { readReport, REPORT_ID } from "@/lib/report";
@@ -15,18 +16,26 @@ export async function GET(_request: Request, { params }: Params) {
     return Response.json({ error: "report_not_found" }, { status: 404 });
   }
 
-  const report = (await reportRefFor(projectId, reportId).get()).data();
-  if (!report) {
+  const record = (await reportRefFor(projectId, reportId).get()).data();
+  if (!record) {
     return Response.json({ error: "report_not_found" }, { status: 404 });
+  }
+
+  const [report, slide] = await Promise.all([
+    readBlob(record.report_path),
+    readBlob(record.slide_path),
+  ]);
+  if (report === null || slide === null) {
+    return Response.json({ error: "content_not_found" }, { status: 500 });
   }
 
   return Response.json({
     id: reportId,
-    name: report.name,
-    type: report.type,
-    content: report.content,
-    created_at: (report.created_at as Timestamp).toDate().toISOString(),
-    updated_at: (report.updated_at as Timestamp).toDate().toISOString(),
+    name: record.name,
+    report,
+    slide: JSON.parse(slide),
+    created_at: (record.created_at as Timestamp).toDate().toISOString(),
+    updated_at: (record.updated_at as Timestamp).toDate().toISOString(),
   });
 }
 
@@ -38,31 +47,22 @@ export async function PUT(request: Request, { params }: Params) {
 
   const parsed = await readReport(request);
   if (parsed.error) return parsed.error;
-  const { name, type, content } = parsed.value;
+  const { name, report, slide } = parsed.value;
 
   const reportRef = reportRefFor(projectId, reportId);
+  if (!(await reportRef.get()).exists) {
+    return Response.json({ error: "report_not_found" }, { status: 404 });
+  }
+
+  // Only the latest files are kept: this replaces both at the same paths.
+  const paths = reportFilePaths(projectId, reportId);
+  await Promise.all([
+    writeBlob(paths.report, report, MARKDOWN),
+    writeBlob(paths.slide, JSON.stringify(slide), JSON_TYPE),
+  ]);
+
   const now = Timestamp.now();
+  await reportRef.update({ name, updated_at: now });
 
-  const result = await db.runTransaction(async (tx) => {
-    const reportSnap = await tx.get(reportRef);
-    if (!reportSnap.exists) {
-      return { status: 404, body: { error: "report_not_found" } };
-    }
-    if (reportSnap.get("type") !== type) {
-      return { status: 400, body: { error: "type_mismatch", type: reportSnap.get("type") } };
-    }
-
-    tx.update(reportRef, { name, content, updated_at: now });
-    return {
-      status: 200,
-      body: {
-        id: reportId,
-        name,
-        type,
-        updated_at: now.toDate().toISOString(),
-      },
-    };
-  });
-
-  return Response.json(result.body, { status: result.status });
+  return Response.json({ id: reportId, name, updated_at: now.toDate().toISOString() });
 }

@@ -1,4 +1,5 @@
 import { Timestamp } from "firebase-admin/firestore";
+import { JSON_TYPE, MARKDOWN, reportFilePaths, writeBlob } from "@/lib/content-store";
 import { db } from "@/lib/firebase-admin";
 import { PROJECT_ID } from "@/lib/project-state";
 import { readReport } from "@/lib/report";
@@ -13,7 +14,7 @@ export async function POST(request: Request, { params }: Params) {
 
   const parsed = await readReport(request);
   if (parsed.error) return parsed.error;
-  const { name, type, content } = parsed.value;
+  const { name, report, slide } = parsed.value;
 
   const projectRef = db.collection("projects").doc(projectId);
   if (!(await projectRef.get()).exists) {
@@ -21,11 +22,25 @@ export async function POST(request: Request, { params }: Params) {
   }
 
   const reportRef = projectRef.collection("reports").doc();
+  const paths = reportFilePaths(projectId, reportRef.id);
+
+  // Save both files before the record, so a stored report always has its files.
+  await Promise.all([
+    writeBlob(paths.report, report, MARKDOWN),
+    writeBlob(paths.slide, JSON.stringify(slide), JSON_TYPE),
+  ]);
+
   const now = Timestamp.now();
-  await reportRef.create({ name, type, content, created_at: now, updated_at: now });
+  await reportRef.create({
+    name,
+    report_path: paths.report,
+    slide_path: paths.slide,
+    created_at: now,
+    updated_at: now,
+  });
 
   return Response.json(
-    { id: reportRef.id, name, type, updated_at: now.toDate().toISOString() },
+    { id: reportRef.id, name, updated_at: now.toDate().toISOString() },
     { status: 201 },
   );
 }
@@ -44,13 +59,12 @@ export async function GET(_request: Request, { params }: Params) {
   const snapshot = await projectRef
     .collection("reports")
     .orderBy("updated_at", "desc")
-    .select("name", "type", "updated_at")
+    .select("name", "updated_at")
     .get();
 
   const reports = snapshot.docs.map((doc) => ({
     id: doc.id,
     name: doc.get("name"),
-    type: doc.get("type"),
     updated_at: (doc.get("updated_at") as Timestamp).toDate().toISOString(),
   }));
   return Response.json({ reports });
