@@ -86,7 +86,7 @@ cd slide-generator
 npm run test:api
 ```
 
-[`scripts/api-test.mjs`](scripts/api-test.mjs) runs 17 checks through the whole flow: submitting snapshots (including a resubmission, an out-of-order snapshot and invalid ones), listing and reading them, and saving, listing, overwriting and opening a report. Each run uses a new project, `api-test-<time>`, and deletes it from Firestore when it finishes. Expected result: `pass 17`, `fail 0`.
+[`tests/api-test.mjs`](tests/api-test.mjs) runs 17 checks through the whole flow: submitting snapshots (including a resubmission, an out-of-order snapshot and invalid ones), listing and reading them, and saving, listing, overwriting and opening a report. Each run uses a new project, `api-test-<time>`, and deletes it from Firestore when it finishes. Expected result: `pass 17`, `fail 0`.
 
 To test the deployed site, run `BASE_URL=https://slide-generator-delta.vercel.app npm run test:api`. This needs the production `INGEST_TOKEN` in `.env.local`.
 
@@ -111,7 +111,7 @@ Every push to `main` that changes `slide-generator/` is deployed to Vercel produ
 | --- | --- |
 | `app/api/` | The API routes |
 | `lib/` | Firestore connection and request validation |
-| `scripts/api-test.mjs` | The API tests |
+| `tests/api-test.mjs` | The API tests |
 | `schemas/` | The Project State JSON Schema, its field guide and example snapshots |
 | `API.md` | Input and output of every endpoint |
 
