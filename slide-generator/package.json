@@ -10,7 +10,10 @@
     "test:api": "node --env-file=.env.local tests/api-test.mjs"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.114",
+    "@ai-sdk/google": "^4.0.132",
     "@vercel/blob": "^2.9.0",
+    "ai": "^7.1.0",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "firebase-admin": "^14.5.1",
