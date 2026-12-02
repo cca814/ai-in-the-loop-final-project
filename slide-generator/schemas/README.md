@@ -5,7 +5,7 @@ The Intent Supervisor submits one Project State snapshot to the Slide Generator 
 A snapshot has two parts:
 
 - **Fields that the workflow script fills**, such as the event ID, the previous snapshot and the merged PR. The server checks their format and uses them to detect resubmissions, keep the order and list snapshots.
-- **`content`**, the project's state written as Markdown. The server stores it as is and does not check its structure.
+- **`content`**, the project's state written as Markdown. The server saves it unchanged as a Markdown file in Vercel Blob and does not check its structure. The API returns it in `content` like any other field.
 
 ## Fields
 
