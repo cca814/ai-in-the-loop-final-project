@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listProjects, loadProjectState, apiJson, apiRequest } from '../app/api-client.mjs';
+import { listProjects, loadProjectState, apiJson } from '../app/api-client.mjs';
 import { states } from './fixtures/states.mjs';
 test('lists existing projects through the official API and allows an empty list', async () => {
   const projects = [{ id: 'demo-app', name: 'Demo App' }];
@@ -62,11 +62,4 @@ test('raw API error bodies and malformed JSON are not exposed', async () => {
   await assert.rejects(apiJson('/api/projects', {}, async () => new Response('private stack', { status: 500 })),
     error => error.code === 'unavailable' && !error.message.includes('private'));
   await assert.rejects(apiJson('/api/projects', {}, async () => new Response('invalid JSON')), error => error.code === 'invalid_response');
-});
-
-test('binary downloads preserve bytes and renderer failures use fixed codes', async () => {
-  const response = await apiRequest('/api/reports/export', {}, async () => new Response(new Uint8Array([0x50, 0x4b, 0xff, 0]), { headers: { 'Content-Type': 'application/zip' } }));
-  assert.deepEqual([...new Uint8Array(await response.arrayBuffer())], [0x50, 0x4b, 0xff, 0]);
-  await assert.rejects(apiJson('/api/reports/web', {}, async () => Response.json({ error: 'render_not_configured', details: 'private' }, { status: 503 })),
-    error => error.code === 'render_not_configured' && !error.message.includes('private'));
 });

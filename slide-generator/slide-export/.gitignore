@@ -1,7 +1,0 @@
-node_modules/
-.npm-cache/
-*.pptx
-*.zip
-slides*.md
-.exports/
-.presentations/
