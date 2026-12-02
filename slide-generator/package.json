@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:api": "node --env-file=.env.local scripts/api-test.mjs"
+    "test:api": "node --env-file=.env.local tests/api-test.mjs"
   },
   "dependencies": {
     "ajv": "^8.20.0",

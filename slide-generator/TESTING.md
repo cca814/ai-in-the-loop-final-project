@@ -9,7 +9,7 @@ Run from `slide-generator` after `npm ci` and the
 node --test tests/*.test.mjs
 node node_modules/next/dist/bin/next typegen
 node node_modules/typescript/bin/tsc --noEmit --incremental false
-node node_modules/eslint/bin/eslint.js app/reports report-agent slide-export tests
+node node_modules/eslint/bin/eslint.js app report-agent slide-export tests
 ```
 
 The default suite runs 52 tests in `tests/` and skips one optional HTTP integration test, with official State examples under
@@ -37,7 +37,7 @@ and catches Next.js bundling errors.
 ## Manual acceptance
 
 1. Configure server Firebase/Gemini settings using [README.md](README.md) and [API.md](API.md). Never share the environment file.
-2. Start `npm run dev`; open http://localhost:3000/reports.
+2. Start `npm run dev`; open http://localhost:3000.
 3. Confirm projects load automatically, then select one and click **Load project**. **Refresh projects** must preserve the draft. **Project details** shows the current State; there are no manual ID, history/range or save/open controls.
 4. Generate a report and edit in edit/preview/split modes. Download Markdown and check it contains the edits.
 5. Confirm the report and generate slides. Expand **Slidev source** and verify it is read-only.

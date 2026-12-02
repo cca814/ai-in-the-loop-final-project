@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listProjects, loadProjectState, apiJson, apiRequest } from '../app/reports/api-client.mjs';
+import { listProjects, loadProjectState, apiJson, apiRequest } from '../app/api-client.mjs';
 import { states } from './fixtures/states.mjs';
 test('lists existing projects through the official API and allows an empty list', async () => {
   const projects = [{ id: 'demo-app', name: 'Demo App' }];
