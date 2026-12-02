@@ -6,8 +6,6 @@ import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { reportToSlides } from '../slide-export/convert.js';
-import { generateReport } from '../report-agent/index.js';
-import { states, page, output } from './fixtures/states.mjs';
 
 test('AI CLI checks output paths and report format before calling Gemini', async () => {
   const root = await mkdtemp(join(await realpath(tmpdir()), 'slide-cli-'));
@@ -62,18 +60,13 @@ test('rejects unsupported and ambiguous content instead of silently losing it', 
   }
 });
 
-test('generated citations with escaped brackets survive conversion and retain a printed URL', async () => {
-  for (const title of ['Fix [queue] handling', String.raw`Fix \[queue\] handling`, 'Fix closing ] bracket', '修正 [queue] 與 \\ 路徑']) {
-    const state = structuredClone(states[0]);
-    state.pull_request.title = title;
-    state.pull_request.url = 'https://example.com/change(1)';
-    const report = await generateReport(state, {
-      complete: async () => output([{ ...page, source_ids: [`state:${state.event_id}`] }]),
-    });
-    const citation = report.split('\n').find(line => line.startsWith('- ['));
+test('escaped citation labels retain their printed URL during conversion', () => {
+  for (const label of [String.raw`Fix \[queue\] handling`, String.raw`Fix \\\[queue\\\] handling`, String.raw`Fix closing \] bracket`, String.raw`修正 \[queue\] 與 \\ 路徑`]) {
+    const citation = `- [${label}](https://example.com/change%281%29)`;
+    const report = `# Progress\n\n- Fact\n\n## Speaker Notes\n\nExplain.\n\n## Sources\n\n${citation}`;
     const slides = reportToSlides(report);
-    assert.ok(slides.includes(citation + ' — https://example.com/change%281%29'), title);
-    assert.ok(slides.includes(`<!--\n${page.script}\n-->`));
+    assert.ok(slides.includes(citation + ' — https://example.com/change%281%29'), label);
+    assert.ok(slides.includes('<!--\nExplain.\n-->'));
   }
 });
 

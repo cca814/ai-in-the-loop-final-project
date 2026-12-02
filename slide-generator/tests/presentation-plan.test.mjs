@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planPresentation, validatePresentationPlan } from '../slide-export/presentation-plan.js';
 import { reportToSlides, parseReport } from '../slide-export/convert.js';
-import { ProviderError } from '../report-agent/errors.js';
 
 const report = '# Summary\n\n- Original fact\n- Manual wording\n\n## Speaker Notes\n\nExact speaker notes.\n\n---\n\n# Details\n\n- Other fact\n\n## 講稿\n\n原本的講稿。\n\n## Sources\n\n- [PR](https://example.com/pr)';
 const effect = { transition: 'fade', layout: 'default', reveal: true, clickAnimation: 'up' };
@@ -48,6 +47,7 @@ test('repairs invalid JSON once without accepting content changes and does not r
   await assert.rejects(planPresentation(parseReport(report), { complete: async () => { calls++; return 'not JSON'; } }), error => error.code === 'SLIDE_PLAN_INVALID');
   assert.equal(calls, 2);
   calls = 0;
-  await assert.rejects(planPresentation(parseReport(report), { complete: async () => { calls++; throw new ProviderError(503); } }), ProviderError);
+  const providerFailure = new Error('Provider unavailable');
+  await assert.rejects(planPresentation(parseReport(report), { complete: async () => { calls++; throw providerFailure; } }), error => error === providerFailure);
   assert.equal(calls, 1);
 });
