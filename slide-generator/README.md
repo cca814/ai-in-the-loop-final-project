@@ -134,7 +134,7 @@ GEMINI_MODEL=your-available-model-id
 
 Projects must already have a current State submitted by the Intent Supervisor; the page does not create States.
 
-Start or restart `npm run dev` and open **http://localhost:3000/reports** (or the printed port). Windows: use `npm.cmd` if PowerShell blocks `npm.ps1`. See [Slide export](slide-export/README.md#local-setup) if Chromium installation needs attention.
+Start or restart `npm run dev` and open **http://localhost:3000** (or the printed port). Windows: use `npm.cmd` if PowerShell blocks `npm.ps1`. See [Slide export](slide-export/README.md#local-setup) if Chromium installation needs attention.
 
 ### Use the report editor
 
@@ -156,7 +156,7 @@ From `slide-generator`:
 node --test tests/*.test.mjs
 node node_modules/next/dist/bin/next typegen
 node node_modules/typescript/bin/tsc --noEmit --incremental false
-node node_modules/eslint/bin/eslint.js app/reports report-agent slide-export tests
+node node_modules/eslint/bin/eslint.js app report-agent slide-export tests
 ```
 
 Tests use official schema examples and injected responses, not a Mock runtime API or a paid model.
@@ -166,7 +166,7 @@ For local production mode, run `npm run build`, then `npm start`. The build reta
 
 ### Report code layout
 
-- `app/reports/`: English workspace and adapters for the existing project APIs.
+- `app/`: English workspace and adapters for the existing project APIs.
 - `app/api/reports/`: report generation, slide generation and local rendering routes.
 - `report-agent/`: State preparation, Gemini transport, prompts and report validation.
 - `slide-export/`: Slidev conversion, effects and local web/PPTX/ZIP rendering.

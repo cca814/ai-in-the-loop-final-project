@@ -11,7 +11,7 @@ npm ci --prefix slide-export
 npm run dev
 ```
 
-Open http://localhost:3000/reports. PPTX export requires the Chromium installed by
+Open http://localhost:3000. PPTX export requires the Chromium installed by
 `playwright-chromium`; if installation skipped browser downloads, run:
 
 ```sh

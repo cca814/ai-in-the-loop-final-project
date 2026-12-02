@@ -94,7 +94,7 @@ These endpoints have no authentication, so anyone who knows the URL can read or 
 
 ### 4.3 Local Report Workspace
 
-Open `/reports` after following [setup](../slide-generator/README.md). Select a project and click **Load project** to fetch its current State through `/api/projects/{projectId}/state`. The page supports report generation, manual Markdown editing, synchronized preview and Markdown downloads.
+Open the site root (`/`) after following [setup](../slide-generator/README.md). Select a project and click **Load project** to fetch its current State through `/api/projects/{projectId}/state`. The page supports report generation, manual Markdown editing, synchronized preview and Markdown downloads.
 
 The current UI has no range selection or save/open controls. Slides are read-only and require report review before export. Changes stay in the page only; download Markdown before refreshing. The saved-file APIs above are unchanged.
 

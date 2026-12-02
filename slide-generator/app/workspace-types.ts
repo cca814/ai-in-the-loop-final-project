@@ -1,5 +1,5 @@
 // Type-only import: the server validator and Firebase code never enter the browser.
-import type { ProjectState } from '../../lib/project-state';
+import type { ProjectState } from '../lib/project-state';
 
 export type WorkspaceState = ProjectState;
 export type WorkspaceProject = { id: string; name: string };
