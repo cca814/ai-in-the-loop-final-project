@@ -320,8 +320,12 @@ def quantify(context, assessment, threshold=4):
     unknown = sum(row["status"] == "unknown" for row in assessment["assessments"])
     highest = max(matched, default=0)
     incomplete = bool(unknown or context["limitations"] or assessment["unknowns"])
+    # Only an unknown item that could reach the threshold makes the result inconclusive.
+    # Lower-level unknowns and free-text limitations cannot change the outcome.
+    undecided = any(levels[row["id"]] >= threshold for row in assessment["assessments"]
+                    if row["status"] == "unknown")
     return {"significance_score": highest * 20, "max_level": highest,
-            "significant": True if highest >= threshold else (None if incomplete else False),
+            "significant": True if highest >= threshold else (None if undecided else False),
             "threshold_level": threshold, "matched_count": len(matched),
             "unknown_count": unknown, "total_count": len(levels),
             "weighted_match_percent": round(100 * sum(matched) / sum(levels.values()), 2),
@@ -347,7 +351,8 @@ def markdown(context, assessment, metrics, dependency_keys=(), key_notes=()):
              "Score = highest matched checklist level × 20 (no matches = 0). "
              "Weighted match = sum of matched levels / sum of all checklist levels × 100. "
              "These are checklist-based impact indicators, not probabilities. Unknowns do not count "
-             "as matches; incomplete evidence can underestimate impact.", "",
+             "as matches; incomplete evidence can underestimate impact. The result is Inconclusive only "
+             "when an unknown item is at or above the threshold level.", "",
              "## Checklist assessment", "",
              "| ID | Level | Dimension / criterion | Status | Reason / impact |",
              "| --- | --- | --- | --- | --- |"]
