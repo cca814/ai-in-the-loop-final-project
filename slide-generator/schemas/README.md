@@ -43,3 +43,18 @@ For a workflow triggered when a PR is merged (`pull_request` with type `closed` 
 | `content` | The Markdown produced by the Intent Supervisor |
 
 Pass the PR title to scripts through an environment variable, not by writing `${{ github.event.pull_request.title }}` inside `run:`. A title can contain shell commands, and GitHub inserts `${{ }}` values into the script before it runs.
+
+## slide.json
+
+[`slide.schema.json`](slide.schema.json) defines `slide.json`, the slides of one report. An AI writes it with the report as context, and every presentation format, such as PPTX, is made from it. See [`examples/slide.json`](examples/slide.json).
+
+| Field | Required | What to fill in |
+| --- | --- | --- |
+| `version` | Yes | Always `1`. |
+| `pages` | Yes | 1 to 100 slides, in order. |
+| `pages[].title` | Yes | The slide title, 1 to 300 characters. |
+| `pages[].bullets` | Yes | The items shown on the slide, one string each; up to 30, or `[]` for a title-only slide. |
+| `pages[].notes` | Yes | What the presenter says. Separate paragraphs with a blank line. |
+| `pages[].sources` | Yes | Links shown at the bottom, each `{ "label", "url" }` with an `https://` address; `[]` if none. |
+
+All text is plain text, not Markdown. Each presentation format escapes it in its own way.

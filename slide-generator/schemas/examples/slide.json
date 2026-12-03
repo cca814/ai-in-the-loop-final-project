@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "pages": [
+    {
+      "title": "Demo App Progress",
+      "bullets": [
+        "Demo App is working toward its MVP, which is still in progress.",
+        "Email login and the report editor are done."
+      ],
+      "notes": "This report covers the Demo App as of its latest snapshot. The MVP is still in progress, and two features are finished.",
+      "sources": []
+    },
+    {
+      "title": "Recent Changes",
+      "bullets": [
+        "The report editor can now save report versions.",
+        "Email login has been done since PR #40."
+      ],
+      "notes": "The latest merged change added saved report versions to the editor.",
+      "sources": [
+        {
+          "label": "Save report versions",
+          "url": "https://github.com/example-org/demo-app/pull/42"
+        }
+      ]
+    },
+    {
+      "title": "Open Risks",
+      "bullets": [
+        "Slide export needs Chromium, which the hosting plan does not include yet."
+      ],
+      "notes": "One risk is recorded. The snapshots do not say when it will be resolved.",
+      "sources": []
+    }
+  ]
+}
