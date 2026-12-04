@@ -8,9 +8,10 @@ import { THEME } from "./theme.ts";
 // LAYOUT_WIDE is 13.333 x 7.5 inches (16:9). Positions are in inches.
 const PAGE = { width: 13.333, margin: 0.6 };
 const WIDTH = PAGE.width - 2 * PAGE.margin;
-const WIDE_CHARACTER = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/;
+// Chinese characters, Chinese punctuation and full-width forms.
+const WIDE_CHARACTER = /[\p{Script=Han}\u3000-\u303F\uFF00-\uFF60\uFFE0-\uFFE6]/u;
 
-// Rough text width: a CJK or full-width character is about one em, other
+// Rough text width: a wide character is about one em, other
 // characters about half an em. Good enough to choose a font size that fits.
 function emWidth(text: string): number {
   let width = 0;
