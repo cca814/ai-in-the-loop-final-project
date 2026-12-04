@@ -1,5 +1,5 @@
 // End-to-end test of the Slide Generator API: submits Project State snapshots,
-// reads them back, then saves, lists, opens and updates a report.
+// reads them back, then saves, lists, opens and updates a report, and renders it as PPTX.
 //
 // Run from slide-generator/ while `npm run dev` is running:
 //   npm run test:api
@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 import { cert, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { del, list } from "@vercel/blob";
+import JSZip from "jszip";
 
 const BASE_URL = (process.env.BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const PROJECT = `api-test-${Date.now()}`;
@@ -222,4 +223,31 @@ test("saving again with the same id replaces both files", async () => {
 test("an unknown report returns 404", async () => {
   const { status } = await call("GET", "/reports/AAAAAAAAAAAAAAAAAAAA");
   assert.equal(status, 404);
+});
+
+// Render: a saved report's slide.json from Blob as a PowerPoint file
+
+const PPTX_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+const renderUrl = (format = "pptx", id = reportId) =>
+  `${BASE_URL}/api/reports/render?${new URLSearchParams({ projectId: PROJECT, reportId: id, format })}`;
+
+test("the PPTX is made from the saved slide.json and named after the report", async () => {
+  const saved = await call("PUT", `/reports/${reportId}`, { name: "週報 Week 12", report: "# Demo", slide });
+  assert.equal(saved.status, 200);
+
+  const response = await fetch(renderUrl());
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), PPTX_TYPE);
+  assert.match(response.headers.get("content-disposition"), /filename\*=UTF-8''%E9%80%B1%E5%A0%B1%20Week%2012\.pptx/);
+
+  // One slide for each page of the saved slide.json.
+  const zip = await JSZip.loadAsync(await response.arrayBuffer());
+  assert.equal(zip.file(/^ppt\/slides\/slide\d+\.xml$/).length, slide.pages.length);
+});
+
+test("an unknown report gives 404, and a format other than pptx gives 400", async () => {
+  assert.equal((await fetch(renderUrl("pptx", "AAAAAAAAAAAAAAAAAAAA"))).status, 404);
+  const html = await fetch(renderUrl("html"));
+  assert.equal(html.status, 400);
+  assert.equal((await html.json()).error, "unsupported_format");
 });

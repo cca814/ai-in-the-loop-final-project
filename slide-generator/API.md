@@ -20,6 +20,7 @@ The format of a snapshot is defined in [`schemas/project_state.schema.json`](sch
 | `GET` | `/api/projects/{projectId}/reports` | Frontend | None |
 | `GET` | `/api/projects/{projectId}/reports/{reportId}` | Frontend | None |
 | `PUT` | `/api/projects/{projectId}/reports/{reportId}` | Frontend | None |
+| `GET` | `/api/reports/render?projectId=...&reportId=...&format=pptx` | Frontend | None |
 | `GET` | `/api/health` | Anyone | None |
 
 ## Conventions
@@ -307,6 +308,23 @@ Replaces the name and both files of a saved report. The body is the same as for 
 | `400` | `{ "error": "invalid_report", "details": [ ... ] }` |
 | `404` | `{ "error": "report_not_found" }` |
 | `413` | `{ "error": "payload_too_large" }` |
+
+### `GET /api/reports/render`
+
+Renders a saved report's `slide.json` from Blob. Only `format=pptx` is supported for now; it returns a PowerPoint file with one slide per page and the speaker notes. `POST` and `PUT` already reject a `slide.json` that does not follow [`schemas/slide.schema.json`](schemas/slide.schema.json), but reports saved before that check may not follow it, so it is checked again here.
+
+```
+GET /api/reports/render?projectId=demo-app&reportId=a28wfupxRbAdrEYPyYro&format=pptx
+```
+
+Response `200`: the file, with `Content-Type: application/vnd.openxmlformats-officedocument.presentationml.presentation`. `Content-Disposition` names it after the report: `filename` is always `report.pptx`, and `filename*` holds the report name, which may contain any language.
+
+| Status | Body |
+| --- | --- |
+| `400` | `{ "error": "unsupported_format", "formats": ["pptx"] }` |
+| `404` | `{ "error": "report_not_found" }` |
+| `422` | `{ "error": "invalid_slides", "message": "..." }`: the saved `slide.json` does not follow `slide.schema.json`. Only a report saved before the check was added can give this; save it again with a valid `slide`. |
+| `500` | `{ "error": "content_not_found" }`: the record exists but `slide.json` is missing from Blob. |
 
 ### `GET /api/health`
 
