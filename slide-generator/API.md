@@ -230,7 +230,7 @@ Request body, at most 800 KB:
 {
   "name": "Week 12 progress report",
   "report": "# Progress\n\n...",
-  "slide": { "pages": [{ "title": "Progress", "bullets": ["Email login is done"] }] }
+  "slide": { "version": 1, "pages": [{ "title": "Progress", "bullets": ["Email login is done"], "notes": "...", "sources": [] }] }
 }
 ```
 
@@ -238,7 +238,7 @@ Request body, at most 800 KB:
 | --- | --- |
 | `name` | 1 to 200 characters. Names do not need to be unique. |
 | `report` | The Markdown text of `report.md`. It may be empty. |
-| `slide` | The contents of `slide.json`. It must be a JSON object; the server does not check its fields. |
+| `slide` | The contents of `slide.json`. It must follow [`schemas/slide.schema.json`](schemas/slide.schema.json); see [`schemas/examples/slide.json`](schemas/examples/slide.json). |
 
 All three fields are required.
 
@@ -248,7 +248,7 @@ Responses:
 | --- | --- |
 | `201` | `{ "id": "a28wfupxRbAdrEYPyYro", "name": "Week 12 progress report", "updated_at": "2026-12-02T10:54:02.680Z" }` |
 | `400` | `{ "error": "invalid_json" }` |
-| `400` | `{ "error": "invalid_report", "details": [ ... ] }`: a field is missing or breaks a rule above, or there is an extra field. |
+| `400` | `{ "error": "invalid_report", "details": [ ... ] }`: a field is missing or breaks a rule above, or there is an extra field. Problems in `slide` start with `/slide`, such as `"/slide/pages/0 must have required property 'notes'"`. |
 | `404` | `{ "error": "project_not_found" }` |
 | `413` | `{ "error": "payload_too_large" }` |
 
@@ -285,7 +285,7 @@ Response `200`:
   "id": "a28wfupxRbAdrEYPyYro",
   "name": "Week 12 progress report",
   "report": "# Progress\n\n...",
-  "slide": { "pages": [{ "title": "Progress", "bullets": ["Email login is done"] }] },
+  "slide": { "version": 1, "pages": [{ "title": "Progress", "bullets": ["Email login is done"], "notes": "...", "sources": [] }] },
   "created_at": "2026-12-02T10:54:02.680Z",
   "updated_at": "2026-12-02T10:54:02.680Z"
 }
