@@ -20,6 +20,7 @@ The format of a snapshot is defined in [`schemas/project_state.schema.json`](sch
 | `GET` | `/api/projects/{projectId}/reports` | Frontend | None |
 | `GET` | `/api/projects/{projectId}/reports/{reportId}` | Frontend | None |
 | `PUT` | `/api/projects/{projectId}/reports/{reportId}` | Frontend | None |
+| `GET` | `/api/reports/render?projectId=...&reportId=...&format=pptx` | Frontend | None |
 | `GET` | `/api/health` | Anyone | None |
 
 ## Conventions
@@ -230,7 +231,7 @@ Request body, at most 800 KB:
 {
   "name": "Week 12 progress report",
   "report": "# Progress\n\n...",
-  "slide": { "pages": [{ "title": "Progress", "bullets": ["Email login is done"] }] }
+  "slide": { "version": 1, "pages": [{ "title": "Progress", "bullets": ["Email login is done"], "notes": "...", "sources": [] }] }
 }
 ```
 
@@ -238,7 +239,7 @@ Request body, at most 800 KB:
 | --- | --- |
 | `name` | 1 to 200 characters. Names do not need to be unique. |
 | `report` | The Markdown text of `report.md`. It may be empty. |
-| `slide` | The contents of `slide.json`. It must be a JSON object; the server does not check its fields. |
+| `slide` | The contents of `slide.json`. It must follow [`schemas/slide.schema.json`](schemas/slide.schema.json); see [`schemas/examples/slide.json`](schemas/examples/slide.json). |
 
 All three fields are required.
 
@@ -248,7 +249,7 @@ Responses:
 | --- | --- |
 | `201` | `{ "id": "a28wfupxRbAdrEYPyYro", "name": "Week 12 progress report", "updated_at": "2026-12-02T10:54:02.680Z" }` |
 | `400` | `{ "error": "invalid_json" }` |
-| `400` | `{ "error": "invalid_report", "details": [ ... ] }`: a field is missing or breaks a rule above, or there is an extra field. |
+| `400` | `{ "error": "invalid_report", "details": [ ... ] }`: a field is missing or breaks a rule above, or there is an extra field. Problems in `slide` start with `/slide`, such as `"/slide/pages/0 must have required property 'notes'"`. |
 | `404` | `{ "error": "project_not_found" }` |
 | `413` | `{ "error": "payload_too_large" }` |
 
@@ -285,7 +286,7 @@ Response `200`:
   "id": "a28wfupxRbAdrEYPyYro",
   "name": "Week 12 progress report",
   "report": "# Progress\n\n...",
-  "slide": { "pages": [{ "title": "Progress", "bullets": ["Email login is done"] }] },
+  "slide": { "version": 1, "pages": [{ "title": "Progress", "bullets": ["Email login is done"], "notes": "...", "sources": [] }] },
   "created_at": "2026-12-02T10:54:02.680Z",
   "updated_at": "2026-12-02T10:54:02.680Z"
 }
@@ -307,6 +308,23 @@ Replaces the name and both files of a saved report. The body is the same as for 
 | `400` | `{ "error": "invalid_report", "details": [ ... ] }` |
 | `404` | `{ "error": "report_not_found" }` |
 | `413` | `{ "error": "payload_too_large" }` |
+
+### `GET /api/reports/render`
+
+Renders a saved report's `slide.json` from Blob. Only `format=pptx` is supported for now; it returns a PowerPoint file with one slide per page and the speaker notes. `POST` and `PUT` already reject a `slide.json` that does not follow [`schemas/slide.schema.json`](schemas/slide.schema.json), but reports saved before that check may not follow it, so it is checked again here.
+
+```
+GET /api/reports/render?projectId=demo-app&reportId=a28wfupxRbAdrEYPyYro&format=pptx
+```
+
+Response `200`: the file, with `Content-Type: application/vnd.openxmlformats-officedocument.presentationml.presentation`. `Content-Disposition` names it after the report: `filename` is always `report.pptx`, and `filename*` holds the report name, which may contain any language.
+
+| Status | Body |
+| --- | --- |
+| `400` | `{ "error": "unsupported_format", "formats": ["pptx"] }` |
+| `404` | `{ "error": "report_not_found" }` |
+| `422` | `{ "error": "invalid_slides", "message": "..." }`: the saved `slide.json` does not follow `slide.schema.json`. Only a report saved before the check was added can give this; save it again with a valid `slide`. |
+| `500` | `{ "error": "content_not_found" }`: the record exists but `slide.json` is missing from Blob. |
 
 ### `GET /api/health`
 

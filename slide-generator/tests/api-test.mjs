@@ -1,5 +1,5 @@
 // End-to-end test of the Slide Generator API: submits Project State snapshots,
-// reads them back, then saves, lists, opens and updates a report.
+// reads them back, then saves, lists, opens and updates a report, and renders it as PPTX.
 //
 // Run from slide-generator/ while `npm run dev` is running:
 //   npm run test:api
@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 import { cert, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { del, list } from "@vercel/blob";
+import JSZip from "jszip";
 
 const BASE_URL = (process.env.BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const PROJECT = `api-test-${Date.now()}`;
@@ -154,9 +155,9 @@ test("one snapshot can be read by its event_id", async () => {
   assert.equal(body.base_state_id, null);
 });
 
-// Reports: report.md and slide.json are saved together
+// Reports: report.md and slide.json are saved together. slide must follow slide.schema.json.
 
-const slide = { pages: [{ title: "Progress", bullets: ["Email login is done"] }] };
+const slide = JSON.parse(readFileSync(new URL("../schemas/examples/slide.json", import.meta.url), "utf8"));
 let reportId;
 
 test("a new report is saved with 201 and gets an id", async () => {
@@ -170,12 +171,22 @@ test("a new report is saved with 201 and gets an id", async () => {
   reportId = body.id;
 });
 
-test("a report without slide, or with a slide that is not an object, is rejected with 400", async () => {
+test("a report without slide, or with a slide that does not follow slide.schema.json, is rejected with 400", async () => {
   const missing = await call("POST", "/reports", { name: "x", report: "# x" });
   assert.equal(missing.status, 400);
   const notObject = await call("POST", "/reports", { name: "x", report: "# x", slide: "[]" });
   assert.equal(notObject.status, 400);
   assert.equal(notObject.body.error, "invalid_report");
+
+  // A page without notes or sources, as slide.json had before it had a schema.
+  const noNotes = await call("POST", "/reports", {
+    name: "x",
+    report: "# x",
+    slide: { version: 1, pages: [{ title: "Progress", bullets: ["Email login is done"] }] },
+  });
+  assert.equal(noNotes.status, 400);
+  assert.equal(noNotes.body.error, "invalid_report");
+  assert.ok(noNotes.body.details.some((detail) => detail.startsWith("/slide/pages/0")));
 });
 
 test("the report list has the name but not the files", async () => {
@@ -195,7 +206,7 @@ test("opening a report returns report.md and slide.json", async () => {
 });
 
 test("saving again with the same id replaces both files", async () => {
-  const newSlide = { pages: [{ title: "Progress, revised", bullets: [] }] };
+  const newSlide = { ...slide, pages: [{ ...slide.pages[0], title: "Progress, revised" }] };
   const saved = await call("PUT", `/reports/${reportId}`, {
     name: "Week 12 report v2",
     report: "# Progress, revised",
@@ -212,4 +223,31 @@ test("saving again with the same id replaces both files", async () => {
 test("an unknown report returns 404", async () => {
   const { status } = await call("GET", "/reports/AAAAAAAAAAAAAAAAAAAA");
   assert.equal(status, 404);
+});
+
+// Render: a saved report's slide.json from Blob as a PowerPoint file
+
+const PPTX_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+const renderUrl = (format = "pptx", id = reportId) =>
+  `${BASE_URL}/api/reports/render?${new URLSearchParams({ projectId: PROJECT, reportId: id, format })}`;
+
+test("the PPTX is made from the saved slide.json and named after the report", async () => {
+  const saved = await call("PUT", `/reports/${reportId}`, { name: "週報 Week 12", report: "# Demo", slide });
+  assert.equal(saved.status, 200);
+
+  const response = await fetch(renderUrl());
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), PPTX_TYPE);
+  assert.match(response.headers.get("content-disposition"), /filename\*=UTF-8''%E9%80%B1%E5%A0%B1%20Week%2012\.pptx/);
+
+  // One slide for each page of the saved slide.json.
+  const zip = await JSZip.loadAsync(await response.arrayBuffer());
+  assert.equal(zip.file(/^ppt\/slides\/slide\d+\.xml$/).length, slide.pages.length);
+});
+
+test("an unknown report gives 404, and a format other than pptx gives 400", async () => {
+  assert.equal((await fetch(renderUrl("pptx", "AAAAAAAAAAAAAAAAAAAA"))).status, 404);
+  const html = await fetch(renderUrl("html"));
+  assert.equal(html.status, 400);
+  assert.equal((await html.json()).error, "unsupported_format");
 });

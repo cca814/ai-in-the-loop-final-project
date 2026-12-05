@@ -1,15 +1,21 @@
 import "server-only";
 import Ajv2020 from "ajv/dist/2020";
+import addFormats from "ajv-formats";
+import type { Deck } from "@/lib/deck/model";
+import slideSchema from "../schemas/slide.schema.json" with { type: "json" };
 
 // Firestore auto IDs are 20 letters and digits.
 export const REPORT_ID = /^[A-Za-z0-9]{20}$/;
 const MAX_BYTES = 800 * 1024;
 
-// report.md and slide.json are always generated and saved together.
-// The server checks only that slide is a JSON object, not its fields.
-export type ReportInput = { name: string; report: string; slide: Record<string, unknown> };
+// report.md and slide.json are always generated and saved together. slide
+// must follow schemas/slide.schema.json, so every saved slide.json can be
+// rendered.
+export type ReportInput = { name: string; report: string; slide: Deck };
 
 const ajv = new Ajv2020({ allErrors: true });
+addFormats(ajv);
+ajv.addSchema(slideSchema);
 const validate = ajv.compile<ReportInput>({
   type: "object",
   additionalProperties: false,
@@ -17,7 +23,7 @@ const validate = ajv.compile<ReportInput>({
   properties: {
     name: { type: "string", minLength: 1, maxLength: 200 },
     report: { type: "string" },
-    slide: { type: "object" },
+    slide: { $ref: slideSchema.$id },
   },
 });
 

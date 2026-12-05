@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/cca814/ai-in-the-loop-final-project/slide-generator/schemas/slide.schema.json",
+  "title": "Slide deck",
+  "description": "The slides of one report, as slide.json. An AI writes it from the report, which serves as its context, and every presentation format, such as PPTX, is rendered from it. All text is plain text, not Markdown, so each format escapes it in its own way.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "pages"],
+  "properties": {
+    "version": {
+      "description": "Format version. Changes that break readers increase it.",
+      "const": 1
+    },
+    "pages": {
+      "description": "One entry per slide, in order.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "bullets", "notes", "sources"],
+        "properties": {
+          "title": {
+            "description": "The slide title.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "bullets": {
+            "description": "The text shown on the slide as a bulleted list, one string per item. It may be empty for a title-only slide.",
+            "type": "array",
+            "maxItems": 30,
+            "items": { "type": "string", "minLength": 1, "maxLength": 1000 }
+          },
+          "notes": {
+            "description": "What the presenter says for this slide. Paragraphs are separated by a blank line.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          },
+          "sources": {
+            "description": "Links that support the slide, shown at the bottom. Use an empty array when there are none.",
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["label", "url"],
+              "properties": {
+                "label": { "type": "string", "minLength": 1, "maxLength": 300 },
+                "url": { "type": "string", "format": "uri", "pattern": "^https://", "maxLength": 2000 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
