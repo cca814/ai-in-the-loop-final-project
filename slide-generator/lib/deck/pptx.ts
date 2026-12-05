@@ -5,9 +5,22 @@ import { THEME } from "./theme.ts";
 // Deck -> .pptx with editable text boxes and speaker notes. PptxGenJS writes the
 // file directly, without a browser, so this also runs on Vercel.
 
-// LAYOUT_WIDE is 13.333 x 7.5 inches (16:9). Positions are in inches.
-const PAGE = { width: 13.333, margin: 0.6 };
+// LAYOUT_WIDE is 13.333 x 7.5 inches (16:9). Positions and sizes are in inches.
+// Each box is placed from its neighbors, so changing one size moves the others
+// instead of making them overlap. Every page has the same layout: the sources
+// line is kept even when a page has no sources.
+const PAGE = { width: 13.333, height: 7.5, margin: 0.6 };
 const WIDTH = PAGE.width - 2 * PAGE.margin;
+
+const title = { x: PAGE.margin, y: 0.4, w: WIDTH, h: 0.95 };
+const rule = { x: PAGE.margin, y: title.y + title.h + 0.1, w: WIDTH, h: 0 };
+const pageNumber = { x: PAGE.width - PAGE.margin - 0.6, y: PAGE.height - 0.25 - 0.3, w: 0.6, h: 0.3 };
+const sources = { x: PAGE.margin, y: pageNumber.y - 0.45, w: pageNumber.x - 0.4 - PAGE.margin, h: 0.45 };
+const bodyTop = rule.y + 0.25;
+const body = { x: PAGE.margin, y: bodyTop, w: WIDTH, h: sources.y - 0.15 - bodyTop };
+
+export const LAYOUT = { page: PAGE, title, rule, body, sources, pageNumber };
+
 // Chinese characters, Chinese punctuation and full-width forms.
 const WIDE_CHARACTER = /[\p{Script=Han}\u3000-\u303F\uFF00-\uFF60\uFFE0-\uFFE6]/u;
 
@@ -38,17 +51,17 @@ function addPage(pptx: PptxGenJS, page: DeckPage): void {
   slide.background = { color: colors.background };
 
   slide.addText(page.title, {
-    x: PAGE.margin, y: 0.4, w: WIDTH, h: 0.95, margin: 0, valign: "bottom",
+    ...title, margin: 0, valign: "bottom",
     fontFace: font, bold: true, color: colors.title,
-    fontSize: fitFontSize([page.title], { width: WIDTH, height: 0.95, sizes: sizes.title }),
+    fontSize: fitFontSize([page.title], { width: title.w, height: title.h, sizes: sizes.title }),
   });
-  slide.addShape(pptx.ShapeType.line, { x: PAGE.margin, y: 1.45, w: WIDTH, h: 0, line: { color: colors.accent, width: 2 } });
+  slide.addShape(pptx.ShapeType.line, { ...rule, line: { color: colors.accent, width: 2 } });
 
-  const bodyHeight = page.sources.length ? 4.65 : 5.3;
   if (page.bullets.length) {
-    const size = fitFontSize(page.bullets, { width: WIDTH - 0.4, height: bodyHeight, sizes: sizes.body, gap: 8 });
+    // The text is narrower than the box by the bullet indent.
+    const size = fitFontSize(page.bullets, { width: body.w - 0.4, height: body.h, sizes: sizes.body, gap: 8 });
     slide.addText(page.bullets.map(text => ({ text, options: { bullet: { indent: size }, breakLine: true } })), {
-      x: PAGE.margin, y: 1.7, w: WIDTH, h: bodyHeight, margin: 0, valign: "top",
+      ...body, margin: 0, valign: "top",
       fontFace: font, fontSize: size, color: colors.text, paraSpaceAfter: 8,
     });
   }
@@ -58,11 +71,11 @@ function addPage(pptx: PptxGenJS, page: DeckPage): void {
       { text: index ? "  ·  " : "Sources: ", options: { color: colors.muted } },
       { text: label, options: { hyperlink: { url, tooltip: url }, color: colors.accent } },
     ]);
-    slide.addText(runs, { x: PAGE.margin, y: 6.5, w: WIDTH - 1, h: 0.6, margin: 0, valign: "top", fontFace: font, fontSize: sizes.sources });
+    slide.addText(runs, { ...sources, margin: 0, valign: "top", fontFace: font, fontSize: sizes.sources });
   }
 
   slide.slideNumber = {
-    x: PAGE.width - PAGE.margin - 0.6, y: 6.95, w: 0.6, h: 0.3,
+    ...pageNumber,
     fontFace: font, fontSize: sizes.pageNumber, color: colors.muted, align: "right",
   };
   slide.addNotes(page.notes);

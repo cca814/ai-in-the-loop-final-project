@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import JSZip from 'jszip';
 import { deckProblem, isDeck } from '../lib/deck/model.ts';
-import { deckToPptx, fitFontSize } from '../lib/deck/pptx.ts';
+import { deckToPptx, fitFontSize, LAYOUT } from '../lib/deck/pptx.ts';
 
 const example = JSON.parse(readFileSync(new URL('../schemas/examples/slide.json', import.meta.url), 'utf8'));
 const slideFiles = zip => zip.file(/^ppt\/slides\/slide\d+\.xml$/);
@@ -39,6 +39,18 @@ test('slide text is escaped, and notes and source links are kept', async () => {
   assert.match(await read('ppt/slides/_rels/slide1.xml.rels'), /Target="https:\/\/example\.com\/pr\/1"/);
   assert.match(await read('ppt/notesSlides/notesSlide1.xml'), /Say this &amp; that\./);
   assert.match(await read('ppt/notesSlides/notesSlide2.xml'), /More notes\./);
+});
+
+test('the layout boxes stay on the page and do not overlap from top to bottom', () => {
+  const { page, title, rule, body, sources, pageNumber } = LAYOUT;
+  const order = [title, rule, body, sources, pageNumber];
+  for (const box of order) {
+    assert.ok(box.x >= 0 && box.y >= 0 && box.w > 0 && box.h >= 0, JSON.stringify(box));
+    assert.ok(box.x + box.w <= page.width && box.y + box.h <= page.height, JSON.stringify(box));
+  }
+  for (let i = 1; i < order.length; i++) {
+    assert.ok(order[i - 1].y + order[i - 1].h <= order[i].y, `box ${i} overlaps the one above it`);
+  }
 });
 
 test('longer text gets a smaller font', () => {
