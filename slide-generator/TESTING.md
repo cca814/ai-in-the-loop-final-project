@@ -1,7 +1,7 @@
 # Testing
 
-Run from `slide-generator` after `npm ci` and the
-[local rendering setup](slide-export/README.md#local-setup).
+Run commands inside `slide-generator/`, after `npm ci`.
+From the repository root, first run `cd slide-generator`.
 
 ## Automated checks
 
@@ -9,52 +9,65 @@ Run from `slide-generator` after `npm ci` and the
 node --test tests/*.test.mjs
 node node_modules/next/dist/bin/next typegen
 node node_modules/typescript/bin/tsc --noEmit --incremental false
-node node_modules/eslint/bin/eslint.js app report-agent slide-export tests
+npm run lint
 ```
 
-The default suite runs 52 tests in `tests/` and skips one optional HTTP integration test, with official State examples under
-`tests/fixtures/`. Provider, HTTP and rendering responses are injected for tests;
-no paid LLM or live Firebase calls are made. No Mock runtime API is needed.
+The default suite currently runs 17 unit tests and skips the optional browser
+suite. Unit tests use schema examples and injected responses; they need no Firebase,
+Blob or AI credentials. They cover project/State validation, inclusive ranges,
+read concurrency, later-batch failures, cancellation, the shared range deadline
+and UTF-8 input limits.
 
-Run `next typegen` before TypeScript on a fresh checkout; it creates route types such as `LayoutProps` without starting the server.
+Run `next typegen` before TypeScript on a fresh checkout. `npm run build` also
+checks the production build, but needs the server environment from
+[README.md](README.md#run-it-locally).
 
-Coverage: current State schema/ranges, bounded Gemini retries, source validation,
-project listing, current-State reads/errors, local playback/expiry,
-export cleanup, binary downloads and portable ZIP structure.
+## Optional browser regressions
 
-With `npm run dev` or a local `npm run build` followed by `npm start` running, check the real Next.js render routes without Gemini/Firebase (PowerShell):
+Start `npm run dev` in another terminal. On Windows with Edge installed, run the
+following in PowerShell from `slide-generator/`. Install the checked Playwright
+Core version outside the repository; this leaves project dependencies unchanged.
 
 ```powershell
-$env:REPORT_TEST_BASE_URL = 'http://localhost:3000'
-node --test tests/render.test.mjs
-Remove-Item Env:REPORT_TEST_BASE_URL
+$timelineTools = Join-Path $env:TEMP 'report-timeline-tools'
+npm.cmd install --prefix "$timelineTools" --no-save --package-lock=false playwright-core@1.65.2
+
+$env:TIMELINE_TEST_URL = 'http://localhost:3000'
+$env:TIMELINE_PLAYWRIGHT_PATH = Join-Path $timelineTools 'node_modules\playwright-core'
+node --test tests/timeline-browser.test.mjs
+Remove-Item Env:TIMELINE_TEST_URL, Env:TIMELINE_PLAYWRIGHT_PATH
 ```
 
-This builds a one-page web presentation, PPTX and portable ZIP through HTTP,
-checks playback and archive contents, rejects untransformed browser imports,
-and catches Next.js bundling errors.
+Use the server's printed port if it is not 3000. Other platforms need a separately
+installed Chromium matching Playwright Core; this setup has not been verified.
+
+Every API call is intercepted, including report generation. This checks manual
+drafts, 200 distinct nodes, keyboard selection, ordered range payloads, State
+details/retry, oversized input and latest-only fallback for truncated histories.
 
 ## Manual acceptance
 
-1. Configure server Firebase/Gemini settings using [README.md](README.md) and [API.md](API.md). Never share the environment file.
-2. Start `npm run dev`; open http://localhost:3000.
-3. Confirm projects load automatically, then select one and click **Load project**. **Refresh projects** must preserve the draft. **Project details** shows the current State; there are no manual ID, history/range or save/open controls.
-4. Generate a report and edit in edit/preview/split modes. Download Markdown and check it contains the edits.
-5. Confirm the report and generate slides. Expand **Slidev source** and verify it is read-only.
-6. Change the report or effects; export must remain disabled until the source is regenerated and the report is reviewed.
-7. Open the web presentation, download PPTX, and unzip the portable folder. Check layout and speaker notes. Run `node serve.mjs` in the portable `presentation` folder.
-8. Test a failed project load or report generation; existing content must remain intact.
-9. Select a different project without loading it: generation/export must be disabled and the draft retained. A failed load must retain the draft; a successful load clears it and uses the new project's current State.
-10. Duplicate project names must include their IDs in the selector. At narrower desktop widths, the project header and expanded details must stay inside the card.
+Configure Firebase, Blob and one AI provider using [README.md](README.md), start
+`npm run dev`, and open <http://localhost:3000/>.
 
-Do not treat injected-response tests as proof of live Firebase/Gemini connectivity.
-Vercel rendering is outside this phase. Fresh macOS installation and live Gemini end-to-end
-acceptance still require a separate run.
+1. Projects load automatically. **Refresh projects** preserves the draft.
+2. Load a project. **Report period** defaults to its latest State. Drag the start left: the highlighted range includes both ends, with the right end fixed. Scroll long timelines; hover nodes for the time and PR title.
+3. **Project details** lists exactly the selected States. Expand an older State to load its content. Reopening reuses it while the entry remains mounted; **Retry** recovers from a failed read without changing the draft or range.
+4. Generate a report, edit it in edit/preview/split modes, and download Markdown. A range change preserves the draft and requires regeneration. A report entered into an empty editor must not report a range change.
+5. In browser Network tools, check the generation request contains every selected State in order. If any read fails, no partial range is submitted and the draft remains intact.
+6. With more than 200 States, the notice must explain that only the latest State is available. With input over 1,000,000 UTF-8 bytes, generation must stop and preserve the draft.
+7. Selecting another project disables generation until it is loaded. A failed load preserves existing content; a successful load clears it after confirmation. Reload the project to include newly submitted States.
 
-## Current verification
+Storage API integration tests are separate: `npm run test:api` needs a running
+server and valid Firebase/Blob/ingest settings. It creates and deletes test data;
+see the [API test instructions](README.md#run-the-api-tests).
 
-Windows: both packages installed from their lockfiles in a fresh directory using Node.js 24.12, without copying environment files or existing packages. The default tests, route type generation, TypeScript and scoped ESLint pass.
+## Verification limits
 
-The optional HTTP render suite passes all 11 tests against local Next.js, including real web/PPTX/ZIP generation in local `next start` production mode. Browser checks cover editing, project switching, failed-load preservation, read-only slides, downloads and export confirmation. Web and extracted portable presentations show visible content and navigation.
+Windows/Edge timeline regressions, unit tests, TypeScript, ESLint and the production
+build have passed. Injected-response tests do not prove live AI/database correctness.
+Live AI generation with a large State range and macOS/Safari remain unverified.
+The input byte cap is not a model token budget. Mobile is outside the agreed scope.
 
-Read-only checks reached the existing project list and current-State APIs. Live Gemini end-to-end acceptance and fresh macOS playback remain unverified.
+The old Slidev tests and renderer have been removed. Current presentation APIs
+return `501 not_implemented`; playback/PPTX/ZIP acceptance belongs to their replacement.
