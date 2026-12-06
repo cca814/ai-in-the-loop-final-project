@@ -2,6 +2,7 @@
   "name": "slide-generator",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -19,6 +20,7 @@
     "firebase-admin": "^14.5.1",
     "jszip": "^3.10.2",
     "next": "16.4.6",
+    "pptxgenjs": "^4.0.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-markdown": "10.1.0",
