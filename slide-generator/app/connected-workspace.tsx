@@ -1,11 +1,21 @@
 'use client';
 
 import ReportWorkspace from './workspace';
-import { apiJson, apiRequest, ApiError, jsonBody, listProjects, loadProjectState } from './api-client.mjs';
+import {
+  ApiError,
+  apiJson,
+  apiRequest,
+  checkReportInputSize,
+  jsonBody,
+  listProjects,
+  listProjectStates,
+  loadProjectState,
+  loadStateRange,
+} from './api-client.mjs';
 import { WorkspaceActionError } from './workspace-types';
 import type { WorkspaceActions } from './workspace-types';
 
-const apiErrorCodes = ['rate_limited', 'not_found', 'invalid_response',
+const apiErrorCodes = ['rate_limited', 'not_found', 'invalid_response', 'history_truncated',
   'not_configured', 'invalid_model_output', 'invalid_report', 'invalid_request',
   'request_too_large', 'invalid_slides', 'render_not_configured',
   'render_busy', 'render_failed'] as const;
@@ -23,7 +33,10 @@ async function checked<T>(operation: () => Promise<T>): Promise<T> {
 const actions: WorkspaceActions = {
   listProjects: () => checked(() => listProjects()),
   loadState: projectId => checked(() => loadProjectState(projectId)),
+  listStates: projectId => checked(() => listProjectStates(projectId)),
+  loadRange: (projectId, snapshots) => checked(() => loadStateRange(projectId, snapshots)),
   generateReport: input => checked(async () => {
+    checkReportInputSize(input);
     const result = await apiJson('/api/reports/generate', jsonBody(input));
     if (typeof result.report !== 'string') throw new ApiError('invalid_response');
     return result.report;

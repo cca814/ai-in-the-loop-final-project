@@ -2,6 +2,7 @@
 import type { ProjectState } from '../lib/project-state';
 
 export type WorkspaceState = ProjectState;
+export type WorkspaceSnapshot = Pick<ProjectState, 'event_id' | 'updated_at' | 'source_commit_sha' | 'pull_request'>;
 export type WorkspaceProject = { id: string; name: string };
 
 export type GenerateReportInput = {
@@ -13,6 +14,7 @@ export type ExportKind = 'web' | 'pptx' | 'portable';
 
 export type WorkspaceErrorCode =
   | 'project_mismatch'
+  | 'history_truncated'
   | 'empty_report'
   | 'empty_slides'
   | 'not_found'
@@ -43,6 +45,8 @@ export class WorkspaceActionError extends Error {
 export type WorkspaceActions = {
   listProjects: () => Promise<WorkspaceProject[]>;
   loadState: (projectId: string) => Promise<WorkspaceState>;
+  listStates: (projectId: string) => Promise<WorkspaceSnapshot[]>;
+  loadRange: (projectId: string, snapshots: WorkspaceSnapshot[]) => Promise<WorkspaceState[]>;
   generateReport: (input: GenerateReportInput) => Promise<string>;
   generateSlides: (input: { report: string; automaticEffects: boolean }) => Promise<string>;
   exportSlides: (input: { markdown: string; kind: ExportKind }) => Promise<void>;
