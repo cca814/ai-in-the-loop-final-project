@@ -1,4 +1,14 @@
 // Browser adapter for the existing project API. No Firebase SDK or credentials.
+const PROJECT_ID = /^[a-z0-9][a-z0-9-]{1,62}$/;
+const EVENT_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
+export const HISTORY_LIMIT = 200; // Matches the existing GET /states API cap.
+export const STATE_READ_CONCURRENCY = 4;
+// Apply the existing request deadline to the entire range, not to each batch.
+export const STATE_RANGE_TIMEOUT_MS = 290_000;
+// A browser/request-size guard, not an estimate of a provider's token budget.
+export const MAX_REPORT_INPUT_BYTES = 1_000_000;
+
 export class ApiError extends Error {
   constructor(code) { super(code); this.code = code; }
 }
@@ -7,8 +17,11 @@ export class ApiError extends Error {
 export async function apiRequest(path, options = {}, fetchImpl = fetch) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 290_000);
+  const signal = options.signal
+    ? AbortSignal.any([controller.signal, options.signal])
+    : controller.signal;
   try {
-    const response = await fetchImpl(path, { ...options, cache: 'no-store', signal: controller.signal });
+    const response = await fetchImpl(path, { ...options, cache: 'no-store', signal });
     if (!response.ok) {
       let detail;
       try { detail = await response.json(); } catch { /* Never display arbitrary server text. */ }
@@ -61,17 +74,136 @@ export async function listProjects(fetchImpl = fetch) {
   return projects;
 }
 
-// Read only the current snapshot; history size does not affect this workflow.
-export async function loadProjectState(projectId, fetchImpl = fetch) {
-  if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(projectId)) throw new ApiError('invalid_request');
-  const state = await apiJson('/api/projects/' + encodeURIComponent(projectId) + '/state', {}, fetchImpl);
-  if (!state || state.project_id !== projectId ||
-      typeof state.event_id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(state.event_id) ||
-      typeof state.source_commit_sha !== 'string' || !/^[0-9a-f]{40}$/.test(state.source_commit_sha) ||
-      typeof state.updated_at !== 'string' || !Number.isFinite(Date.parse(state.updated_at)) ||
-      typeof state.content !== 'string' || !state.content.trim() ||
-      typeof state.project_name !== 'string' || !state.project_name.trim() ||
-      typeof state.repository?.full_name !== 'string' || !state.repository.full_name.trim() ||
-      !Number.isInteger(state.pull_request?.number) || state.pull_request.number < 1) throw new ApiError('invalid_response');
+function isNonEmptyString(value) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function jsonByteLength(value) {
+  return new TextEncoder().encode(JSON.stringify(value)).byteLength;
+}
+
+function isValidSnapshot(snapshot) {
+  if (!snapshot) return false;
+
+  const validEventId = typeof snapshot.event_id === 'string' && EVENT_ID.test(snapshot.event_id);
+  const validCommit = typeof snapshot.source_commit_sha === 'string' && /^[0-9a-f]{40}$/.test(snapshot.source_commit_sha);
+  const validTime = typeof snapshot.updated_at === 'string' && Number.isFinite(Date.parse(snapshot.updated_at));
+  const pullRequest = snapshot.pull_request;
+  const validPullRequest = Number.isInteger(pullRequest?.number) &&
+    pullRequest.number > 0 && isNonEmptyString(pullRequest.title);
+
+  return validEventId && validCommit && validTime && validPullRequest;
+}
+
+function checkState(state, projectId) {
+  if (!isValidSnapshot(state) || state.project_id !== projectId) {
+    throw new ApiError('invalid_response');
+  }
+
+  const hasContent = isNonEmptyString(state.content);
+  const hasProjectInfo = isNonEmptyString(state.project_name) &&
+    isNonEmptyString(state.repository?.full_name);
+
+  if (!hasContent || !hasProjectInfo) {
+    throw new ApiError('invalid_response');
+  }
   return state;
+}
+
+export async function loadProjectState(projectId, fetchImpl = fetch) {
+  if (!PROJECT_ID.test(projectId)) throw new ApiError('invalid_request');
+
+  const path = '/api/projects/' + encodeURIComponent(projectId) + '/state';
+  const state = await apiJson(path, {}, fetchImpl);
+  return checkState(state, projectId);
+}
+
+// History contains metadata only. Fetch Markdown when the selected range is used.
+export async function listProjectStates(projectId, fetchImpl = fetch) {
+  if (!PROJECT_ID.test(projectId)) throw new ApiError('invalid_request');
+
+  const path = '/api/projects/' + encodeURIComponent(projectId) + '/states';
+  const result = await apiJson(path, {}, fetchImpl);
+  const validEnvelope = result && result.project_id === projectId &&
+    Array.isArray(result.snapshots) && typeof result.truncated === 'boolean';
+
+  if (!validEnvelope) throw new ApiError('invalid_response');
+  if (result.truncated) throw new ApiError('history_truncated');
+
+  const snapshots = result.snapshots;
+  if (snapshots.length === 0 || snapshots.length > HISTORY_LIMIT) {
+    throw new ApiError('invalid_response');
+  }
+
+  const seenIds = new Set();
+  let previousTime = -Infinity;
+  for (const snapshot of snapshots) {
+    if (!isValidSnapshot(snapshot)) throw new ApiError('invalid_response');
+
+    const time = Date.parse(snapshot.updated_at);
+    if (time < previousTime || seenIds.has(snapshot.event_id)) {
+      throw new ApiError('invalid_response');
+    }
+    seenIds.add(snapshot.event_id);
+    previousTime = time;
+  }
+  return snapshots;
+}
+
+async function readSnapshot(projectId, snapshot, fetchImpl, signal) {
+  const path = '/api/projects/' + encodeURIComponent(projectId) +
+    '/states/' + encodeURIComponent(snapshot.event_id);
+  const state = checkState(await apiJson(path, { signal }, fetchImpl), projectId);
+  const matchesSnapshot = state.event_id === snapshot.event_id &&
+    state.updated_at === snapshot.updated_at &&
+    state.source_commit_sha === snapshot.source_commit_sha &&
+    state.pull_request.number === snapshot.pull_request.number;
+
+  if (!matchesSnapshot) throw new ApiError('invalid_response');
+  return state;
+}
+
+export async function loadStateRange(projectId, snapshots, fetchImpl = fetch) {
+  const validRange = Array.isArray(snapshots) && snapshots.length > 0 &&
+    snapshots.length <= HISTORY_LIMIT && snapshots.every(isValidSnapshot);
+  if (!PROJECT_ID.test(projectId) || !validRange) {
+    throw new ApiError('invalid_request');
+  }
+
+  const states = [];
+  let totalBytes = 0;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), STATE_RANGE_TIMEOUT_MS);
+
+  try {
+    // Limit concurrent reads while keeping the final States in timeline order.
+    for (let index = 0; index < snapshots.length; index += STATE_READ_CONCURRENCY) {
+      controller.signal.throwIfAborted();
+      const batchSnapshots = snapshots.slice(index, index + STATE_READ_CONCURRENCY);
+      const batch = await Promise.all(batchSnapshots.map(async snapshot => {
+        const state = await readSnapshot(projectId, snapshot, fetchImpl, controller.signal);
+        totalBytes += jsonByteLength(state);
+        if (totalBytes > MAX_REPORT_INPUT_BYTES) {
+          throw new ApiError('request_too_large');
+        }
+        return state;
+      }));
+      states.push(...batch);
+    }
+    controller.signal.throwIfAborted();
+    return states;
+  } catch (error) {
+    // Stop sibling requests too; never return a partially loaded range.
+    controller.abort();
+    if (error instanceof ApiError) throw error;
+    throw new ApiError('unavailable');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function checkReportInputSize(input) {
+  if (jsonByteLength(input) > MAX_REPORT_INPUT_BYTES) {
+    throw new ApiError('request_too_large');
+  }
 }
