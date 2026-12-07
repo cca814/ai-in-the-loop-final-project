@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import type { WorkspaceActions, WorkspaceSnapshot, WorkspaceState } from './workspace-types';
+import type { WorkspaceActions, WorkspaceSnapshot, WorkspaceState } from '../app/workspace-types';
 
 type StateDetailsProps = {
   latest: WorkspaceState;

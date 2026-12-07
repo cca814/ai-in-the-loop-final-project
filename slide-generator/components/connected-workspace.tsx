@@ -9,10 +9,10 @@ import {
   listProjectStates,
   loadProjectState,
   loadRangeStates,
-} from './api-client.ts';
+} from '../app/api-client.ts';
 import { checkReportInputSize } from '../lib/report-input';
-import { ReportError } from './workspace-errors';
-import type { WorkspaceActions } from './workspace-types';
+import { ReportError } from '../app/workspace-errors';
+import type { WorkspaceActions } from '../app/workspace-types';
 
 const actions: WorkspaceActions = {
   listProjects,

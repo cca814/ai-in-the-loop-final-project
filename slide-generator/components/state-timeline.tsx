@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent } from 'react';
-import type { WorkspaceSnapshot } from './workspace-types';
+import type { WorkspaceSnapshot } from '../app/workspace-types';
 
 type StateTimelineProps = {
   snapshots: WorkspaceSnapshot[];

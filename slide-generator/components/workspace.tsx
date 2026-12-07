@@ -4,15 +4,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import MarkdownEditor from './markdown-editor';
 import StateDetails from './state-details';
 import StateTimeline from './state-timeline';
-import { HISTORY_LIMIT } from './api-client.ts';
-import { ReportError, errorMessages } from './workspace-errors';
+import { HISTORY_LIMIT } from '../app/api-client.ts';
+import { ReportError, errorMessages } from '../app/workspace-errors';
 import type {
   ExportKind,
   WorkspaceActions,
   WorkspaceProject,
   WorkspaceSnapshot,
   WorkspaceState,
-} from './workspace-types';
+} from '../app/workspace-types';
 import './workspace.css';
 
 const defaultBrief = 'Introduce the project and its overall architecture, then summarize recent progress and outstanding issues.';
