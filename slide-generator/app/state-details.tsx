@@ -6,16 +6,16 @@ import type { WorkspaceActions, WorkspaceSnapshot, WorkspaceState } from './work
 type StateDetailsProps = {
   latest: WorkspaceState;
   snapshots: WorkspaceSnapshot[];
-  loadRange: WorkspaceActions['loadRange'];
+  loadRangeStates: WorkspaceActions['loadRangeStates'];
 };
 
 type StateDetailProps = {
   snapshot: WorkspaceSnapshot;
   latest: WorkspaceState;
-  loadRange: WorkspaceActions['loadRange'];
+  loadRangeStates: WorkspaceActions['loadRangeStates'];
 };
 
-function StateDetail({ snapshot, latest, loadRange }: StateDetailProps) {
+function StateDetail({ snapshot, latest, loadRangeStates }: StateDetailProps) {
   // Reuse the latest State; fetch older content only when its details are opened.
   const initialState = snapshot.event_id === latest.event_id ? latest : null;
   const [state, setState] = useState<WorkspaceState | null>(initialState);
@@ -33,7 +33,7 @@ function StateDetail({ snapshot, latest, loadRange }: StateDetailProps) {
     setFailed(false);
 
     try {
-      const [result] = await loadRange(latest.project_id, [snapshot]);
+      const [result] = await loadRangeStates(latest.project_id, [snapshot]);
       const matchesSnapshot = result
         && result.project_id === latest.project_id
         && result.event_id === snapshot.event_id;
@@ -88,7 +88,7 @@ function StateDetail({ snapshot, latest, loadRange }: StateDetailProps) {
   );
 }
 
-export default function StateDetails({ latest, snapshots, loadRange }: StateDetailsProps) {
+export default function StateDetails({ latest, snapshots, loadRangeStates }: StateDetailsProps) {
   return (
     <details className="reports-details">
       <summary>
@@ -100,7 +100,7 @@ export default function StateDetails({ latest, snapshots, loadRange }: StateDeta
           key={`${latest.project_id}:${snapshot.event_id}`}
           snapshot={snapshot}
           latest={latest}
-          loadRange={loadRange}
+          loadRangeStates={loadRangeStates}
         />
       ))}
     </details>

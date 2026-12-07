@@ -5,11 +5,10 @@ import MarkdownEditor from './markdown-editor';
 import StateDetails from './state-details';
 import StateTimeline from './state-timeline';
 import { HISTORY_LIMIT } from './api-client.ts';
-import { WorkspaceActionError } from './workspace-types';
+import { ReportError, errorMessages } from './workspace-errors';
 import type {
   ExportKind,
   WorkspaceActions,
-  WorkspaceErrorCode,
   WorkspaceProject,
   WorkspaceSnapshot,
   WorkspaceState,
@@ -17,26 +16,6 @@ import type {
 import './workspace.css';
 
 const defaultBrief = 'Introduce the project and its overall architecture, then summarize recent progress and outstanding issues.';
-const errorMessages: Record<WorkspaceErrorCode, string> = {
-  project_mismatch: 'The returned State does not match the selected project.',
-  history_truncated: 'This project has more than 200 States. The current history API cannot load the complete timeline.',
-  empty_report: 'No report was returned. Your current draft has been kept.',
-  empty_slides: 'No slide source was returned. Your current source has been kept.',
-  not_found: 'No current State is available for this project.',
-  invalid_response: 'The server returned incomplete or inconsistent data. Your current content has been kept.',
-  not_configured: 'The server Gemini configuration is missing or invalid. Check GEMINI_API_KEY and GEMINI_MODEL on the server.',
-  invalid_model_output: 'The model output failed validation. Your current content has been kept. Try again or simplify the brief.',
-  invalid_report: 'Each report page needs a title and Speaker Notes. HTML, executable expressions and code fences are not supported.',
-  invalid_request: 'The request is invalid. Load the project again and use a brief of at most 4,000 characters.',
-  request_too_large: 'The request is too large. Select fewer States or shorten the brief or report. Your draft has been kept.',
-  invalid_slides: 'The slide source is invalid or contains unsupported syntax. Generate it again from the report.',
-  render_not_configured: 'Presentation export is not configured on the server yet.',
-  render_busy: 'The presentation renderer is busy. Please try again shortly.',
-  render_failed: 'Presentation export failed. Your report and slide source have been kept.',
-  popup_blocked: 'Allow pop-ups for this site, then open the presentation again.',
-  unavailable: 'The service is unavailable. Please try again later.',
-  rate_limited: 'The service is busy. Please wait before trying again.',
-};
 type Slides = { markdown: string; report: string; automaticEffects: boolean };
 
 function download(markdown: string, filename: string) {
@@ -65,7 +44,7 @@ export default function ReportWorkspace({ actions }: { actions: WorkspaceActions
   const [kind, setKind] = useState<ExportKind>('web');
   const [pending, setPending] = useState('');
   const busy = useRef(false);
-  const [error, setError] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
   const [notice, setNotice] = useState('');
   const slidesCurrent = !!slides && slides.report === report && slides.automaticEffects === automaticEffects;
   const projectChanged = !!selected && selected.project_id !== projectId;
@@ -87,13 +66,13 @@ export default function ReportWorkspace({ actions }: { actions: WorkspaceActions
     if (busy.current) return;
     busy.current = true;
     setPending(label);
-    setError('');
+    setErrorMessage('');
     setNotice('');
     try {
       await operation();
-    } catch (cause) {
-      setError(cause instanceof WorkspaceActionError
-        ? errorMessages[cause.code]
+    } catch (error) {
+      setErrorMessage(error instanceof ReportError
+        ? errorMessages[error.code]
         : 'The operation could not be completed. Your current content has been kept.');
     } finally {
       busy.current = false;
@@ -123,19 +102,19 @@ export default function ReportWorkspace({ actions }: { actions: WorkspaceActions
     void run('Load project', async () => {
       const [result, history] = await Promise.all([
         actions.loadState(id),
-        actions.listStates(id).catch(cause => {
+        actions.listStates(id).catch(error => {
           // An incomplete history must not disable the existing latest-State workflow.
-          if (cause instanceof WorkspaceActionError && cause.code === 'history_truncated') {
+          if (error instanceof ReportError && error.code === 'history_truncated') {
             return null;
           }
-          throw cause;
+          throw error;
         }),
       ]);
-      if (result.project_id !== id) throw new WorkspaceActionError('project_mismatch');
+      if (result.project_id !== id) throw new ReportError('project_mismatch');
 
       // Both requests must describe the same latest version before replacing a draft.
       if (history && history.at(-1)?.event_id !== result.event_id) {
-        throw new WorkspaceActionError('invalid_response');
+        throw new ReportError('invalid_response');
       }
 
       setSelected(result);
@@ -155,9 +134,9 @@ export default function ReportWorkspace({ actions }: { actions: WorkspaceActions
     if (report && !window.confirm('Regenerating will replace the current report. Continue?')) return;
     void run('Generate report', async () => {
       const selectedSnapshots = snapshots.slice(rangeStart);
-      const states = await actions.loadRange(selected.project_id, selectedSnapshots);
+      const states = await actions.loadRangeStates(selected.project_id, selectedSnapshots);
       const result = await actions.generateReport({ states, brief });
-      if (!result.trim()) throw new WorkspaceActionError('empty_report');
+      if (!result.trim()) throw new ReportError('empty_report');
       setReport(result);
       setReportStart(rangeStartId);
       setSlides(null);
@@ -180,7 +159,7 @@ export default function ReportWorkspace({ actions }: { actions: WorkspaceActions
     if (slides && !window.confirm('Regenerating will replace the current slides.md. Continue?')) return;
     void run('Generate Slidev source', async () => {
       const result = await actions.generateSlides({ report, automaticEffects });
-      if (!result.trim()) throw new WorkspaceActionError('empty_slides');
+      if (!result.trim()) throw new ReportError('empty_slides');
       setSlides({ markdown: result, report, automaticEffects });
       setNotice('Slidev source generated.');
     });
@@ -230,7 +209,7 @@ export default function ReportWorkspace({ actions }: { actions: WorkspaceActions
             <StateDetails
               latest={selected}
               snapshots={snapshots.slice(rangeStart)}
-              loadRange={actions.loadRange}
+              loadRangeStates={actions.loadRangeStates}
             />
           </>}
           {rangeChanged && (
@@ -285,7 +264,7 @@ export default function ReportWorkspace({ actions }: { actions: WorkspaceActions
         </details>}
       </section>
       {(pending || notice) && <p className="reports-status" role="status">{pending ? pending + '...' : notice}</p>}
-      {error && <p className="reports-error" role="alert">{error}</p>}
+      {errorMessage && <p className="reports-error" role="alert">{errorMessage}</p>}
     </main>
   );
 }
