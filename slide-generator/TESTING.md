@@ -6,7 +6,7 @@ From the repository root, first run `cd slide-generator`.
 ## Automated checks
 
 ```sh
-node --test tests/*.test.mjs
+node --test tests/*.test.ts
 node node_modules/next/dist/bin/next typegen
 node node_modules/typescript/bin/tsc --noEmit --incremental false
 npm run lint
@@ -34,7 +34,7 @@ npm.cmd install --prefix "$timelineTools" --no-save --package-lock=false playwri
 
 $env:TIMELINE_TEST_URL = 'http://localhost:3000'
 $env:TIMELINE_PLAYWRIGHT_PATH = Join-Path $timelineTools 'node_modules\playwright-core'
-node --test tests/timeline-browser.test.mjs
+node --test tests/timeline-browser.test.ts
 Remove-Item Env:TIMELINE_TEST_URL, Env:TIMELINE_PLAYWRIGHT_PATH
 ```
 

@@ -11,7 +11,7 @@ import {
   listProjectStates,
   loadProjectState,
   loadStateRange,
-} from './api-client.mjs';
+} from './api-client.ts';
 import { WorkspaceActionError } from './workspace-types';
 import type { WorkspaceActions } from './workspace-types';
 
@@ -38,12 +38,12 @@ const actions: WorkspaceActions = {
   generateReport: input => checked(async () => {
     checkReportInputSize(input);
     const result = await apiJson('/api/reports/generate', jsonBody(input));
-    if (typeof result.report !== 'string') throw new ApiError('invalid_response');
+    if (!result || typeof result !== 'object' || !('report' in result) || typeof result.report !== 'string') throw new ApiError('invalid_response');
     return result.report;
   }),
   generateSlides: input => checked(async () => {
     const result = await apiJson('/api/reports/slides', jsonBody(input));
-    if (typeof result.slides !== 'string') throw new ApiError('invalid_response');
+    if (!result || typeof result !== 'object' || !('slides' in result) || typeof result.slides !== 'string') throw new ApiError('invalid_response');
     return result.slides;
   }),
   exportSlides: input => checked(async () => {
@@ -53,7 +53,7 @@ const actions: WorkspaceActions = {
     try {
       if (input.kind === 'web') {
         const result = await apiJson('/api/reports/web', jsonBody({ slides: input.markdown }));
-        if (typeof result.url !== 'string' || !/^\/api\/reports\/present\/[0-9a-f-]{36}\/$/.test(result.url)) throw new ApiError('invalid_response');
+        if (!result || typeof result !== 'object' || !('url' in result) || typeof result.url !== 'string' || !/^\/api\/reports\/present\/[0-9a-f-]{36}\/$/.test(result.url)) throw new ApiError('invalid_response');
         popup!.location.replace(result.url);
       } else {
         const response = await apiRequest(input.kind === 'pptx' ? '/api/reports/export' : '/api/reports/portable', jsonBody({ slides: input.markdown }));

@@ -2,9 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import type { GenerateReportInput, WorkspaceState } from '../app/workspace-types.ts';
+
+// The optional browser package is external; this is the routing surface used below.
+type InterceptedRoute = {
+  request(): { url(): string; postDataJSON(): GenerateReportInput };
+  fulfill(options: { contentType?: string; body: string; status?: number }): Promise<void>;
+};
 
 const baseURL = process.env.TIMELINE_TEST_URL;
-const fixture = JSON.parse(readFileSync(new URL('../schemas/examples/gh-run-1003.json', import.meta.url), 'utf8'));
+const fixture: WorkspaceState = JSON.parse(readFileSync(new URL('../schemas/examples/gh-run-1003.json', import.meta.url), 'utf8'));
 
 // Optional browser tooling stays outside application dependencies. All API calls
 // are intercepted: this suite never reads Firebase/Blob or calls a paid model.
@@ -13,9 +20,9 @@ test('timeline UI regressions', { skip: !baseURL }, async () => {
   const browser = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : undefined, headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-    const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
-    page.on('dialog', dialog => dialog.accept());
+    const errors: string[] = [];
+    page.on('pageerror', (error: Error) => errors.push(error.message));
+    page.on('dialog', (dialog: { accept(): Promise<void> }) => dialog.accept());
     const states = Array.from({ length: 200 }, (_, index) => ({
       ...fixture, event_id: `timeline-${index}`, content: `State content ${index}`,
       updated_at: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
@@ -24,10 +31,10 @@ test('timeline UI regressions', { skip: !baseURL }, async () => {
     let truncated = false;
     let oversized = false;
     let failDetails = false;
-    const generated = [];
-    await page.route('**/api/**', route => {
+    const generated: GenerateReportInput[] = [];
+    await page.route('**/api/**', (route: InterceptedRoute) => {
       const path = new URL(route.request().url()).pathname;
-      const json = data => route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) });
+      const json = (data: unknown) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) });
       if (path === '/api/projects') return json({ projects: [{ id: fixture.project_id, name: fixture.project_name }] });
       if (path.endsWith('/state')) return json(states.at(-1));
       if (path.endsWith('/states')) return json({ project_id: fixture.project_id, truncated, snapshots: states });
@@ -43,6 +50,7 @@ test('timeline UI regressions', { skip: !baseURL }, async () => {
       return route.fulfill({ status: 500, body: 'Unexpected test request' });
     });
 
+    assert.ok(baseURL);
     await page.goto(baseURL);
     await page.getByRole('combobox', { name: 'Available projects' }).selectOption(fixture.project_id);
     const load = page.getByRole('button', { name: 'Load project', exact: true });
@@ -59,14 +67,14 @@ test('timeline UI regressions', { skip: !baseURL }, async () => {
 
     // Every node remains distinct; keyboard selection scrolls into view.
     assert.equal(await page.locator('.reports-timelineNode').count(), states.length);
-    const points = await page.locator('.reports-timelineNode').evaluateAll(nodes => nodes.slice(0, 2).map(node => ({
+    const points = await page.locator('.reports-timelineNode').evaluateAll((nodes: Element[]) => nodes.slice(0, 2).map(node => ({
       x: node.getBoundingClientRect().x, width: node.getBoundingClientRect().width,
     })));
     assert.ok(points[1].x - points[0].x > points[0].width);
     await slider.focus();
     await page.keyboard.press('Home');
     assert.equal(await slider.inputValue(), '0');
-    assert.ok(await page.locator('.reports-timelineScroll').evaluate(element => element.scrollLeft < 25));
+    assert.ok(await page.locator('.reports-timelineScroll').evaluate((element: HTMLElement) => element.scrollLeft < 25));
     assert.match(await page.getByRole('tooltip').innerText(), /PR #1: Change 0/);
     await page.getByRole('button', { name: 'Regenerate report', exact: true }).click();
     await page.getByText('Report generated. Please review its content.', { exact: true }).waitFor();
@@ -102,7 +110,7 @@ test('timeline UI regressions', { skip: !baseURL }, async () => {
     assert.equal(await slider.isDisabled(), true);
     await page.getByRole('button', { name: 'Generate report', exact: true }).click();
     await page.getByText('Report generated. Please review its content.', { exact: true }).waitFor();
-    assert.deepEqual(generated[1].states.map(state => state.event_id), [states.at(-1).event_id]);
+    assert.deepEqual(generated[1].states.map(state => state.event_id), [states[states.length - 1].event_id]);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

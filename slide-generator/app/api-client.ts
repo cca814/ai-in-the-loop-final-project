@@ -1,4 +1,9 @@
 // Browser adapter for the existing project API. No Firebase SDK or credentials.
+import type { WorkspaceProject, WorkspaceSnapshot, WorkspaceState } from './workspace-types.ts';
+
+// The adapter only passes a URL string and RequestInit to the injected fetch.
+type ApiFetch = (path: string, options: RequestInit) => Promise<Response>;
+
 const PROJECT_ID = /^[a-z0-9][a-z0-9-]{1,62}$/;
 const EVENT_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
@@ -10,11 +15,12 @@ export const STATE_RANGE_TIMEOUT_MS = 290_000;
 export const MAX_REPORT_INPUT_BYTES = 1_000_000;
 
 export class ApiError extends Error {
-  constructor(code) { super(code); this.code = code; }
+  readonly code: string;
+
+  constructor(code: string) { super(code); this.code = code; }
 }
 
-/** @param {string} path @param {RequestInit} [options] @param {typeof fetch} [fetchImpl] */
-export async function apiRequest(path, options = {}, fetchImpl = fetch) {
+export async function apiRequest(path: string, options: RequestInit = {}, fetchImpl: ApiFetch = fetch): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 290_000);
   const signal = options.signal
@@ -23,11 +29,12 @@ export async function apiRequest(path, options = {}, fetchImpl = fetch) {
   try {
     const response = await fetchImpl(path, { ...options, cache: 'no-store', signal });
     if (!response.ok) {
-      let detail;
+      let detail: unknown;
       try { detail = await response.json(); } catch { /* Never display arbitrary server text. */ }
       const known = ['not_configured', 'invalid_model_output', 'invalid_report', 'invalid_request', 'request_too_large',
         'invalid_slides', 'render_not_configured', 'render_busy', 'render_failed'];
-      const code = known.includes(detail?.error) ? detail.error
+      const serverCode = isRecord(detail) ? detail.error : undefined;
+      const code = typeof serverCode === 'string' && known.includes(serverCode) ? serverCode
         : response.status === 429 ? 'rate_limited' : response.status === 404 ? 'not_found' : 'unavailable';
       throw new ApiError(code);
     }
@@ -51,22 +58,20 @@ export async function apiRequest(path, options = {}, fetchImpl = fetch) {
   } finally { clearTimeout(timer); }
 }
 
-/** @param {string} path @param {RequestInit} [options] @param {typeof fetch} [fetchImpl] */
-export async function apiJson(path, options = {}, fetchImpl = fetch) {
+export async function apiJson(path: string, options: RequestInit = {}, fetchImpl: ApiFetch = fetch): Promise<unknown> {
   try { return await (await apiRequest(path, options, fetchImpl)).json(); }
   catch (error) { if (error instanceof ApiError) throw error; throw new ApiError('invalid_response'); }
 }
 
-export function jsonBody(value) {
+export function jsonBody(value: unknown): RequestInit {
   return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) };
 }
 
-/** @param {typeof fetch} [fetchImpl] */
-export async function listProjects(fetchImpl = fetch) {
+export async function listProjects(fetchImpl: ApiFetch = fetch): Promise<WorkspaceProject[]> {
   const result = await apiJson('/api/projects', {}, fetchImpl);
-  if (!result || !Array.isArray(result.projects)) throw new ApiError('invalid_response');
-  const projects = result.projects.map(project => {
-    if (!project || typeof project.id !== 'string' || !/^[a-z0-9][a-z0-9-]{1,62}$/.test(project.id) ||
+  if (!isRecord(result) || !Array.isArray(result.projects)) throw new ApiError('invalid_response');
+  const projects = result.projects.map((project: unknown) => {
+    if (!isRecord(project) || typeof project.id !== 'string' || !/^[a-z0-9][a-z0-9-]{1,62}$/.test(project.id) ||
         typeof project.name !== 'string' || !project.name.trim()) throw new ApiError('invalid_response');
     return { id: project.id, name: project.name };
   });
@@ -74,43 +79,47 @@ export async function listProjects(fetchImpl = fetch) {
   return projects;
 }
 
-function isNonEmptyString(value) {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
-function jsonByteLength(value) {
+function jsonByteLength(value: unknown): number {
   return new TextEncoder().encode(JSON.stringify(value)).byteLength;
 }
 
-function isValidSnapshot(snapshot) {
-  if (!snapshot) return false;
+function isValidSnapshot(snapshot: unknown): snapshot is WorkspaceSnapshot & Record<string, unknown> {
+  if (!isRecord(snapshot)) return false;
 
   const validEventId = typeof snapshot.event_id === 'string' && EVENT_ID.test(snapshot.event_id);
   const validCommit = typeof snapshot.source_commit_sha === 'string' && /^[0-9a-f]{40}$/.test(snapshot.source_commit_sha);
   const validTime = typeof snapshot.updated_at === 'string' && Number.isFinite(Date.parse(snapshot.updated_at));
   const pullRequest = snapshot.pull_request;
-  const validPullRequest = Number.isInteger(pullRequest?.number) &&
+  const validPullRequest = isRecord(pullRequest) && typeof pullRequest.number === 'number' && Number.isInteger(pullRequest.number) &&
     pullRequest.number > 0 && isNonEmptyString(pullRequest.title);
 
   return validEventId && validCommit && validTime && validPullRequest;
 }
 
-function checkState(state, projectId) {
+function checkState(state: unknown, projectId: string): WorkspaceState {
   if (!isValidSnapshot(state) || state.project_id !== projectId) {
     throw new ApiError('invalid_response');
   }
 
   const hasContent = isNonEmptyString(state.content);
   const hasProjectInfo = isNonEmptyString(state.project_name) &&
-    isNonEmptyString(state.repository?.full_name);
+    isRecord(state.repository) && isNonEmptyString(state.repository.full_name);
 
   if (!hasContent || !hasProjectInfo) {
     throw new ApiError('invalid_response');
   }
-  return state;
+  return state as WorkspaceState;
 }
 
-export async function loadProjectState(projectId, fetchImpl = fetch) {
+export async function loadProjectState(projectId: string, fetchImpl: ApiFetch = fetch): Promise<WorkspaceState> {
   if (!PROJECT_ID.test(projectId)) throw new ApiError('invalid_request');
 
   const path = '/api/projects/' + encodeURIComponent(projectId) + '/state';
@@ -119,18 +128,18 @@ export async function loadProjectState(projectId, fetchImpl = fetch) {
 }
 
 // History contains metadata only. Fetch Markdown when the selected range is used.
-export async function listProjectStates(projectId, fetchImpl = fetch) {
+export async function listProjectStates(projectId: string, fetchImpl: ApiFetch = fetch): Promise<WorkspaceSnapshot[]> {
   if (!PROJECT_ID.test(projectId)) throw new ApiError('invalid_request');
 
   const path = '/api/projects/' + encodeURIComponent(projectId) + '/states';
   const result = await apiJson(path, {}, fetchImpl);
-  const validEnvelope = result && result.project_id === projectId &&
+  const validEnvelope = isRecord(result) && result.project_id === projectId &&
     Array.isArray(result.snapshots) && typeof result.truncated === 'boolean';
 
   if (!validEnvelope) throw new ApiError('invalid_response');
   if (result.truncated) throw new ApiError('history_truncated');
 
-  const snapshots = result.snapshots;
+  const snapshots = result.snapshots as unknown[];
   if (snapshots.length === 0 || snapshots.length > HISTORY_LIMIT) {
     throw new ApiError('invalid_response');
   }
@@ -147,10 +156,10 @@ export async function listProjectStates(projectId, fetchImpl = fetch) {
     seenIds.add(snapshot.event_id);
     previousTime = time;
   }
-  return snapshots;
+  return snapshots as WorkspaceSnapshot[];
 }
 
-async function readSnapshot(projectId, snapshot, fetchImpl, signal) {
+async function readSnapshot(projectId: string, snapshot: WorkspaceSnapshot, fetchImpl: ApiFetch, signal: AbortSignal): Promise<WorkspaceState> {
   const path = '/api/projects/' + encodeURIComponent(projectId) +
     '/states/' + encodeURIComponent(snapshot.event_id);
   const state = checkState(await apiJson(path, { signal }, fetchImpl), projectId);
@@ -163,23 +172,24 @@ async function readSnapshot(projectId, snapshot, fetchImpl, signal) {
   return state;
 }
 
-export async function loadStateRange(projectId, snapshots, fetchImpl = fetch) {
+export async function loadStateRange(projectId: string, snapshots: unknown, fetchImpl: ApiFetch = fetch): Promise<WorkspaceState[]> {
   const validRange = Array.isArray(snapshots) && snapshots.length > 0 &&
     snapshots.length <= HISTORY_LIMIT && snapshots.every(isValidSnapshot);
   if (!PROJECT_ID.test(projectId) || !validRange) {
     throw new ApiError('invalid_request');
   }
 
-  const states = [];
+  const range = snapshots as WorkspaceSnapshot[];
+  const states: WorkspaceState[] = [];
   let totalBytes = 0;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), STATE_RANGE_TIMEOUT_MS);
 
   try {
     // Limit concurrent reads while keeping the final States in timeline order.
-    for (let index = 0; index < snapshots.length; index += STATE_READ_CONCURRENCY) {
+    for (let index = 0; index < range.length; index += STATE_READ_CONCURRENCY) {
       controller.signal.throwIfAborted();
-      const batchSnapshots = snapshots.slice(index, index + STATE_READ_CONCURRENCY);
+      const batchSnapshots = range.slice(index, index + STATE_READ_CONCURRENCY);
       const batch = await Promise.all(batchSnapshots.map(async snapshot => {
         const state = await readSnapshot(projectId, snapshot, fetchImpl, controller.signal);
         totalBytes += jsonByteLength(state);
@@ -202,7 +212,7 @@ export async function loadStateRange(projectId, snapshots, fetchImpl = fetch) {
   }
 }
 
-export function checkReportInputSize(input) {
+export function checkReportInputSize(input: unknown): void {
   if (jsonByteLength(input) > MAX_REPORT_INPUT_BYTES) {
     throw new ApiError('request_too_large');
   }
