@@ -175,7 +175,8 @@ See [TESTING.md](TESTING.md) for unit tests, optional browser regressions and ma
 acceptance. Injected responses do not prove live AI/database connectivity.
 For local production mode, run `npm run build`, then `npm start` inside `slide-generator/`.
 
-- `app/`: editor, timeline, State details and browser API adapter.
+- `components/`: report editor, timeline and State details.
+- `app/`: page entry, browser API adapter and workspace types/errors.
 - `app/api/reports/generate/`: report generation endpoint.
 - `lib/ai/`: shared Gemini/Claude calls; `lib/reports/prompt.ts`: report prompt.
 - `tests/`: tests and fixtures. Storage API contracts are in [API.md](API.md).

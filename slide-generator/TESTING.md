@@ -6,14 +6,15 @@ From the repository root, first run `cd slide-generator`.
 ## Automated checks
 
 ```sh
-node --test tests/*.test.ts
+node --test tests/*.test.ts tests/*.test.mjs
 node node_modules/next/dist/bin/next typegen
 node node_modules/typescript/bin/tsc --noEmit --incremental false
 npm run lint
 ```
 
-The default suite currently runs 17 unit tests and skips the optional browser
-suite. Unit tests use schema examples and injected responses; they need no Firebase,
+The default suite currently runs 22 unit tests and skips the optional browser
+suite. These include the PPTX deck tests from main. Unit tests use schema examples
+and injected responses; they need no Firebase,
 Blob or AI credentials. They cover project/State validation, inclusive ranges,
 read concurrency, later-batch failures, cancellation, the shared range deadline
 and UTF-8 input limits.
@@ -69,5 +70,7 @@ build have passed. Injected-response tests do not prove live AI/database correct
 Live AI generation with a large State range and macOS/Safari remain unverified.
 The input byte cap is not a model token budget. Mobile is outside the agreed scope.
 
-The old Slidev tests and renderer have been removed. Current presentation APIs
-return `501 not_implemented`; playback/PPTX/ZIP acceptance belongs to their replacement.
+The old Slidev tests and renderer have been removed. Legacy slide generation,
+playback and export APIs return `501 not_implemented`. The separate
+`GET /api/reports/render` API supports saved `slide.json` to PPTX; see [API.md](API.md#get-apireportsrender).
+The report editor is not connected to this rendering API yet.
