@@ -4,10 +4,10 @@ import { FieldValue, Timestamp, type Query } from "firebase-admin/firestore";
 import { MARKDOWN, stateContentPath, writeBlob } from "@/lib/content-store";
 import { db } from "@/lib/firebase-admin";
 import { checkProjectState, PROJECT_ID } from "@/lib/project-state";
+import { HISTORY_LIMIT } from "@/lib/state-rules";
 
 const MAX_BYTES = 800 * 1024;
 const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
-const MAX_SNAPSHOTS = 200;
 
 function parseDateTime(value: string | null): Date | null {
   if (!value || !DATE_TIME.test(value)) return null;
@@ -139,10 +139,10 @@ export async function GET(
   const snapshot = await query
     .orderBy("updated_at_ts", "asc")
     .select("event_id", "updated_at", "source_commit_sha", "pull_request")    
-    .limit(MAX_SNAPSHOTS + 1)
+    .limit(HISTORY_LIMIT + 1)
     .get();
 
-  const docs = snapshot.docs.slice(0, MAX_SNAPSHOTS);
+  const docs = snapshot.docs.slice(0, HISTORY_LIMIT);
   const snapshots = docs.map((doc) => ({
     event_id: doc.get("event_id"),
     updated_at: doc.get("updated_at"),
@@ -155,6 +155,6 @@ export async function GET(
     from: from?.toISOString() ?? null,
     to: to?.toISOString() ?? null,
     snapshots,
-    truncated: snapshot.docs.length > MAX_SNAPSHOTS,
+    truncated: snapshot.docs.length > HISTORY_LIMIT,
   });
 }

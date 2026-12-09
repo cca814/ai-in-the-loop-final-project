@@ -1,15 +1,13 @@
 // Browser adapter for the existing project API. No Firebase SDK or credentials.
-import { checkReportInputSize, jsonByteLength } from '../lib/report-input.ts';
+import { checkReportInputSize, jsonByteLength, isRecord } from '../lib/json-utils.ts';
+import { PROJECT_ID, HISTORY_LIMIT } from '../lib/state-rules.ts';
+import { isValidSnapshot, checkState } from '../lib/state-response-validation.ts';
 import { ReportError } from './workspace-errors.ts';
 import type { WorkspaceProject, WorkspaceSnapshot, WorkspaceState } from './workspace-types.ts';
 
 // The adapter only passes a URL string and RequestInit to the injected fetch.
 type ApiFetch = (path: string, options: RequestInit) => Promise<Response>;
 
-const PROJECT_ID = /^[a-z0-9][a-z0-9-]{1,62}$/;
-const EVENT_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
-
-export const HISTORY_LIMIT = 200; // Matches the existing GET /states API cap.
 export const STATE_READ_CONCURRENCY = 4;
 // Apply the existing request deadline to the entire range, not to each batch.
 export const STATE_RANGE_TIMEOUT_MS = 290_000;
@@ -57,56 +55,16 @@ export async function apiJson(path: string, options: RequestInit = {}, fetchImpl
   catch (error) { if (error instanceof ReportError) throw error; throw new ReportError('invalid_response'); }
 }
 
-export function jsonBody(value: unknown): RequestInit {
-  return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) };
-}
-
 export async function listProjects(fetchImpl: ApiFetch = fetch): Promise<WorkspaceProject[]> {
   const result = await apiJson('/api/projects', {}, fetchImpl);
   if (!isRecord(result) || !Array.isArray(result.projects)) throw new ReportError('invalid_response');
   const projects = result.projects.map((project: unknown) => {
-    if (!isRecord(project) || typeof project.id !== 'string' || !/^[a-z0-9][a-z0-9-]{1,62}$/.test(project.id) ||
+    if (!isRecord(project) || typeof project.id !== 'string' || !PROJECT_ID.test(project.id) ||
         typeof project.name !== 'string' || !project.name.trim()) throw new ReportError('invalid_response');
     return { id: project.id, name: project.name };
   });
   if (new Set(projects.map(project => project.id)).size !== projects.length) throw new ReportError('invalid_response');
   return projects;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
-}
-
-function isValidSnapshot(snapshot: unknown): snapshot is WorkspaceSnapshot & Record<string, unknown> {
-  if (!isRecord(snapshot)) return false;
-
-  const validEventId = typeof snapshot.event_id === 'string' && EVENT_ID.test(snapshot.event_id);
-  const validCommit = typeof snapshot.source_commit_sha === 'string' && /^[0-9a-f]{40}$/.test(snapshot.source_commit_sha);
-  const validTime = typeof snapshot.updated_at === 'string' && Number.isFinite(Date.parse(snapshot.updated_at));
-  const pullRequest = snapshot.pull_request;
-  const validPullRequest = isRecord(pullRequest) && typeof pullRequest.number === 'number' && Number.isInteger(pullRequest.number) &&
-    pullRequest.number > 0 && isNonEmptyString(pullRequest.title);
-
-  return validEventId && validCommit && validTime && validPullRequest;
-}
-
-function checkState(state: unknown, projectId: string): WorkspaceState {
-  if (!isValidSnapshot(state) || state.project_id !== projectId) {
-    throw new ReportError('invalid_response');
-  }
-
-  const hasContent = isNonEmptyString(state.content);
-  const hasProjectInfo = isNonEmptyString(state.project_name) &&
-    isRecord(state.repository) && isNonEmptyString(state.repository.full_name);
-
-  if (!hasContent || !hasProjectInfo) {
-    throw new ReportError('invalid_response');
-  }
-  return state as WorkspaceState;
 }
 
 export async function loadProjectState(projectId: string, fetchImpl: ApiFetch = fetch): Promise<WorkspaceState> {

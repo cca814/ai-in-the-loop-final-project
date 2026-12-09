@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import MarkdownEditor from './markdown-editor';
 import StateDetails from './state-details';
 import StateTimeline from './state-timeline';
-import { HISTORY_LIMIT } from '../app/api-client.ts';
+import { HISTORY_LIMIT } from '../lib/state-rules';
 import { ReportError, errorMessages } from '../app/workspace-errors';
 import type {
   ExportKind,

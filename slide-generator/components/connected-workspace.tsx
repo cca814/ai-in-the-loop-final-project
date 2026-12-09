@@ -4,13 +4,12 @@ import ReportWorkspace from './workspace';
 import {
   apiJson,
   apiRequest,
-  jsonBody,
   listProjects,
   listProjectStates,
   loadProjectState,
   loadRangeStates,
 } from '../app/api-client.ts';
-import { checkReportInputSize } from '../lib/report-input';
+import { checkReportInputSize, jsonBody } from '../lib/json-utils';
 import { ReportError } from '../app/workspace-errors';
 import type { WorkspaceActions } from '../app/workspace-types';
 

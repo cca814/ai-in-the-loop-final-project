@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { listProjects, loadProjectState, listProjectStates, loadRangeStates, apiJson,
-  HISTORY_LIMIT, STATE_READ_CONCURRENCY,
+  STATE_READ_CONCURRENCY,
   STATE_RANGE_TIMEOUT_MS } from '../app/api-client.ts';
-import { checkReportInputSize, MAX_REPORT_INPUT_BYTES } from '../lib/report-input.ts';
+import { checkReportInputSize, MAX_REPORT_INPUT_BYTES } from '../lib/json-utils.ts';
+import { HISTORY_LIMIT } from '../lib/state-rules.ts';
 import { ReportError } from '../app/workspace-errors.ts';
 import { states } from './fixtures/states.ts';
 import type { WorkspaceSnapshot } from '../app/workspace-types.ts';

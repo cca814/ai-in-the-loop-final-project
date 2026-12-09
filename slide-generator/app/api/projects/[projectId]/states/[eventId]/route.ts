@@ -1,8 +1,6 @@
 import { stateResponse } from "@/lib/content-store";
 import { db } from "@/lib/firebase-admin";
-import { PROJECT_ID } from "@/lib/project-state";
-
-const EVENT_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+import { PROJECT_ID, EVENT_ID } from "@/lib/state-rules";
 
 export async function GET(
   _request: Request,
