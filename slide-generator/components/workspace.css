@@ -23,6 +23,167 @@
 .reports-exportActions .reports-primary { width: auto; margin: 0; }
 .reports-stale { color: #88551b; margin-top: 14px; font-size: .9rem; }
 .reports-snapshotLabel { margin-top: 16px; }
+.reports-timeline {
+  --timeline-thumb-size: 20px;
+  --timeline-node-gap: 24px;
+  --timeline-track-height: 6px;
+  --timeline-control-height: 32px;
+  margin: 20px 0;
+}
+
+.reports-stateDetails {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #dde3eb;
+  overflow-wrap: anywhere;
+}
+
+.reports-timelineControl {
+  position: relative;
+}
+
+.reports-timelineScroll {
+  overflow-x: auto;
+  padding: 5px 3px;
+}
+
+.reports-timelineCanvas {
+  min-width: calc(var(--timeline-steps) * var(--timeline-node-gap) + var(--timeline-thumb-size));
+}
+
+.reports-timelineRange {
+  position: relative;
+  height: var(--timeline-control-height);
+}
+
+.reports-timelineTooltip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 3;
+  padding: 10px 12px;
+  border: 1px solid #b9c9d9;
+  border-radius: 7px;
+  background: white;
+  box-shadow: 0 3px 10px #18263720;
+  font-size: .8rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.reports-timelineTooltip span,
+.reports-timelineTooltip time {
+  display: block;
+}
+
+.reports-timelineTrack {
+  position: absolute;
+  left: calc(var(--timeline-thumb-size) / 2);
+  right: calc(var(--timeline-thumb-size) / 2);
+  top: calc((var(--timeline-control-height) - var(--timeline-track-height)) / 2);
+  height: var(--timeline-track-height);
+  border-radius: 3px;
+  background: #dde3eb;
+  overflow: hidden;
+}
+
+.reports-timelineTrack span {
+  position: absolute;
+  right: 0;
+  height: 100%;
+  background: #234e7b;
+}
+
+.reports-timelineNodes {
+  position: absolute;
+  left: calc(var(--timeline-thumb-size) / 2);
+  right: calc(var(--timeline-thumb-size) / 2);
+  top: 50%;
+}
+
+.reports-timelineNode {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  border: 2px solid #a3b0c0;
+  border-radius: 50%;
+  background: white;
+}
+
+.reports-timelineNodeSelected {
+  border-color: #234e7b;
+  background: #234e7b;
+}
+
+.reports-timelineLatest {
+  position: absolute;
+  right: calc((var(--timeline-thumb-size) - 12px) / 2);
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 12px;
+  background: #234e7b;
+  border-radius: 2px;
+}
+
+.reports-timeline input {
+  position: relative;
+  z-index: 1;
+  appearance: none;
+  width: 100%;
+  height: var(--timeline-control-height);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: ew-resize;
+}
+
+.reports-timeline input::-webkit-slider-runnable-track {
+  height: var(--timeline-track-height);
+  background: transparent;
+}
+
+.reports-timeline input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--timeline-thumb-size);
+  height: var(--timeline-thumb-size);
+  margin-top: calc((var(--timeline-track-height) - var(--timeline-thumb-size)) / 2);
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #234e7b;
+  box-shadow: 0 0 0 1px #234e7b;
+}
+
+.reports-timeline input::-moz-range-track {
+  height: var(--timeline-track-height);
+  background: transparent;
+}
+
+.reports-timeline input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--timeline-thumb-size);
+  height: var(--timeline-thumb-size);
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #234e7b;
+  box-shadow: 0 0 0 1px #234e7b;
+}
+
+.reports-timeline input:disabled {
+  cursor: default;
+}
+
+.reports-timelineEnds {
+  display: flex;
+  justify-content: space-between;
+  font-size: .75rem;
+  color: #64758a;
+}
+
 @media (max-width: 680px) { .reports-workspace { padding: 24px 16px; }.reports-header h1 { font-size: 1.65rem; }.reports-grid { grid-template-columns: 1fr; }.reports-card { padding: 20px; }.reports-card .reports-editor { min-height: 420px; } }
 .reports-card :is(input, button, select, textarea):focus-visible { outline: 3px solid #8ab8eb; outline-offset: 3px; }
 .reports-exportActions select { width: auto; max-width: 100%; }

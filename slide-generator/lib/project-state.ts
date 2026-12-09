@@ -16,7 +16,7 @@ export type ProjectState = {
   content: string;
 };
 
-export const PROJECT_ID = /^[a-z0-9][a-z0-9-]{1,62}$/;
+export { PROJECT_ID } from "./state-rules";
 const ajv = new Ajv2020({ allErrors: true });
 addFormats(ajv);
 const validate = ajv.compile<ProjectState>(schema);

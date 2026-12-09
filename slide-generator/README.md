@@ -18,7 +18,7 @@ Local development connects to **the same Firestore database and Blob store as pr
 
 ### Steps
 
-From the repository root:
+From the repository root (skip the copy if `.env.local` already exists):
 
 ```bash
 cd slide-generator
@@ -42,7 +42,7 @@ Start the server:
 npm run dev
 ```
 
-Open <http://localhost:3000/api/health>. It should show `{"ok":true,"firestore":true}`. If it shows an error, check the three Firebase values.
+Open <http://localhost:3000/api/health>. It should show `{"ok":true,"firestore":true}`. If it shows an error, check the three Firebase values. This checks Firestore only; loading State content also needs the Blob settings above.
 
 After you change `.env.local` or any file in `schemas/`, stop the server with Ctrl+C and start it again.
 
@@ -119,62 +119,64 @@ Every push to `main` that changes `slide-generator/` is deployed to Vercel produ
 
 ## Report workflow
 
-Requires Node.js 24.12+. Follow the Firebase setup above, then install the rendering package from `slide-generator`:
+Use the [local setup](#run-it-locally) above. All npm commands run inside
+`slide-generator/`, where `package.json` lives; the repository root has no package.
+From the repository root you can also start it with:
 
 ```sh
-npm ci --prefix slide-export
+npm --prefix slide-generator run dev
 ```
 
-Add the selected provider settings to the existing `slide-generator/.env.local` (Git-ignored):
+Windows: use `npm.cmd` if PowerShell blocks `npm.ps1`.
+Open **http://localhost:3000/**, or the port printed by Next.js.
 
-```dotenv
-LLM_PROVIDER=google
-GOOGLE_API_KEY=your-google-api-key
-GOOGLE_MODEL=your-available-model-id
+### AI settings
 
-# Alternatively, set LLM_PROVIDER=anthropic and configure:
-# ANTHROPIC_API_KEY=your-anthropic-api-key
-# ANTHROPIC_MODEL=your-available-model-id
-```
+Set one provider in `slide-generator/.env.local`, then restart the server:
 
+| `LLM_PROVIDER` | Required variables |
+| --- | --- |
+| `google` (default when omitted) | `GOOGLE_API_KEY`, `GOOGLE_MODEL` |
+| `anthropic` | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` |
+
+Use a model available to that key. The page uses the shared provider in `lib/ai/`.
 `LLM_PROVIDER` defaults to `google`; this app supports `google` and `anthropic`. The repository’s Python workflows also support `openai` with `OPENAI_API_KEY` and an optional `OPENAI_MODEL` override. Provider identifiers use vendor names; model IDs such as `gemini-*` and `claude-*` remain unchanged. `INGEST_TOKEN` is used by the upload API, not the report page.
-
-Projects must already have a current State submitted by the Intent Supervisor; the page does not create States.
-
-Start or restart `npm run dev` and open **http://localhost:3000** (or the printed port). Windows: use `npm.cmd` if PowerShell blocks `npm.ps1`. See [Slide export](slide-export/README.md#local-setup) if Chromium installation needs attention.
 
 ### Use the report editor
 
-1. Projects load when the page opens. Select one and click **Load project**. **Refresh projects** updates the list without clearing the draft.
-2. Only the project's current State is fetched. **Project details** shows the source; there are no history or range controls. Switching projects requires loading the new project before generation or export.
-3. Enter a brief and generate the report. Edit, preview or use synchronized split view; download Markdown before refreshing.
-4. Review and confirm the report, then generate read-only `slides.md`. Automatic effects let the selected model choose validated transitions and layout settings without rewriting the report.
-5. Download `slides.md`, open the local web presentation, or download PPTX/portable ZIP. Local rendering/playback supports `npm run dev` and `npm start`; Vercel rendering/playback is disabled.
+1. Select an existing project and click **Load project**. **Refresh projects** preserves the draft.
+2. Under **Report period**, drag the start left; the end stays at the latest loaded State. Scroll to see more versions and hover a node for its time and PR title. The default is the latest State only.
+3. Expand **Project details** to inspect the selected States. Older content loads when opened; failed reads offer **Retry**.
+4. Enter a brief and generate the report. Every State in the selected range, including both ends, is sent in order. A failed read prevents a partial request and preserves the draft.
+5. Edit, preview or use synchronized split view, then **Download Markdown**. Reloading loses unsaved edits.
 
-Reports and slides stay in this page only. Download their Markdown before refreshing; save/open controls are not included.
-Loading a project over existing content or regenerating requires confirmation; failed requests preserve existing content.
-Changing the report or effects invalidates the corresponding presentation confirmation/output.
+Changing the period preserves the draft but requires regeneration before creating
+slides from a generated report. A report entered into an empty editor has no generated period to invalidate.
+Loading another project or regenerating an existing report asks for confirmation.
 
-### Report checks
+Limits:
 
-From `slide-generator`:
+- The history API lists at most 200 States. If truncated, only the latest State is enabled, with a notice.
+- Report input is capped at 1,000,000 UTF-8 bytes. Select fewer States if exceeded; model token limits still apply.
+- Range reads share a 290-second deadline. Failure, timeout or excessive input cancels pending reads and preserves the draft.
+- Reload the project to include newly submitted States.
 
-```sh
-node --test tests/*.test.mjs
-node node_modules/next/dist/bin/next typegen
-node node_modules/typescript/bin/tsc --noEmit --incremental false
-node node_modules/eslint/bin/eslint.js app report-agent slide-export tests
-```
+### Presentation status
 
-Tests use official schema examples and injected responses, not a Mock runtime API or a paid model.
-They do not establish live Firebase/Gemini correctness or presentation layout quality.
-See [Report Agent](report-agent/README.md) for CLI usage and [API.md](API.md) for existing storage endpoints.
-For local production mode, run `npm run build`, then `npm start`. The build retains the existing Firebase environment requirements. Install `slide-export` dependencies on the same machine; presentation files still use local storage.
+The old Slidev renderer and its nested packages have been removed. Presentation
+controls remain visible, but the legacy slide generation, playback and export APIs
+return `501 not_implemented`. The separate `GET /api/reports/render` API renders
+a saved `slide.json` as PPTX; see [API.md](API.md#get-apireportsrender). It is not
+yet connected to the editor. No Chromium installation is needed for this workflow.
 
-### Report code layout
+### Checks and code
 
-- `app/`: English workspace and adapters for the existing project APIs.
-- `app/api/reports/`: report generation, slide generation and local rendering routes.
-- `report-agent/`: State preparation, Gemini transport, prompts and report validation.
-- `slide-export/`: Slidev conversion, effects and local web/PPTX/ZIP rendering.
-- `tests/`: automated tests and fixtures. No Mock Firebase or historical reconstruction runtime is included.
+See [TESTING.md](TESTING.md) for unit tests, optional browser regressions and manual
+acceptance. Injected responses do not prove live AI/database connectivity.
+For local production mode, run `npm run build`, then `npm start` inside `slide-generator/`.
+
+- `components/`: report editor, timeline and State details.
+- `app/`: page entry, browser API adapter and workspace types/errors.
+- `app/api/reports/generate/`: report generation endpoint.
+- `lib/ai/`: shared Gemini/Claude calls; `lib/reports/prompt.ts`: report prompt.
+- `tests/`: tests and fixtures. Storage API contracts are in [API.md](API.md).

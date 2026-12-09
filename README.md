@@ -52,12 +52,12 @@ PR analysis, impact routing, and Project State uploads run only for PR branches 
 
 Production: <https://ai-in-the-loop-final.aronchiang.com/reports>
 
-To run it locally, you need Node.js 24.12 or later and the Firebase values described in the [setup guide](slide-generator/README.md#run-it-locally).
+To run it locally, you need Node.js 24.12 or later and the Firebase/Blob settings in the [setup guide](slide-generator/README.md#run-it-locally). Run npm inside `slide-generator/`; the repository root has no `package.json`.
 
 ```bash
 cd slide-generator
 npm ci
-cp .env.example .env.local   # fill in the values, see the setup guide
+cp .env.example .env.local   # first setup only; keep an existing .env.local
 npm run dev
 ```
 
@@ -73,4 +73,4 @@ Then open <http://localhost:3000/api/health>. To check the whole flow, run `npm 
 
 ## Report workflow
 
-See [setup, usage and checks](slide-generator/README.md#report-workflow) to load Project States, generate and edit reports, and create local Slidev presentations, PPTX files or portable ZIPs.
+See [setup, usage and checks](slide-generator/README.md#report-workflow) to select a State range, generate and edit a report, and download Markdown. Presentation generation and export are not yet implemented.
