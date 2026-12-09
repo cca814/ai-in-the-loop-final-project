@@ -1,0 +1,13 @@
+services:
+  slide-generator:
+    build:
+      context: ./slide-generator
+      dockerfile: Dockerfile
+    env_file:
+      - ./slide-generator/.env.local
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./slide-generator:/app
+      - /app/node_modules
+      - /app/.next
