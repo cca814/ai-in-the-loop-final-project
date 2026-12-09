@@ -125,14 +125,19 @@ Requires Node.js 24.12+. Follow the Firebase setup above, then install the rende
 npm ci --prefix slide-export
 ```
 
-Add the Gemini settings to the existing `slide-generator/.env.local` (Git-ignored):
+Add the selected provider settings to the existing `slide-generator/.env.local` (Git-ignored):
 
 ```dotenv
-GEMINI_API_KEY=your-gemini-api-key
-GEMINI_MODEL=your-available-model-id
+LLM_PROVIDER=google
+GOOGLE_API_KEY=your-google-api-key
+GOOGLE_MODEL=your-available-model-id
+
+# Alternatively, set LLM_PROVIDER=anthropic and configure:
+# ANTHROPIC_API_KEY=your-anthropic-api-key
+# ANTHROPIC_MODEL=your-available-model-id
 ```
 
-`LLM_PROVIDER` may be omitted or set to `gemini`; only Gemini is supported for now. `INGEST_TOKEN` is used by the upload API, not the report page.
+`LLM_PROVIDER` defaults to `google`; this app supports `google` and `anthropic`. The repository’s Python workflows also support `openai` with `OPENAI_API_KEY` and an optional `OPENAI_MODEL` override. Provider identifiers use vendor names; model IDs such as `gemini-*` and `claude-*` remain unchanged. `INGEST_TOKEN` is used by the upload API, not the report page.
 
 Projects must already have a current State submitted by the Intent Supervisor; the page does not create States.
 
@@ -143,7 +148,7 @@ Start or restart `npm run dev` and open **http://localhost:3000** (or the printe
 1. Projects load when the page opens. Select one and click **Load project**. **Refresh projects** updates the list without clearing the draft.
 2. Only the project's current State is fetched. **Project details** shows the source; there are no history or range controls. Switching projects requires loading the new project before generation or export.
 3. Enter a brief and generate the report. Edit, preview or use synchronized split view; download Markdown before refreshing.
-4. Review and confirm the report, then generate read-only `slides.md`. Automatic effects let Gemini choose validated transitions and layout settings without rewriting the report.
+4. Review and confirm the report, then generate read-only `slides.md`. Automatic effects let the selected model choose validated transitions and layout settings without rewriting the report.
 5. Download `slides.md`, open the local web presentation, or download PPTX/portable ZIP. Local rendering/playback supports `npm run dev` and `npm start`; Vercel rendering/playback is disabled.
 
 Reports and slides stay in this page only. Download their Markdown before refreshing; save/open controls are not included.

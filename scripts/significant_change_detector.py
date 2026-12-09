@@ -11,7 +11,7 @@ from urllib.error import URLError
 from urllib.parse import quote
 
 from ai_config import DEFAULT_MODELS, resolve_model, resolve_provider
-API_KEYS = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "gemini": "GEMINI_API_KEY"}
+API_KEYS = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "google": "GOOGLE_API_KEY"}
 MAX_DIFF_CHARS = 120000
 MIN_QUOTE_CHARS = 8  # a quote must contain some real text, not just "}" or "+"
 MAX_DEPENDENCY_KEYS = 20
@@ -114,7 +114,7 @@ def analyze_pr(provider, model, context):
             "max_output_tokens": 8192,
             "store": False,
         }
-    elif provider == "gemini":
+    elif provider == "google":
         model_id = quote(model.removeprefix("models/"), safe="")
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_id}:generateContent"
         headers["x-goog-api-key"] = key
@@ -153,7 +153,7 @@ def analyze_pr(provider, model, context):
             for block in blocks
             if block.get("type") == "output_text"
         ]
-    elif provider == "gemini":
+    elif provider == "google":
         candidates = data.get("candidates", [])
         if data.get("promptFeedback", {}).get("blockReason"):
             raise ValueError("Gemini blocked the prompt.")

@@ -7,7 +7,7 @@ from pathlib import Path
 DEFAULT_MODELS = {
     "openai": "gpt-4.1-mini",
     "anthropic": "claude-haiku-5-5",
-    "gemini": "gemini-3.5-flash-lite",
+    "google": "gemini-3.5-flash-lite",
 }
 
 
@@ -28,7 +28,7 @@ def resolve_provider(provider=None, repo_path="."):
     """Use an explicit CLI override or the repository's ai.provider."""
     selected = provider if provider is not None else load_ai_config(repo_path).get("provider")
     if not isinstance(selected, str) or selected not in DEFAULT_MODELS:
-        raise ValueError("Set ai.provider in .github/intent-supervisor.json to gemini, openai, or anthropic")
+        raise ValueError("Set ai.provider in .github/intent-supervisor.json to google, anthropic, or openai")
     return selected
 
 

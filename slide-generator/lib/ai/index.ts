@@ -10,17 +10,17 @@ let client: AIProvider | undefined;
 export default function getAIClient(): AIProvider {
   if (client) return client;
 
-  const provider = process.env.LLM_PROVIDER ?? "gemini";
+  const provider = process.env.LLM_PROVIDER ?? "google";
   let languageModel: LanguageModel;
 
   switch (provider) {
-    case "gemini": {
-      const apiKey = process.env.GEMINI_API_KEY;
-      const model = process.env.GEMINI_MODEL;
+    case "google": {
+      const apiKey = process.env.GOOGLE_API_KEY;
+      const model = process.env.GOOGLE_MODEL;
 
       if (!apiKey || !model) {
         throw new AIConfigurationError(
-          "Missing GEMINI_API_KEY or GEMINI_MODEL",
+          "Missing GOOGLE_API_KEY or GOOGLE_MODEL",
         );
       }
 
@@ -28,13 +28,13 @@ export default function getAIClient(): AIProvider {
       break;
     }
 
-    case "claude": {
+    case "anthropic": {
       const apiKey = process.env.ANTHROPIC_API_KEY;
-      const model = process.env.CLAUDE_MODEL;
+      const model = process.env.ANTHROPIC_MODEL;
 
       if (!apiKey || !model) {
         throw new AIConfigurationError(
-          "Missing ANTHROPIC_API_KEY or CLAUDE_MODEL",
+          "Missing ANTHROPIC_API_KEY or ANTHROPIC_MODEL",
         );
       }
 
