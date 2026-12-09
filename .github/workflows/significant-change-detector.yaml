@@ -8,7 +8,7 @@ on:
         required: true
         type: string
     secrets:
-      GEMINI_API_KEY:
+      GOOGLE_API_KEY:
         required: false
       OPENAI_API_KEY:
         required: false
@@ -84,7 +84,7 @@ jobs:
         env:
           CHECKLIST_SHA: ${{ inputs.checklist-sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |

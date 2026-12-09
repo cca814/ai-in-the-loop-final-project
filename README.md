@@ -36,7 +36,7 @@ To run Intent Supervisor in your GitHub repository, install the workflows and sc
 
    | Type | Name | Value |
    | --- | --- | --- |
-   | Secret | `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY` | Provide the API key matching `ai.provider` in `.github/intent-supervisor.json` (`gemini`, `openai`, or `anthropic`). Python reads the provider and `ai.models` directly; workflows do not select a provider. |
+   | Secret | `GOOGLE_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY` | Provide the API key matching `ai.provider` in `.github/intent-supervisor.json` (`google`, `anthropic`, or `openai`). Python reads the provider and `ai.models` directly; workflows do not select a provider. |
    | Variable | `SLIDE_API_URL` | The deployed Slide Generator's base URL, such as `https://slide-generator-delta.vercel.app`. |
    | Secret | `INGEST_TOKEN` | The same ingest token configured on the target Slide Generator deployment. |
 

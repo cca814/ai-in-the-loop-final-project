@@ -102,9 +102,9 @@ The current UI has no range selection or save/open controls. Slides are read-onl
 
 ## 5. LLM Report Generation
 
-[Report Agent](../slide-generator/report-agent/README.md) reads current-format State snapshots and uses Gemini to generate a report based on the brief. Every page requires a title and Speaker Notes; Sources are optional. Missing information stays explicit. Validation checks structure and supplied source links, not every factual claim.
+[Report Agent](../slide-generator/report-agent/README.md) reads current-format State snapshots and uses the configured LLM provider to generate a report based on the brief. Every page requires a title and Speaker Notes; Sources are optional. Missing information stays explicit. Validation checks structure and supplied source links, not every factual claim.
 
-Only Gemini is supported for now. Public repository reading, historical State reconstruction, Mock storage and conversation editing are outside this PR.
+The report backend supports `google` and `anthropic` via `LLM_PROVIDER`; the Python workflows also support `openai`. Public repository reading, historical State reconstruction, Mock storage and conversation editing are outside this PR.
 
 ## 6. Slidev Generation
 

@@ -137,7 +137,7 @@ def call_llm(provider, model, instructions, user_input):
             "max_output_tokens": 4000,
             "store": False,
         }
-    elif provider == "gemini":
+    elif provider == "google":
         model_id = quote(model.removeprefix("models/"), safe="")
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_id}:generateContent"
         headers["x-goog-api-key"] = key
@@ -170,7 +170,7 @@ def call_llm(provider, model, instructions, user_input):
             for block in item.get("content", [])
             if block.get("type") == "output_text"
         ]
-    elif provider == "gemini":
+    elif provider == "google":
         candidates = data.get("candidates", [])
         if data.get("promptFeedback", {}).get("blockReason"):
             raise ValueError("Gemini blocked the prompt.")
