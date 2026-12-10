@@ -21,10 +21,7 @@ export default function ReportWorkspace({
   const [report, setReport] = useState("");
   const [hasSlides, setHasSlides] = useState(false);
   const [presentationResetVersion, setPresentationResetVersion] = useState(0);
-  const [pending, setPending] = useState("");
   const busy = useRef(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [notice, setNotice] = useState("");
   const [currentTab, setCurrentTab] = useState("report"); // report/presentation
   const [generateReportError, setGenerateReportError] = useState("");
   const [isGeneratingReport, setIsGeneratingReport] = useState(false);
@@ -38,29 +35,6 @@ export default function ReportWorkspace({
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [report, hasSlides]);
-
-  const run = useCallback(
-    async (label: string, operation: () => Promise<void>) => {
-      if (busy.current) return;
-      busy.current = true;
-      setPending(label);
-      setErrorMessage("");
-      setNotice("");
-      try {
-        await operation();
-      } catch (error) {
-        setErrorMessage(
-          error instanceof ReportError
-            ? errorMessages[error.code]
-            : "The operation could not be completed. Your current content has been kept.",
-        );
-      } finally {
-        busy.current = false;
-        setPending("");
-      }
-    },
-    [],
-  );
 
   const handleGenerateReport = useCallback(
     async (
@@ -131,27 +105,7 @@ export default function ReportWorkspace({
           handleContinue={() => setCurrentTab("presentation")}
         />
       ) : (
-        <Presentation
-          actions={actions}
-          report={report}
-          sourceChanged={rangeChanged}
-          resetVersion={presentationResetVersion}
-          onSlidesChange={setHasSlides}
-          pending={pending}
-          busyRef={busy}
-          run={run}
-          setNotice={setNotice}
-        />
-      )}
-      {(pending || notice) && (
-        <p className="reports-status" role="status">
-          {pending ? pending + "..." : notice}
-        </p>
-      )}
-      {errorMessage && (
-        <p className="reports-error" role="alert">
-          {errorMessage}
-        </p>
+        <Presentation handleBack={() => setCurrentTab("report")} />
       )}
     </main>
   );

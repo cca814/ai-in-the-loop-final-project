@@ -1,104 +1,176 @@
-import { useState } from 'react';
-import type { RefObject } from 'react';
-import type { ExportKind, WorkspaceActions } from '../app/workspace-types';
-import { ReportError } from '../app/workspace-errors';
+import { useState } from "react";
+import type { ExportKind } from "../app/workspace-types";
+import downloadIcon from "@/app/assets/download.svg";
+import playIcon from "@/app/assets/play.svg";
+import portableIcon from "@/app/assets/portable.svg";
+import Image from "next/image";
 
 interface PresentationProps {
-  actions: WorkspaceActions;
-  report: string;
-  sourceChanged: boolean;
-  resetVersion: number;
-  onSlidesChange: (hasSlides: boolean) => void;
-  pending: string;
-  busyRef: RefObject<boolean>;
-  run: (label: string, operation: () => Promise<void>) => Promise<void>;
-  setNotice: (notice: string) => void;
+  handleBack: () => void;
 }
 
-type Slides = { markdown: string; report: string; automaticEffects: boolean };
+// Temporary helper that emulates an API call delay.
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
 
-function download(markdown: string, filename: string) {
-  const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+export default function Presentation({ handleBack }: PresentationProps) {
+  const [automaticEffects, setAutomaticEffects] = useState(false);
+  const [isGeneratingSlide, setIsGeneratingSlide] = useState(false);
+  const [generateSlideError, setGenerateSlideError] = useState("");
 
-export default function Presentation({
-  actions, report, sourceChanged, resetVersion, onSlidesChange,
-  pending, busyRef, run, setNotice,
-}: PresentationProps) {
-  const [slides, setSlides] = useState<Slides | null>(null);
-  const [confirmed, setConfirmed] = useState<string | null>(null);
-  const [automaticEffects, setAutomaticEffects] = useState(true);
-  const [kind, setKind] = useState<ExportKind>('web');
-  const [previousSource, setPreviousSource] = useState({ report, resetVersion });
+  const [isExportingPptx, setIsExportingPptx] = useState(false);
+  const [exportPptxError, setExportPptxError] = useState("");
+  const [isExportingPortable, setIsExportingPortable] = useState(false);
+  const [exportPortableError, setExportPortableError] = useState("");
 
-  // Editing requires another review; loading or regenerating also clears slides.
-  // Adjust before rendering so stale confirmation cannot enable an export.
-  if (previousSource.report !== report || previousSource.resetVersion !== resetVersion) {
-    setPreviousSource({ report, resetVersion });
-    setConfirmed(null);
-    if (previousSource.resetVersion !== resetVersion) setSlides(null);
-  }
+  const [slideUrl, setSlideUrl] = useState("");
 
-  const slidesCurrent = !!slides && slides.report === report && slides.automaticEffects === automaticEffects;
-  const canGenerateSlides = !!report.trim() && !sourceChanged;
-  const canExport = slidesCurrent && confirmed === report && !sourceChanged;
+  const handleGenerateSlides = async () => {
+    setIsGeneratingSlide(true);
+    await sleep(5000);
+    setGenerateSlideError(
+      "Generate slide is currently unavailable. Please try it later.",
+    );
+    setIsGeneratingSlide(false);
+  };
 
-  function handleGenerateSlides() {
-    if (!canGenerateSlides || confirmed !== report || busyRef.current) return;
-    if (slides && !window.confirm('Regenerating will replace the current slides.md. Continue?')) return;
-    void run('Generate Slidev source', async () => {
-      const result = await actions.generateSlides({ report, automaticEffects });
-      if (!result.trim()) throw new ReportError('empty_slides');
-      setSlides({ markdown: result, report, automaticEffects });
-      onSlidesChange(true);
-      setNotice('Slidev source generated.');
-    });
-  }
+  const handleExportSlide = async (type: ExportKind) => {
+    if (type === "pptx") {
+      setExportPptxError("");
+      setExportPortableError("");
+      setIsExportingPptx(true);
+      await sleep(5000);
+      setExportPptxError("Export service is currently unavailable.");
+      setIsExportingPptx(false);
+    } else if (type === "portable") {
+      setExportPptxError("");
+      setExportPortableError("");
+      setIsExportingPortable(true);
+      await sleep(5000);
+      setExportPortableError("Export service is currently unavailable.");
+      setIsExportingPortable(false);
+    }
+  };
 
-  function handleExport() {
-    if (!canExport || !slides || busyRef.current) return;
-    void run('Export presentation', async () => {
-      await actions.exportSlides({ markdown: slides.markdown, kind });
-      setNotice('Presentation operation completed.');
-    });
-  }
+  const handleOpenWebSlide = async () => {
+    if (slideUrl.length <= 0) {
+      return;
+    }
+    window.open(slideUrl);
+  };
 
   return (
-    <section className="reports-card reports-slidesSection" aria-labelledby="slides-title">
-      <h2 id="slides-title">Presentation</h2>
-      <label className="reports-confirm">
-        <input type="checkbox" checked={!!report && confirmed === report} disabled={!!pending || !canGenerateSlides}
-          onChange={event => setConfirmed(event.target.checked ? report : null)} />
-        I have reviewed the report
-      </label>
-      <label className="reports-confirm">
-        <input type="checkbox" checked={automaticEffects} disabled={!!pending}
-          onChange={event => setAutomaticEffects(event.target.checked)} />
-        Automatic effects
-      </label>
-      <button className="reports-primary" disabled={!!pending || !canGenerateSlides || confirmed !== report} onClick={handleGenerateSlides}>Generate slides</button>
-      {slides && !slidesCurrent && <p className="reports-stale">The report or effects changed. Regenerate slides before exporting.</p>}
-      <div className="reports-exportActions">
-        <select aria-label="Presentation format" value={kind} disabled={!!pending}
-          onChange={event => setKind(event.target.value as ExportKind)}>
-          <option value="web">Slidev web presentation</option>
-          <option value="pptx">PowerPoint file</option>
-          <option value="portable">Portable folder (ZIP)</option>
-        </select>
-        <button className="reports-primary" disabled={!!pending || !canExport} onClick={handleExport}>
-          {kind === 'web' ? 'Open web presentation' : kind === 'pptx' ? 'Download PPTX' : 'Download portable folder'}
+    <section className="px-8 mt-8 mb-8">
+      <div className="flex justify-between">
+        <div className="flex-col gap-6">
+          <h2 className="text-page-title font-normal font-ui tracking-[-0.025em]">Presentation</h2>
+          <p className="text-ui-description font-normal font-ui text-[#686c70]">
+            Generate and export slides from the current report.
+          </p>
+        </div>
+        <button
+          className="px-3 py-2 text-ui-control font-semibold bg-white border border-stroke cursor-pointer"
+          onClick={handleBack}
+        >
+          Back to report
         </button>
       </div>
-      {slides && <details className="reports-details">
-        <summary>Slidev source</summary>
-        <textarea aria-label="Slidev source (read-only)" id="slides-markdown" rows={8} value={slides.markdown} readOnly spellCheck={false} />
-        <button className="reports-secondary" onClick={() => download(slides.markdown, 'slides.md')}>Download slides.md</button>
-      </details>}
+      <div className="gap-7 mt-6 grid grid-cols-1 lg:grid-cols-[minmax(0,13fr)_minmax(0,7fr)]">
+        <div className="aspect-video w-full bg-white border border-stroke">
+          Slide Placeholder
+        </div>
+        <div className="self-start bg-white border border-stroke flex-1">
+          <div className="p-5 border-b border-stroke">
+            <h2 className="text-ui-section-title font-normal font-ui">Generation</h2>
+            <p className="text-ui-compact font-normal font-ui text-[#6b6f73]">
+              Create a new slide deck from the current report.
+            </p>
+
+            <div className="flex justify-between mt-4 pt-4 pb-1 border-t border-stroke">
+              <div>
+                <p className="text-ui-compact font-bold font-ui">
+                  Automatic effects
+                </p>
+                <p className="text-ui-micro font-normal font-ui text-[#75797c]">
+                  Add transitions and staged reveals
+                </p>
+              </div>
+              <div className="relative inline-block w-9 h-5 shrink-0">
+                <input
+                  id="automaticEffectSwitch"
+                  type="checkbox"
+                  aria-label="Automatic effects"
+                  checked={automaticEffects}
+                  onChange={(e) => setAutomaticEffects(e.target.checked)}
+                  className="peer appearance-none block w-9 h-5 bg-slate-100 rounded-full checked:bg-slate-800 cursor-pointer transition-colors duration-300"
+                />
+                <label
+                  htmlFor="automaticEffectSwitch"
+                  className="absolute top-0 left-0 w-5 h-5 bg-white rounded-full border border-slate-300 shadow-sm transition-transform duration-300 peer-checked:translate-x-4 peer-checked:border-slate-800 cursor-pointer"
+                />
+              </div>
+            </div>
+            <button
+              className="w-full bg-[#292D2F] text-ui-control font-semibold text-white px-3 py-2.5 mt-2.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              onClick={handleGenerateSlides}
+              disabled={isGeneratingSlide}
+            >
+              {isGeneratingSlide ? "Generating slides..." : "Generate slides"}
+            </button>
+            {generateSlideError && (
+              <p className="text-ui-error font-normal font-ui text-[#9b3037] mt-1">
+                {generateSlideError}
+              </p>
+            )}
+          </div>
+          <div className="p-5">
+            <h2 className="text-ui-section-title font-normal font-ui">Play and export</h2>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                className="flex gap-2 justify-center items-center col-span-2 bg-[#292D2F] text-ui-control font-semibold text-white px-3 py-2.5 mt-2.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                disabled={isExportingPortable || isExportingPptx || !slideUrl}
+                onClick={handleOpenWebSlide}
+              >
+                <Image src={playIcon} alt="" />
+                <p>Open web preview</p>
+              </button>
+              <button
+                className="p-2.5 flex gap-2 border border-stroke cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                disabled={isExportingPortable || isExportingPptx || !slideUrl}
+                onClick={() => handleExportSlide("pptx")}
+              >
+                <Image src={downloadIcon} alt="" />
+                <div className="text-left">
+                  <p className="text-ui-control font-semibold">PowerPoint</p>
+                  <p className="text-ui-micro font-normal">.pptx</p>
+                </div>
+              </button>
+              <button
+                className="p-2.5 flex gap-2 border border-stroke cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                disabled={isExportingPortable || isExportingPptx || !slideUrl}
+                onClick={() => handleExportSlide("portable")}
+              >
+                <Image src={portableIcon} alt="" />
+                <div className="text-left">
+                  <p className="text-ui-control font-semibold">Portable</p>
+                  <p className="text-ui-micro font-normal">.zip</p>
+                </div>
+              </button>
+            </div>
+            {exportPortableError || exportPptxError ? (
+              <p className="text-ui-error font-normal font-ui text-[#9b3037] mt-1">
+                {exportPortableError || exportPptxError}
+              </p>
+            ) : (
+              <p className="text-ui-compact font-normal font-ui text-[#6b6f73] mt-2">
+                Exports are available when the presentation has been generated.
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
