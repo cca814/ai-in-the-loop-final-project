@@ -126,9 +126,9 @@ export default function ReportWorkspace({
       />
       {currentTab === "report" ? (
         <ReportEditor
-          value={report}
+          report={report}
           onChange={editReport}
-          disabled={!!pending || isGeneratingReport}
+          handleContinue={() => setCurrentTab("presentation")}
         />
       ) : (
         <Presentation
