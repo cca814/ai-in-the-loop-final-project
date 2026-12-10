@@ -3,7 +3,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import "./markdown-editor.css";
 import editIcon from "@/app/assets/edit.svg";
 import previewIcon from "@/app/assets/preview.svg";
 import splitIcon from "@/app/assets/split.svg";

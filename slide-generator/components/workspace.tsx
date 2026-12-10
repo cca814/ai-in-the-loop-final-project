@@ -9,7 +9,6 @@ import type {
   WorkspaceActions,
   WorkspaceSnapshot,
 } from "../app/workspace-types";
-import "./workspace.css";
 
 export default function ReportWorkspace({
   actions,
