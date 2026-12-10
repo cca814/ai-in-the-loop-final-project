@@ -20,8 +20,9 @@ export default function ReportWorkspace({ actions }: { actions: WorkspaceActions
   const [presentationResetVersion, setPresentationResetVersion] = useState(0);
   const [pending, setPending] = useState('');
   const busy = useRef(false);
-  const [errorMessage, setErrorMessage] = useState('');
-  const [notice, setNotice] = useState('');
+  const [errorMessage, setErrorMessage] = useState("");
+  const [notice, setNotice] = useState("");
+  const [currentTab, setCurrentTab] = useState("report"); // report/presentation
 
   useEffect(() => {
     if (!report && !hasSlides) return;
@@ -83,10 +84,7 @@ export default function ReportWorkspace({ actions }: { actions: WorkspaceActions
   }
 
   return (
-    <main className="reports-workspace">
-      <header className="reports-header"><h1>Project report</h1></header>
-      {(report || hasSlides) && <p className="reports-caption">Download Markdown before leaving. Changes are not saved.</p>}
-      <div className="reports-grid">
+    <main className="">
         <ProjectDetails
           actions={actions}
           onProjectChanged={setProjectChanged}
@@ -102,8 +100,13 @@ export default function ReportWorkspace({ actions }: { actions: WorkspaceActions
           setErrorMessage={setErrorMessage}
           setNotice={setNotice}
         />
-        <ReportEditor value={report} onChange={editReport} disabled={!!pending} />
-      </div>
+      {currentTab === "report" ? (
+        <ReportEditor
+          value={report}
+          onChange={editReport}
+          disabled={!!pending}
+        />
+      ) : (
       <Presentation
         actions={actions}
         report={report}
@@ -115,8 +118,17 @@ export default function ReportWorkspace({ actions }: { actions: WorkspaceActions
         run={run}
         setNotice={setNotice}
       />
-      {(pending || notice) && <p className="reports-status" role="status">{pending ? pending + '...' : notice}</p>}
-      {errorMessage && <p className="reports-error" role="alert">{errorMessage}</p>}
+      )}
+      {(pending || notice) && (
+        <p className="reports-status" role="status">
+          {pending ? pending + "..." : notice}
+        </p>
+      )}
+      {errorMessage && (
+        <p className="reports-error" role="alert">
+          {errorMessage}
+        </p>
+      )}
     </main>
   );
 }
