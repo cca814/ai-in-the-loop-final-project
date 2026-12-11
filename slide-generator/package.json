@@ -10,7 +10,9 @@
     "lint": "eslint",
     "test:api": "node --env-file=.env.local tests/api-test.mjs",
     "schema": "node scripts/generate-slide-schema.ts",
-    "theme:tokens": "node scripts/extract-theme-tokens.ts"
+    "theme:tokens": "node scripts/extract-theme-tokens.ts",
+    "visual:diff": "node scripts/visual-diff.ts",
+    "fonts": "node scripts/copy-fonts.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.114",
@@ -35,11 +37,14 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/pngjs": "^6.0.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "pixelmatch": "^8.0.0",
     "playwright": "^1.65.2",
+    "pngjs": "^7.0.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }
