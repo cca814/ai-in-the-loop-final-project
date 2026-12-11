@@ -132,3 +132,25 @@ We also listed candidate features to consider after the core pipeline works:
 **Who:** Eddy.
 
 **Why:** To store the Markdown and JSON as real files. Rejected: Cloudflare R2 (a second account and keys to manage), Supabase Storage (free projects pause after a week without use) and Cloud Storage for Firebase (needs the paid Blaze plan). Vercel Blob is part of our Vercel Hobby plan, and the deployed functions reach the connected store with Vercel's OIDC token, so production needs no extra key.
+
+## 2026-12-09 — Slides from one slide.json, drawn by Marp and PptxGenJS
+
+**What:** Replaced Slidev with two tools that read the same `slide.json`: marp-core for the web slides and PptxGenJS for the PowerPoint file. Slides are generated from the confirmed `report.md` by a separate API call.
+
+**Outcome:**
+- `slide.json` version 2 gives each slide one of 13 layouts. Its schema is written once in `lib/deck/schema.ts`, and `slide.schema.json` is generated from it.
+- The model plans the deck first, then writes it. The checks after each step keep the layouts varied, the text on its slides and the links from the report.
+- Both formats draw the boxes that `lib/deck/layout.ts` places, in Marp's uncover theme with the font set to Noto Sans TC. The PPTX reads uncover's values measured in Chromium.
+- Downloads are a ZIP that opens offline in a browser, and a PPTX. Slidev's web route, portable folder and speaker notes are gone, and users cannot edit slides.
+- Saved version 1 `slide.json` files are not converted; rendering them returns `422`.
+
+**Who:** Brian.
+
+**Why:** Slidev needs Vite and Chromium, so it could not run on Vercel. Both new tools are plain JavaScript.
+
+- One arrangement shared by both renderers makes the two formats look the same. Separate layouts per tool would drift apart.
+- A JSON file with a fixed set of layouts limits what each renderer must support. Markdown as the source would let the model write anything.
+- Rejected:
+  - Marp's own HTML-to-PPTX export, which needs Chromium and makes image slides.
+  - Hand-porting uncover's values to the PPTX, which would drift with each Marp upgrade.
+  - Showing the slides in an iframe, postponed until the frontend and API are redesigned.
