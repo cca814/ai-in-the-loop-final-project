@@ -132,7 +132,6 @@ We also listed candidate features to consider after the core pipeline works:
 **Who:** Eddy.
 
 **Why:** To store the Markdown and JSON as real files. Rejected: Cloudflare R2 (a second account and keys to manage), Supabase Storage (free projects pause after a week without use) and Cloud Storage for Firebase (needs the paid Blaze plan). Vercel Blob is part of our Vercel Hobby plan, and the deployed functions reach the connected store with Vercel's OIDC token, so production needs no extra key.
-
 ## 2026-12-09 — Slides from one slide.json, drawn by Marp and PptxGenJS
 
 **What:** Replaced Slidev with two tools that read the same `slide.json`: marp-core for the web slides and PptxGenJS for the PowerPoint file. Slides are generated from the confirmed `report.md` by a separate API call.
@@ -154,6 +153,25 @@ We also listed candidate features to consider after the core pipeline works:
   - Marp's own HTML-to-PPTX export, which needs Chromium and makes image slides.
   - Hand-porting uncover's values to the PPTX, which would drift with each Marp upgrade.
   - Showing the slides in an iframe, postponed until the frontend and API are redesigned.
+
+## 2026-12-10 — One saved report and slide.json per project
+
+**What:** Replaced the report and slide endpoints with five under each project. The server keeps one `report.md` and one `slide.json` per project and makes the slides from the saved report.
+
+**Outcome:**
+- `POST /api/projects/{id}/report/generate` takes a brief and a range (`from_event_id`, `to_event_id`), reads those States on the server, writes the report and saves it, replacing the old one. `GET /api/projects/{id}/report` returns `{ report }`; `PUT` saves the edited text.
+- `POST /api/projects/{id}/slide/generate` makes slides from the saved report and saves them. `GET /api/projects/{id}/slide/export?format=zip|pptx` downloads them, and `GET /slides/{id}` shows them as a page opened in a new tab, with fonts from `public/fonts` and a strict Content Security Policy. The page is outside `/api` so the user sees a plain page URL, not an API one.
+- Generating or saving a report deletes its slides. The server does not compare the text; the frontend calls `PUT` only when the user changed it. A failed generation changes nothing.
+- Files are stored under `reports/{projectId}/{revision}/`, a new id on every save, and the project document's `report` field points at them. Slides that finish after the report was saved again are refused with `409 report_changed`, even when the text is the same, and deleting an old folder never touches the current one.
+- Removed: `/api/projects/{id}/reports[/{reportId}]` (several named reports per project) and everything under `/api/reports`: `generate` (a report from the States the browser sends), `render`, and the `501` stubs `slides`, `web`, `export` and `portable`. Reports saved under the old endpoints are not moved. The editor is switched to the new endpoints in a separate frontend change.
+
+**Who:** Brian.
+
+**Why:** Export no longer needs the browser to send slides back, and slides can only come from a report the user saved. One report per project is all the UI needs, so report ids and the list were dropped.
+
+- Report generation reads the States of the chosen range on the server instead of taking them from the browser, and keeps the 1 MB limit the browser had. The range is stored with the report for later use but not returned.
+- Rejected: keeping `render` next to a body-based `export`, since two routes drew the same slides; a `GET` for `slide.json`, since the UI never shows the JSON (a `404` from `export` tells it there are no slides); a `DELETE` for the report, since nothing in the UI removes one; and a server-side "text unchanged, keep the slides" check, since the frontend already knows whether the user edited.
+- Not addressed: the endpoints need no token, so anyone can replace a report or start a paid model call.
 
 ## 2026-12-11 — Code steward: Eddy
 

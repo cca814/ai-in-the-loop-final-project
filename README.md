@@ -73,4 +73,4 @@ Then open <http://localhost:3000/api/health>. To check the whole flow, run `npm 
 
 ## Report workflow
 
-See [setup, usage and checks](slide-generator/README.md#report-workflow) to select a State range, generate and edit a report, and download Markdown. Presentation generation and export are not yet implemented.
+See [setup, usage and checks](slide-generator/README.md#report-workflow) to select a State range, generate and edit a report, and download Markdown. Slides (web slides, an offline ZIP or PowerPoint) can be made from a saved report through the API; the editor is not yet connected to it.

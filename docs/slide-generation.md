@@ -1,8 +1,8 @@
 # Slide Generation: How It Works and Why
 
-This document explains how the Slide Generator turns a `slide.json` into slides, and why each part is built the way it is. Read it before reviewing or changing anything under `slide-generator/lib/deck/`.
+This document explains how the Slide Generator turns a saved `report.md` into slides, and why each part is built the way it is. Read it before reviewing or changing anything under `slide-generator/lib/deck/`, `slide-generator/lib/slides/` or the slide routes.
 
-For the decision, see the [Decisions Log](../DECISIONS.md) entry of 2026-12-09.
+For the endpoints, see [API.md](../slide-generator/API.md#report-and-slides). For the decisions, see the [Decisions Log](../DECISIONS.md) entries of 2026-12-09 and 2026-12-10.
 
 ## 1. What the flow has to achieve
 
@@ -20,14 +20,21 @@ Each part below exists to meet one or more of these.
 
 ```mermaid
 flowchart LR
-  S[slide.json] --> C{checks.ts}
+  R[report.md<br/>saved by the user] --> O[1. Outline<br/>model picks a layout per slide]
+  O --> D[2. Draft<br/>model writes the slides]
+  D --> C{Checks}
+  C -- problems --> D
+  C -- ok --> S[slide.json]
   S --> L[layout.ts<br/>boxes at fixed px]
   L --> M[marp.ts<br/>web slides]
   L --> P[pptx.ts<br/>PowerPoint]
   M --> Z[zip.ts<br/>offline ZIP or web page]
 ```
 
-A model writes `slide.json` from the report; `checks.ts` decides whether that deck is usable. **Rendering** (`slide.json` to a file) calls no model and runs on every export. It is plain JavaScript and fast, so an export never costs a model call, and the renderers can be tested without one.
+- **Generation** (report to `slide.json`) calls the model and runs once, on `POST /api/projects/{projectId}/slide/generate`. The result is saved.
+- **Rendering** (`slide.json` to a file) calls no model and runs on every export. It is plain JavaScript and fast.
+
+Keeping the two apart means an export never costs a model call, and the renderers can be tested without one.
 
 ## 3. `slide.json`: a fixed set of layouts
 
@@ -35,24 +42,56 @@ A model writes `slide.json` from the report; `checks.ts` decides whether that de
 
 **Why layouts instead of Markdown.** With Markdown as the source, the model could write anything: nested lists, long tables, raw HTML. Each renderer would have to handle all of it, and PowerPoint has no Markdown. A fixed set of layouts limits what the renderers must support, and lets each layout be designed and tested once.
 
-**One list, used everywhere.** [`lib/deck/layouts.ts`](../slide-generator/lib/deck/layouts.ts) describes every layout once: when to use it, when not to, and its limits. The schema descriptions and the tests are built from it.
+**One list, used everywhere.** [`lib/deck/layouts.ts`](../slide-generator/lib/deck/layouts.ts) describes every layout once: when to use it, when not to, and its limits. The schema descriptions, the prompt and the tests are all built from it, so the model is told exactly what the schema accepts.
 
 **One schema, written once.** [`lib/deck/schema.ts`](../slide-generator/lib/deck/schema.ts) defines the deck in Zod. `schemas/slide.schema.json` is generated from it (`npm run schema`), and a test fails if the committed file is out of date.
 
 **Text markup.** Slide text is plain text on one line. `**double asterisks**` mark emphasis; nothing else is markup. This keeps escaping simple and identical in both formats.
 
-## 4. Checks
+## 4. Generation: from report to `slide.json`
 
-[`lib/deck/checks.ts`](../slide-generator/lib/deck/checks.ts) checks a deck beyond its schema. Problems are written as plain sentences, such as `Slide 4 (table): its text is too long to fit on one slide. Shorten it or split it across slides.`, so they can be sent back to the model as they are.
+The code is in [`lib/slides/`](../slide-generator/lib/slides/). The route is `POST /api/projects/{projectId}/slide/generate`, which reads the **saved** report, never text sent by the browser.
 
-| Kind | Checks |
-| --- | --- |
-| **Hard** | The deck follows the schema. The text of every slide fits on its page. Every cited link appears in the report. |
-| **Soft** | The first slide is `title`; `closing` is last; no more than 2 of the same layout in a row; `bullets` on at most 40% of slides; at least 4 different layouts from 6 slides up. |
+### 4.1 Two model calls: plan first, then write
 
-**Why the split.** A hard problem makes the deck wrong or unreadable: broken layout, cut-off text, an invented source. Such a deck must not be used. A soft problem only makes it dull, and rejecting the deck for that would waste the work.
+1. **Outline.** The model returns a title, the language, and for each slide a layout and a one-line purpose.
+2. **Slides.** The model writes the deck from the report and the approved outline.
+
+**Why two calls.** Variety is a property of the whole deck, and it is cheap to fix in an outline of short lines. If the model wrote the full deck first, fixing "too many bullet slides" would mean rewriting most of it. Planning first also gives the second call a clear structure to follow.
+
+### 4.2 The draft schema
+
+In the second call the model does not fill in `slide.json` directly. It fills in a **draft** ([`draft.ts`](../slide-generator/lib/slides/draft.ts)), which `fromDraft` turns into a deck.
+
+The providers use *constrained decoding*: the output is forced to match a JSON schema while it is written. That only works if the provider accepts the schema, and the full deck schema is too much:
+
+- Gemini treats each optional field and each length or count limit as added complexity, and rejects schemas that are too complex.
+- The AI SDK's Anthropic provider stops enforcing a schema with more than 10 optional fields. With `sources` on every layout, the deck has more.
+
+So the draft has **no optional fields** (an empty string or list means "leave it out") and **no limits** (each limit is written in the field's description instead). The limits are still enforced: the draft is converted and checked against the full schema afterwards, and any problem goes back to the model. A test checks that every deck survives `toDraft` and `fromDraft` unchanged, so the two schemas cannot drift apart.
+
+> These provider limits are stated from the providers' behaviour but were not re-measured when this document was written. If a later provider version accepts the full schema, the draft can be removed.
+
+### 4.3 Checks and retries
+
+After each call the result is checked ([`lib/deck/checks.ts`](../slide-generator/lib/deck/checks.ts)). Problems are written as plain sentences, such as `Slide 4 (table): its text is too long to fit on one slide. Shorten it or split it across slides.`, and sent back to the model in the same conversation, at most twice per step.
+
+| Kind | Checks | If still failing after the retries |
+| --- | --- | --- |
+| **Hard** | The deck follows the schema. The text of every slide fits on its page. Every cited link appears in the report. | The request fails with `502 invalid_model_output`, and nothing is saved. |
+| **Soft** | The first slide is `title`; `closing` is last; no more than 2 of the same layout in a row; `bullets` on at most 40% of slides; at least 4 different layouts from 6 slides up. | The deck is kept. |
+
+**Why the split.** A hard problem makes the deck wrong or unreadable: broken layout, cut-off text, an invented source. A soft problem only makes it dull, and failing the whole request for that would waste the work.
 
 **Why links are checked.** The report is the only source of facts. A model asked for "sources" will invent plausible URLs; checking each one against the report text stops that.
+
+The same layout rules appear in the prompt, so the model usually gets them right the first time; the checks catch the rest.
+
+### 4.4 Saving the result
+
+Slides are saved as soon as they are generated, because users cannot edit them. Files live in Vercel Blob under `reports/{projectId}/{revision}/`, a new id on every save, and the project's Firestore document points at the current folder.
+
+Generation can take a minute. If the report is generated again or saved in the meantime, the slides belong to a report that no longer exists. Because the folder is named after the report's hash, the late slides are written to the old folder, and the Firestore transaction that would record them sees the new hash and refuses (`409 report_changed`). A late result can never replace or mix with the current files. See [`lib/store/report.ts`](../slide-generator/lib/store/report.ts).
 
 ## 5. Rendering: one arrangement, two renderers
 
@@ -67,7 +106,7 @@ How a slide is placed:
 1. Each layout builds its blocks (heading, list, columns, table…) at full size.
 2. The blocks are stacked and centered vertically, as in uncover.
 3. If they are taller than the page, every size shrinks together: 90%, 80%, down to 50%.
-4. If even 50% does not fit, the frame records an overflow. That is the "text does not fit" hard problem in section 4.
+4. If even 50% does not fit, the frame records an overflow. That is the "text does not fit" hard problem in section 4.3.
 
 ### 5.2 Measuring text without a browser
 
@@ -113,14 +152,14 @@ The web slides use this theme directly. The PPTX cannot use CSS, so it reads the
 
 **Add a layout.**
 1. Add it to `layouts.ts` with its use, avoid and limits.
-2. Add its fields to `schema.ts`.
+2. Add its fields to `schema.ts` and to the draft in `draft.ts`.
 3. Add its arrangement to `ARRANGE` in `layout.ts`.
 4. Add a slide using it to `schemas/examples/slide.json`.
 5. Run `npm run schema`, `npm test` and `npm run visual:diff`.
 
-The tests fail until the schema, the arrangement and the example all have it.
+The tests fail until the schema, the draft, the arrangement and the example all have it.
 
-**Change a limit** (such as the maximum title length): change it in `layouts.ts` and `schema.ts`. Run `npm run schema`.
+**Change a limit** (such as the maximum title length): change it in `layouts.ts` and `schema.ts`, and the description in `draft.ts`. Run `npm run schema`.
 
 **Change the look** (colors, sizes, font): change `theme.ts`, then run `npm run theme:tokens` so the PPTX follows. Compare both formats with `npm run visual:diff`.
 
@@ -130,15 +169,19 @@ The tests fail until the schema, the arrangement and the example all have it.
 
 | Check | What it covers | Command |
 | --- | --- | --- |
-| Deck tests ([`deck.test.ts`](../slide-generator/tests/deck.test.ts)) | Schema, generated JSON schema in sync, checks, text measurement, every example slide fits, escaping, PPTX, ZIP and web contents | `npm test` |
+| Deck tests ([`deck.test.ts`](../slide-generator/tests/deck.test.ts)) | Schema, generated JSON schema in sync, text measurement, every example slide fits, escaping, PPTX, ZIP and web contents | `npm test` |
+| Generation tests ([`slides.test.ts`](../slide-generator/tests/slides.test.ts)) | Outline then slides, retries with feedback, rejection, the draft round trip. Model replies are injected; no paid model is called. | `npm test` |
 | Visual comparison | Draws every example slide as web (Chromium) and PPTX (LibreOffice) and reports the share of pixels that differ | `npm run visual:diff` |
+| API test ([`api-test.ts`](../slide-generator/tests/api-test.ts)) | Save, replace and delete a report; export its slides in every format, against a running server | `npm run test:api` |
 
 ## 8. Known limits
 
 - **Line breaks are estimated.** The two formats can wrap a line one word differently.
 - **The PPTX does not contain the font.** On a computer without Noto Sans TC, PowerPoint substitutes another font and line breaks may shift.
 - **Only Chromium and LibreOffice have been checked.** Firefox, Safari and real PowerPoint are not yet verified.
+- **The provider limits behind the draft schema were not re-measured** (section 4.2).
 - **No images.** There is no image source, so no layout takes one.
+- **Slides cannot be edited**, only regenerated.
 - **The example deck is in English**, so the visual comparison does not cover Chinese text unless it is given a Chinese deck.
 
 ## 9. File map
@@ -154,6 +197,8 @@ The tests fail until the schema, the arrangement and the example all have it.
 | `lib/deck/uncover-tokens.json` | Values measured from the theme |
 | `lib/deck/fonts.ts` | Noto Sans TC files and `@font-face` rules |
 | `lib/deck/marp.ts`, `pptx.ts`, `zip.ts`, `files.ts` | The renderers and the formats |
+| `lib/slides/prompt.ts`, `draft.ts`, `generate.ts` | Prompts, the draft schema, the two-step generation |
+| `lib/store/report.ts` | The saved report and slides in Firestore and Blob |
 | `scripts/` | Schema generation, theme measurement, visual comparison, font copying |
 
 All paths are under `slide-generator/`.

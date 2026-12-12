@@ -2,7 +2,7 @@
 
 ## 1. Purpose and Design Status
 
-The Slide Generator reads Project State snapshots submitted by the Intent Supervisor and helps the user generate and edit `report.md`. Presentation rendering is being replaced separately.
+The Slide Generator reads Project State snapshots submitted by the Intent Supervisor and helps the user generate and edit `report.md`. Through its API, a saved report can be turned into slides that are viewed in the browser or downloaded as offline web slides or a PowerPoint file; the editor is not yet connected to that API.
 
 The architecture was recorded in the [Decisions Log](../DECISIONS.md) on 2026-11-11, the Project State schema on 2026-11-18, and its change to Markdown content on 2026-11-24. This document records what has been implemented so far and what remains to be designed.
 
@@ -61,38 +61,41 @@ The full input and output of each endpoint are in [`slide-generator/API.md`](../
 
 ## 4. Report Editing
 
-### 4.1 Saved Reports
+### 4.1 The Saved Report
 
-The saved-report API accepts `report.md` and `slide.json` together under one name; the current editor does not expose save/open controls. The two files are stored in a private Vercel Blob store, and Firestore keeps a record at `projects/{projectId}/reports/{reportId}`:
+Each project keeps one `report.md`, saved by the user after reviewing it, and one `slide.json`, made from that saved report by the server. Both are private files in Vercel Blob under `reports/{projectId}/{revision}/`, where `revision` is a new id made on every save. The project's Firestore document points at them in its `report` field:
 
-| Firestore field | Meaning |
+| Field | Meaning |
 | --- | --- |
-| `name` | The name entered by the user |
-| `report_path` | `reports/{projectId}/{reportId}/report.md` in Blob |
-| `slide_path` | `reports/{projectId}/{reportId}/slide.json` in Blob |
-| `created_at`, `updated_at` | Set by the server |
+| `report.revision` | A new id made on every save, and the name of its Blob folder |
+| `report.updated_at` | When the report was last saved |
+| `report.slide` | `{ updated_at }` when `slide.json` exists, otherwise `null` |
 
 Key decisions:
 
-- **One report, two files.** `report.md` and `slide.json` are submitted and saved together, so every save sends both.
-- **The server assigns the id.** The first save creates the report and returns a Firestore auto ID. Later saves of the same report use that id.
-- **Only the latest files are kept.** Each save overwrites both files. Earlier versions cannot be read back, and if two tabs save the same report, the last save wins.
-- **`slide.json` is checked only as a JSON object.** Its fields are decided by the slide generation code, so the API does not change when they do.
-- **Files are not tied to a snapshot.** A report can cover several Project State snapshots, so it does not record which ones it was written from.
-- **The list reads only Firestore.** It returns names, and the files are read from Blob when one report is opened.
+- **One report per project.** There are no report ids or list; the project id is enough.
+- **Slides belong to the saved report.** They are made from the saved text, never from text sent by the browser. Generating a new report or saving the report deletes them. The server does not compare texts: the frontend saves only when the user changed the report.
+- **Generated files are saved at once.** A generated report replaces the old report as soon as it is written, and generated slides replace the old slides. A failed generation changes nothing.
+- **Every save gets its own folder.** Slides that finish after the report was saved again are written to the old save's folder, and the Firestore transaction that would record them sees the new revision and refuses, even when the text is the same. The old folder is deleted only after the record points elsewhere, so a late delete cannot remove the current files. A folder named after the text's hash would not do: after saving A, then B, then A again, the late cleanup from saving B could delete A's files.
+- **Only the latest files are kept.** Earlier versions cannot be read back, and if two tabs save the same project's report, the last save wins.
+- **The report records its range.** It is written from the snapshots between `from_event_id` and `to_event_id`, both included, which the server reads itself. The range is stored with the report but not returned yet.
 
 ### 4.2 API
 
-The full input and output are in [`slide-generator/API.md`](../slide-generator/API.md#reports).
+The full input and output are in [`slide-generator/API.md`](../slide-generator/API.md#report-and-slides).
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `POST` | `/api/projects/{projectId}/reports` | Save a new report and get its id |
-| `GET` | `/api/projects/{projectId}/reports` | List saved reports by name |
-| `GET` | `/api/projects/{projectId}/reports/{reportId}` | Open one report with both files |
-| `PUT` | `/api/projects/{projectId}/reports/{reportId}` | Replace both files of a saved report |
+| `POST` | `/api/projects/{projectId}/report/generate` | Write a report from a range of snapshots and a brief, and save it; the old slides are deleted |
+| `GET` | `/api/projects/{projectId}/report` | Read the saved report |
+| `PUT` | `/api/projects/{projectId}/report` | Save the edited report; the old slides are deleted |
+| `POST` | `/api/projects/{projectId}/slide/generate` | Make slides from the saved report and save them |
+| `GET` | `/api/projects/{projectId}/slide/export?format=zip\|pptx` | Download the saved slides; `404` when there are none |
+| `GET` | `/slides/{projectId}` | Show the saved slides as a page in the browser |
 
-These endpoints have no authentication, so anyone who knows the URL can read or overwrite a saved report.
+`slide.json` itself is never returned: the UI has no place to show it.
+
+These endpoints have no authentication, so anyone who knows the URL can read or replace a project's report, or start a paid model call.
 
 ### 4.3 Report Workspace
 
@@ -106,33 +109,75 @@ The editor supports manual Markdown, synchronized preview and Markdown downloads
 Changes stay in the page; download before refreshing. The saved-report APIs above
 remain available separately. See [workflow and limits](../slide-generator/README.md#report-workflow).
 
+The editor is being switched to the report and slide APIs in section 4.2; until then its generate, slide and export controls call endpoints that no longer exist.
+
 ## 5. LLM Report Generation
 
-`app/api/reports/generate/route.ts` sends the supplied States and brief through the
-shared provider in `lib/ai/`. `LLM_PROVIDER` defaults to `google`;
+`app/api/projects/[projectId]/report/generate/route.ts` reads the selected range of
+States and sends them with the brief through the shared provider in `lib/ai/`. `LLM_PROVIDER` defaults to `google`;
 `anthropic` selects Claude. Credentials and model names are configured on the server.
 The prompt in `lib/reports/prompt.ts` requests a continuous Markdown report,
 without slide pages or speaker notes, based only on the supplied States.
 
-The timeline sends every selected State in order and rejects partial reads.
+The States go to the model in timeline order; a range with a missing State file is rejected.
 The browser limits report input to 1,000,000 UTF-8 bytes; this is not a model token
 budget or server-side validation. Generated facts still require human review.
+
+`POST /api/projects/{projectId}/report/generate` (section 4.2) writes a report the same way, but the server reads the States of the range itself, with the same 1,000,000-byte limit, and saves the result.
 
 The Python workflows also support `openai`. Public repository reading, historical
 State reconstruction, Mock storage and conversation editing remain outside this PR.
 
-## 6. Presentation Status
+## 6. Slide Generation
 
-The old `slide-export/` and `report-agent/` packages have been removed. Current
-legacy slide generation, playback and export endpoints return `501 not_implemented`,
-even though presentation controls remain visible. Separately,
-`GET /api/reports/render?projectId=...&reportId=...&format=pptx` renders a saved
-`slide.json` as PPTX; see [API.md](../slide-generator/API.md#get-apireportsrender).
-The timeline does not connect the editor to this rendering API.
+Saved `report.md` -> `slide.json` -> web slides (in the browser or as an offline ZIP) or PowerPoint (PPTX). Everything runs on Vercel; no browser is needed on the server. The decision is recorded in the [Decisions Log](../DECISIONS.md) on 2026-12-09.
+
+This section is a summary. [Slide Generation: How It Works and Why](slide-generation.md) explains each part in detail and how to change it.
+
+### 6.1 From report to slide.json
+
+`POST /api/projects/{projectId}/slide/generate` reads the project's saved report and asks the model twice:
+
+1. **Outline:** a layout and a one-line purpose for each slide.
+2. **Slides:** the deck, written from the report and the approved outline.
+
+In the slides step, the model fills in a draft of `slide.json` ([`lib/slides/draft.ts`](../slide-generator/lib/slides/draft.ts)). The draft has no optional fields: an empty string or list means "leave it out". It also has no length or item limits; those are written in its descriptions instead. The providers can then enforce the draft while the model writes. Gemini rejects larger schemas as too complex, and the AI SDK's Anthropic provider stops enforcing a schema with more than 10 optional fields. The draft is turned into `slide.json` and checked against the full schema, and its problems are sent back like the checks below.
+
+The model chooses from 13 layouts: title, section, agenda, bullets, two-column, comparison, metrics, statement, timeline, steps, table, status and closing. [`lib/deck/layouts.ts`](../slide-generator/lib/deck/layouts.ts) lists them once, with when to use each and its length limits. The schema descriptions and the prompt are made from that list.
+
+Each step is checked, and the problems found are sent back to the model, at most twice per step:
+
+- **Variety:** the deck starts with a title slide, uses at most two of the same layout in a row, uses bullets for at most 40% of the slides, and uses at least four layouts from six slides up.
+- **Fit:** the text of every slide fits on its page.
+- **Sources:** every cited link appears in the report.
+
+A deck whose text does not fit or that cites an unknown link is rejected. A deck that is only monotonous is kept. Users cannot edit slides; they regenerate them.
+
+### 6.2 Drawing the slides
+
+| Format | Tool | Result |
+| --- | --- | --- |
+| Web slides | marp-core, with Marp's uncover theme | A page opened in a new browser tab, or a ZIP with `index.html` and the Noto Sans TC fonts for offline viewing; arrow keys move between slides |
+| PowerPoint | PptxGenJS | Editable text boxes and shapes |
+
+The two formats look the same because they share one source for each half of the design:
+
+- **Content and arrangement:** [`lib/deck/layout.ts`](../slide-generator/lib/deck/layout.ts) turns each slide into boxes at fixed positions on the 1280 × 720 page. Both renderers draw exactly those boxes.
+- **Style:** uncover's colors, sizes, letter spacing and line height. The web slides use the theme directly. The PPTX reads the same values from `uncover-tokens.json`, measured from the theme in Chromium.
+
+The font is Noto Sans TC in both, because uncover's system fonts differ on every computer and must cover Chinese. Text that is too long for its slide is set smaller, down to half size.
+
+The remaining differences are line breaks: browsers and PowerPoint wrap text slightly differently. `npm run visual:diff` compares every layout in both formats; see [TESTING.md](../slide-generator/TESTING.md#comparing-the-two-slide-formats).
+
+### 6.3 Not done yet
+
+- Connecting the editor to the report and slide API. It still calls the removed `/api/reports/*` endpoints.
+- Showing the slides inside the workspace page (an iframe).
+- Opening the ZIP in Firefox and Safari, and the PPTX in PowerPoint, have not been checked; only Chromium and LibreOffice have.
 
 ## 7. Checks and Scope
 
 Tests are centralized in [tests/](../slide-generator/tests/). See
 [TESTING.md](../slide-generator/TESTING.md) for unit tests, optional browser
 regressions, manual acceptance and verification limits. Injected responses do not
-prove live provider or database connectivity.
+prove live provider or database connectivity. A live run of slide generation remains unverified.
