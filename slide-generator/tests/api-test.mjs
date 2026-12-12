@@ -178,15 +178,15 @@ test("a report without slide, or with a slide that does not follow slide.schema.
   assert.equal(notObject.status, 400);
   assert.equal(notObject.body.error, "invalid_report");
 
-  // A page without notes or sources, as slide.json had before it had a schema.
-  const noNotes = await call("POST", "/reports", {
+  // A version 1 slide.json, which the version 2 schema does not accept.
+  const oldVersion = await call("POST", "/reports", {
     name: "x",
     report: "# x",
-    slide: { version: 1, pages: [{ title: "Progress", bullets: ["Email login is done"] }] },
+    slide: { version: 1, pages: [{ title: "Progress", bullets: ["Email login is done"], notes: "", sources: [] }] },
   });
-  assert.equal(noNotes.status, 400);
-  assert.equal(noNotes.body.error, "invalid_report");
-  assert.ok(noNotes.body.details.some((detail) => detail.startsWith("/slide/pages/0")));
+  assert.equal(oldVersion.status, 400);
+  assert.equal(oldVersion.body.error, "invalid_report");
+  assert.ok(oldVersion.body.details.some((detail) => detail.startsWith("/slide")));
 });
 
 test("the report list has the name but not the files", async () => {
@@ -206,7 +206,7 @@ test("opening a report returns report.md and slide.json", async () => {
 });
 
 test("saving again with the same id replaces both files", async () => {
-  const newSlide = { ...slide, pages: [{ ...slide.pages[0], title: "Progress, revised" }] };
+  const newSlide = { ...slide, slides: [{ ...slide.slides[0], title: "Progress, revised" }, ...slide.slides.slice(1)] };
   const saved = await call("PUT", `/reports/${reportId}`, {
     name: "Week 12 report v2",
     report: "# Progress, revised",
@@ -240,9 +240,9 @@ test("the PPTX is made from the saved slide.json and named after the report", as
   assert.equal(response.headers.get("content-type"), PPTX_TYPE);
   assert.match(response.headers.get("content-disposition"), /filename\*=UTF-8''%E9%80%B1%E5%A0%B1%20Week%2012\.pptx/);
 
-  // One slide for each page of the saved slide.json.
+  // One PowerPoint slide for each slide of the saved slide.json.
   const zip = await JSZip.loadAsync(await response.arrayBuffer());
-  assert.equal(zip.file(/^ppt\/slides\/slide\d+\.xml$/).length, slide.pages.length);
+  assert.equal(zip.file(/^ppt\/slides\/slide\d+\.xml$/).length, slide.slides.length);
 });
 
 test("an unknown report gives 404, and a format other than pptx gives 400", async () => {

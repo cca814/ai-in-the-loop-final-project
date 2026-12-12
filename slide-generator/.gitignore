@@ -12,6 +12,10 @@
 
 # testing
 /coverage
+/.visual-diff/
+
+# copied from node_modules by scripts/copy-fonts.ts
+/public/fonts/
 
 # next.js
 /.next/

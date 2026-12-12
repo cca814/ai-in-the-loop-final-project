@@ -1,91 +1,148 @@
 import PptxGenJS from "pptxgenjs";
-import type { Deck, DeckPage } from "./model.ts";
-import { THEME } from "./theme.ts";
+import { layoutDeck, PAGE, type ColorRole, type Element, type Frame, type Run, type TextBox } from "./layout.ts";
+import type { Deck } from "./schema.ts";
+import tokens from "./uncover-tokens.json" with { type: "json" };
 
-// Deck -> .pptx with editable text boxes and speaker notes. PptxGenJS writes the
-// file directly, without a browser, so this also runs on Vercel.
+// slide.json -> .pptx with editable text. Every box comes from layout.ts, the
+// same arrangement the web slides use, and every color, size and spacing from
+// uncover-tokens.json, measured from the web slides' theme. PptxGenJS writes
+// the file directly, without a browser, so this also runs on Vercel.
 
-// LAYOUT_WIDE is 13.333 x 7.5 inches (16:9). Positions and sizes are in inches.
-// Each box is placed from its neighbors, so changing one size moves the others
-// instead of making them overlap. Every page has the same layout: the sources
-// line is kept even when a page has no sources.
-const PAGE = { width: 13.333, height: 7.5, margin: 0.6 };
-const WIDTH = PAGE.width - 2 * PAGE.margin;
+const inch = (px: number) => px / 96;
+const pt = (px: number) => Math.round(px * 0.75 * 100) / 100;
 
-const title = { x: PAGE.margin, y: 0.4, w: WIDTH, h: 0.95 };
-const rule = { x: PAGE.margin, y: title.y + title.h + 0.1, w: WIDTH, h: 0 };
-const pageNumber = { x: PAGE.width - PAGE.margin - 0.6, y: PAGE.height - 0.25 - 0.3, w: 0.6, h: 0.3 };
-const sources = { x: PAGE.margin, y: pageNumber.y - 0.45, w: pageNumber.x - 0.4 - PAGE.margin, h: 0.45 };
-const bodyTop = rule.y + 0.25;
-const body = { x: PAGE.margin, y: bodyTop, w: WIDTH, h: sources.y - 0.15 - bodyTop };
+type Palette = Record<ColorRole, string>;
+const palette = (invert: boolean): Palette => (invert ? tokens.colors.dark : tokens.colors.light);
 
-export const LAYOUT = { page: PAGE, title, rule, body, sources, pageNumber };
-
-// Chinese characters, Chinese punctuation and full-width forms.
-const WIDE_CHARACTER = /[\p{Script=Han}\u3000-\u303F\uFF00-\uFF60\uFFE0-\uFFE6]/u;
-
-// Rough text width: a wide character is about one em, other
-// characters about half an em. Good enough to choose a font size that fits.
-function emWidth(text: string): number {
-  let width = 0;
-  for (const character of text) width += WIDE_CHARACTER.test(character) ? 1 : 0.55;
-  return width;
+// Strong text follows uncover: in a heading it takes the heading highlight
+// color at the heading's weight, elsewhere it is bold.
+function runOptions(run: Run, box: TextBox, colors: Palette, lang: string) {
+  const inHeading = box.tag === "h1" || box.tag === "h2";
+  const color = run.color
+    ? colors[run.color]
+    : run.strong && inHeading
+      ? colors.headingStrong
+      : colors[box.color];
+  return {
+    bold: box.bold || run.strong,
+    color,
+    lang,
+    ...(run.link ? { hyperlink: { url: run.link }, underline: { style: "none" as const } } : {}),
+  };
 }
 
-type Box = { width: number; height: number; sizes: readonly number[]; lineHeight?: number; gap?: number };
+function addText(slide: PptxGenJS.Slide, box: TextBox, colors: Palette, lang: string) {
+  const size = pt(box.size);
+  const list = box.tag === "ul" || box.tag === "ol";
+  const paragraphs = box.paragraphs.flatMap((paragraph, index) => {
+    const last = index === box.paragraphs.length - 1;
+    const paragraphOptions = {
+      align: box.align,
+      lineSpacing: Math.round(size * box.lineHeight * 100) / 100,
+      paraSpaceAfter: last ? 0 : pt(box.gap),
+      ...(list
+        ? {
+            // A filled bullet, a hollow one for sub-items as in the browser,
+            // or a number.
+            bullet: box.tag === "ol"
+              ? { type: "number" as const, indent: pt(box.indent) }
+              : { characterCode: paragraph.level ? "25E6" : "2022", indent: pt(box.indent) },
+            indentLevel: paragraph.level ?? 0,
+          }
+        : {}),
+    };
+    // PptxGenJS reads paragraph options from more than the first run, so
+    // every run of a paragraph carries them. breakLine on the last run ends
+    // the paragraph.
+    return paragraph.runs.map((run, i) => ({
+      text: run.text,
+      options: {
+        ...runOptions(run, box, colors, lang),
+        ...paragraphOptions,
+        ...(i === paragraph.runs.length - 1 && !last ? { breakLine: true } : {}),
+      },
+    }));
+  });
+  slide.addText(paragraphs, {
+    x: inch(box.x),
+    y: inch(box.y),
+    w: inch(box.w),
+    h: inch(box.h),
+    margin: 0,
+    valign: box.anchor,
+    fit: "none",
+    wrap: true,
+    fontFace: tokens.fontFamily,
+    fontSize: size,
+    charSpacing: pt(box.letterSpacing),
+    color: colors[box.color],
+    bold: box.bold,
+  });
+}
 
-// The largest font size whose wrapped lines fit in the box, or the smallest
-// size if none fits. PowerPoint only shrinks text when it is edited, so the
-// size is chosen here.
-export function fitFontSize(paragraphs: string[], { width, height, sizes, lineHeight = 1.2, gap = 0 }: Box): number {
-  for (const size of sizes) {
-    const lines = paragraphs.reduce((sum, text) => sum + Math.max(1, Math.ceil((emWidth(text) * size) / (width * 72))), 0);
-    if (lines * size * lineHeight + gap * Math.max(0, paragraphs.length - 1) <= height * 72) return size;
+function addShape(pptx: PptxGenJS, slide: PptxGenJS.Slide, shape: Exclude<Element, TextBox>, colors: Palette) {
+  switch (shape.kind) {
+    case "rect":
+    case "ellipse":
+      slide.addShape(shape.kind === "rect" ? pptx.ShapeType.rect : pptx.ShapeType.ellipse, {
+        x: inch(shape.x), y: inch(shape.y), w: inch(shape.w), h: inch(shape.h),
+        fill: { color: colors[shape.fill!] },
+        line: { type: "none" },
+      });
+      return;
+    // A line spans the bounding box from (x, y) to (x + w, y + h):
+    // h = 0 produces a horizontal line; w = 0 produces a vertical line.
+    case "hline":
+    case "vline":
+      slide.addShape(pptx.ShapeType.line, {
+        x: inch(shape.x), y: inch(shape.y), w: inch(shape.w), h: inch(shape.h),
+        line: { color: colors[shape.color!], width: pt(shape.weight ?? 1) },
+      });
   }
-  return sizes[sizes.length - 1];
 }
 
-function addPage(pptx: PptxGenJS, page: DeckPage): void {
-  const { font, colors, sizes } = THEME;
+// uncover's page number: a triangle in the bottom-right corner, with the
+// number inside it, right-aligned in the corner's padding.
+function addPageNumber(pptx: PptxGenJS, slide: PptxGenJS.Slide, colors: Palette) {
+  const { width, height, padding, fontSize } = tokens.pagination;
+  slide.addShape(pptx.ShapeType.rtTriangle, {
+    x: inch(PAGE.width - width), y: inch(PAGE.height - height), w: inch(width), h: inch(height),
+    flipH: true,
+    fill: { color: colors.paginate },
+    line: { type: "none" },
+  });
+  const size = tokens.fontSize * fontSize;
+  const lineHeight = size * tokens.lineHeight;
+  slide.slideNumber = {
+    x: inch(PAGE.width - width + padding),
+    y: inch(PAGE.height - padding - lineHeight),
+    w: inch(width - 2 * padding),
+    h: inch(lineHeight),
+    fontFace: tokens.fontFamily,
+    fontSize: pt(size),
+    color: colors.foreground,
+    align: "right",
+  };
+}
+
+function addFrame(pptx: PptxGenJS, frame: Frame, lang: string) {
+  const colors = palette(frame.invert);
   const slide = pptx.addSlide();
   slide.background = { color: colors.background };
-
-  slide.addText(page.title, {
-    ...title, margin: 0, valign: "bottom",
-    fontFace: font, bold: true, color: colors.title,
-    fontSize: fitFontSize([page.title], { width: title.w, height: title.h, sizes: sizes.title }),
-  });
-  slide.addShape(pptx.ShapeType.line, { ...rule, line: { color: colors.accent, width: 2 } });
-
-  if (page.bullets.length) {
-    // The text is narrower than the box by the bullet indent.
-    const size = fitFontSize(page.bullets, { width: body.w - 0.4, height: body.h, sizes: sizes.body, gap: 8 });
-    slide.addText(page.bullets.map(text => ({ text, options: { bullet: { indent: size }, breakLine: true } })), {
-      ...body, margin: 0, valign: "top",
-      fontFace: font, fontSize: size, color: colors.text, paraSpaceAfter: 8,
-    });
+  if (frame.paginate) addPageNumber(pptx, slide, colors);
+  for (const element of frame.elements) {
+    if (element.kind === "text") addText(slide, element, colors, lang);
+    else addShape(pptx, slide, element, colors);
   }
-
-  if (page.sources.length) {
-    const runs = page.sources.flatMap(({ label, url }, index) => [
-      { text: index ? "  ·  " : "Sources: ", options: { color: colors.muted } },
-      { text: label, options: { hyperlink: { url, tooltip: url }, color: colors.accent } },
-    ]);
-    slide.addText(runs, { ...sources, margin: 0, valign: "top", fontFace: font, fontSize: sizes.sources });
-  }
-
-  slide.slideNumber = {
-    ...pageNumber,
-    fontFace: font, fontSize: sizes.pageNumber, color: colors.muted, align: "right",
-  };
-  slide.addNotes(page.notes);
 }
 
-// Expects a deck that already passed isDeck.
+// Expects a valid deck: deckProblems(deck) is empty.
 export async function deckToPptx(deck: Deck): Promise<Buffer> {
   const pptx = new PptxGenJS();
-  pptx.layout = "LAYOUT_WIDE";
-  pptx.title = deck.pages[0].title;
-  for (const page of deck.pages) addPage(pptx, page);
+  pptx.defineLayout({ name: "MARP_16_9", width: inch(PAGE.width), height: inch(PAGE.height) });
+  pptx.layout = "MARP_16_9";
+  pptx.title = deck.title;
+  pptx.theme = { headFontFace: tokens.fontFamily, bodyFontFace: tokens.fontFamily };
+  for (const frame of layoutDeck(deck)) addFrame(pptx, frame, deck.lang);
   return (await pptx.write({ outputType: "nodebuffer" })) as Buffer;
 }

@@ -1,7 +1,7 @@
 import "server-only";
 import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
-import type { Deck } from "@/lib/deck/model";
+import type { Deck } from "@/lib/deck/schema";
 import slideSchema from "../schemas/slide.schema.json" with { type: "json" };
 
 // Firestore auto IDs are 20 letters and digits.

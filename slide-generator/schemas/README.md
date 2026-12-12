@@ -46,17 +46,38 @@ Pass the PR title to scripts through an environment variable, not by writing `${
 
 ## slide.json
 
-[`slide.schema.json`](slide.schema.json) defines `slide.json`, the slides of one report. An AI writes it with the report as context, and every presentation format, such as PPTX, is made from it. See [`examples/slide.json`](examples/slide.json).
+[`slide.schema.json`](slide.schema.json) defines `slide.json`, the slides of one report. A model writes it from the confirmed `report.md`, and both presentation formats (the web slides and the PPTX) are drawn from it. See [`examples/slide.json`](examples/slide.json), which uses every layout.
 
-All fields are required.
+`slide.schema.json` is generated from [`lib/deck/schema.ts`](../lib/deck/schema.ts) by `npm run schema`. Do not edit it by hand: change `schema.ts` and run the command. A test fails when the two differ.
 
 | Field | What to fill in |
 | --- | --- |
-| `version` | Always `1`. |
-| `pages` | 1 to 100 slides, in order. |
-| `pages[].title` | The slide title, 1 to 300 characters. |
-| `pages[].bullets` | The items shown on the slide, one string each; up to 30, or `[]` for a title-only slide. |
-| `pages[].notes` | What the presenter says. Separate paragraphs with a blank line. |
-| `pages[].sources` | Links shown at the bottom, each `{ "label", "url" }` with an `https://` address; `[]` if none. |
+| `version` | Always `2`. |
+| `title` | The deck title, used as the page title and the download name. |
+| `lang` | The language of the report and the slides, as a BCP 47 code such as `en` or `zh-TW`. It sets the labels "Sources", "Done", "In progress" and "Blocked". |
+| `slides` | 1 to 40 slides, in order. Each has a `layout` and that layout's fields. |
+| `slides[].sources` | Optional, on every layout: up to 3 links shown in the slide's footer, each `{ "label", "url" }` with an `https://` address from the report. |
 
-All text is plain text, not Markdown. Each presentation format escapes it in its own way.
+The layouts and their fields:
+
+| `layout` | Fields | Use |
+| --- | --- | --- |
+| `title` | `title`, `subtitle`? | The first slide |
+| `section` | `title`, `subtitle`? | A divider before a part of the deck, on a dark background |
+| `agenda` | `title`, `items` (2–6) | An overview of the parts |
+| `bullets` | `title`, `bullets` (1–6 `{ text, sub? }`, up to 3 `sub` each) | One topic in a few points |
+| `two-column` | `title`, `left`, `right` (1–5 each) | Two groups of points without headings |
+| `comparison` | `title`, `left`, `right` (each `{ heading, items }`) | Two sides with headings |
+| `metrics` | `title`, `metrics` (2–4 `{ value, label }`) | Key numbers |
+| `statement` | `text`, `attribution`? | One key message or quote |
+| `timeline` | `title`, `events` (3–6 `{ date, text }`) | Dated events in order |
+| `steps` | `title`, `steps` (3–5 `{ title, text? }`) | An ordered process |
+| `table` | `title`, `header` (2–5), `rows` (1–6, one cell per column) | Small structured data |
+| `status` | `title`, `done`, `inProgress`, `blocked` (0–5 each, at least 1 in total) | Work status |
+| `closing` | `title`, `points`? (0–4) | The last slide |
+
+`?` marks an optional field. Each field also has a length limit; see the schema or [`lib/deck/layouts.ts`](../lib/deck/layouts.ts).
+
+All text is plain text on one line. The only markup is `**double asterisks**` around words to emphasize; anything else, such as `<b>` or `# `, is shown as written. Each presentation format escapes the text in its own way.
+
+Two rules are checked in code but not in the JSON Schema: every `table` row has one cell per header column, and a `status` slide has at least one item.

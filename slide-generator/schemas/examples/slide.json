@@ -1,36 +1,100 @@
 {
-  "version": 1,
-  "pages": [
+  "version": 2,
+  "title": "AI in the Loop Week 12 Progress Report",
+  "lang": "en",
+  "slides": [
     {
-      "title": "Demo App Progress",
-      "bullets": [
-        "Demo App is working toward its MVP, which is still in progress.",
-        "Email login and the report editor are done."
-      ],
-      "notes": "This report covers the Demo App as of its latest snapshot. The MVP is still in progress, and two features are finished.",
-      "sources": []
+      "layout": "title",
+      "title": "AI in the Loop **Week 12** Progress Report",
+      "subtitle": "Slide Generator and Intent Supervisor"
     },
     {
-      "title": "Recent Changes",
+      "layout": "agenda",
+      "title": "Agenda",
+      "items": ["Project goals and architecture", "Work done this week", "Numbers and timeline", "Issues and next steps"]
+    },
+    {
+      "layout": "section",
+      "title": "Work Done This Week",
+      "subtitle": "From Project State to slides you can download"
+    },
+    {
+      "layout": "bullets",
+      "title": "The New Slide Generator Flow",
       "bullets": [
-        "The report editor can now save report versions.",
-        "Email login has been done since PR #40."
+        { "text": "Slides are made **separately**, after the user saves report.md", "sub": ["The model picks from 13 layouts", "Every slide is checked before it is returned"] },
+        { "text": "Web slides now use marp-core, and the PPTX uses PptxGenJS" },
+        { "text": "Both formats share one slide.json and one layout calculation", "sub": ["Vercel no longer needs Chromium"] }
       ],
-      "notes": "The latest merged change added saved report versions to the editor.",
-      "sources": [
-        {
-          "label": "Save report versions",
-          "url": "https://github.com/example-org/demo-app/pull/42"
-        }
+      "sources": [{ "label": "PR #51", "url": "https://github.com/cca814/ai-in-the-loop-final-project/pull/51" }]
+    },
+    {
+      "layout": "two-column",
+      "title": "Two Output Formats",
+      "left": ["Web slides: in the browser, or a ZIP that opens offline", "Fonts included, no network needed"],
+      "right": ["PowerPoint: text you can edit", "The same layout as the web slides"]
+    },
+    {
+      "layout": "comparison",
+      "title": "Before and After",
+      "left": { "heading": "Slidev", "items": ["Needs Vite and Chromium", "Runs only on a local server", "PPTX slides are images"] },
+      "right": { "heading": "Marp + PptxGenJS", "items": ["Plain JavaScript", "Deploys to Vercel", "PPTX text can be edited"] }
+    },
+    {
+      "layout": "metrics",
+      "title": "This Week in Numbers",
+      "metrics": [
+        { "value": "4", "label": "PRs merged" },
+        { "value": "13", "label": "Layouts available" },
+        { "value": "100%", "label": "Tests passing" }
       ]
     },
     {
-      "title": "Open Risks",
-      "bullets": [
-        "Slide export needs Chromium, which the hosting plan does not include yet."
-      ],
-      "notes": "One risk is recorded. The snapshots do not say when it will be resolved.",
-      "sources": []
+      "layout": "statement",
+      "text": "Slide content and style each have **one source**, so both formats look the same.",
+      "attribution": "Design decision, 2026-12-09"
+    },
+    {
+      "layout": "timeline",
+      "title": "Milestones",
+      "events": [
+        { "date": "Nov 11", "text": "Chose Next.js and Vercel" },
+        { "date": "Nov 29", "text": "CP2: end-to-end flow working" },
+        { "date": "Dec 2", "text": "Added PPTX export" },
+        { "date": "Dec 9", "text": "Switched web slides to Marp" }
+      ]
+    },
+    {
+      "layout": "steps",
+      "title": "How Slides Are Made",
+      "steps": [
+        { "title": "Save the report", "text": "The user reviews report.md and saves it" },
+        { "title": "Plan the layouts", "text": "The model picks a layout for each slide" },
+        { "title": "Write the slides", "text": "Text is filled in and its length checked" },
+        { "title": "Export", "text": "Web slides, ZIP or PPTX" }
+      ]
+    },
+    {
+      "layout": "table",
+      "title": "Output Formats Compared",
+      "header": ["Format", "Opens in", "Editable"],
+      "rows": [
+        ["Web slides", "Browser", "No"],
+        ["ZIP", "Browser, offline", "No"],
+        ["PPTX", "PowerPoint, Keynote", "Yes"]
+      ]
+    },
+    {
+      "layout": "status",
+      "title": "Work Status",
+      "done": ["slide.json version 2", "Marp web slides", "PPTX export"],
+      "inProgress": ["Frontend for the new API"],
+      "blocked": ["Login for the report endpoints"]
+    },
+    {
+      "layout": "closing",
+      "title": "Next Steps",
+      "points": ["Check the full flow on Vercel", "Connect the frontend to the new API", "Collect user feedback"]
     }
   ]
 }
