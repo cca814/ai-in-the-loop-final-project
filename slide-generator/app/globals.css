@@ -1,8 +1,15 @@
 @import "tailwindcss";
+@import "../styles/typography.css";
 
 :root {
-  --background: #ffffff;
+  --background: #f0f0ed;
   --foreground: #171717;
+}
+
+/* Shared application colors. */
+@theme {
+  --color-primary: #222426;
+  --color-stroke: #c4c6c7;
 }
 
 @theme inline {
