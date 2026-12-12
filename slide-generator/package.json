@@ -10,12 +10,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:api": "node --env-file=.env.local tests/api-test.mjs",
+    "test:api": "node --env-file=.env.local tests/api-test.ts",
+    "test": "node --test tests/*.test.ts",
     "schema": "node scripts/generate-slide-schema.ts",
     "theme:tokens": "node scripts/extract-theme-tokens.ts",
     "visual:diff": "node scripts/visual-diff.ts",
-    "fonts": "node scripts/copy-fonts.ts",
-    "test": "node --test tests/*.test.ts"
+    "fonts": "node scripts/copy-fonts.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.114",
