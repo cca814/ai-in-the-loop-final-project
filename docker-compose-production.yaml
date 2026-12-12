@@ -1,0 +1,27 @@
+services:
+  slide-generator:
+    build:
+      context: ./slide-generator
+      dockerfile: Dockerfile.production
+      secrets:
+        - app_env
+    env_file:
+      - ./slide-generator/.env.production
+    init: true
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/', { signal: AbortSignal.timeout(5000) }).then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+
+secrets:
+  app_env:
+    file: ./slide-generator/.env.production
