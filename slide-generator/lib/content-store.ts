@@ -1,5 +1,5 @@
 import "server-only";
-import { get, put } from "@vercel/blob";
+import { del, get, put } from "@vercel/blob";
 import type { DocumentData } from "firebase-admin/firestore";
 
 // Markdown and JSON files are stored as private files in Vercel Blob.
@@ -11,8 +11,11 @@ export function stateContentPath(projectId: string, eventId: string): string {
   return `states/${projectId}/${eventId}.md`;
 }
 
-export function reportFilePaths(projectId: string, reportId: string) {
-  const folder = `reports/${projectId}/${reportId}`;
+// A project's report and its slides live in a folder named after the save's
+// revision, a new id on every save, so a late write or delete for an old save
+// never touches the current files.
+export function reportFilePaths(projectId: string, revision: string) {
+  const folder = `reports/${projectId}/${revision}`;
   return { report: `${folder}/report.md`, slide: `${folder}/slide.json` };
 }
 
@@ -31,6 +34,11 @@ export async function readBlob(pathname: string): Promise<string | null> {
   const result = await get(pathname, { access: "private", useCache: false });
   if (!result || result.statusCode !== 200) return null;
   return new Response(result.stream).text();
+}
+
+// Deletes files; a path with no file is skipped.
+export async function deleteBlobs(pathnames: string[]): Promise<void> {
+  if (pathnames.length) await del(pathnames);
 }
 
 // A stored state as the API returns it: internal fields removed and content read back
