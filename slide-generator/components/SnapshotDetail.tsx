@@ -63,7 +63,7 @@ export default function SnapshotDetail({
   }, []);
 
   return (
-    <div className="flex items-center justify-center bg-[#1D1F2075] w-full h-full absolute inset-0 overflow-hidden z-10 p-5">
+    <div className="flex items-center justify-center bg-[#1D1F2075] w-full h-full fixed inset-0 overflow-hidden z-10 p-5">
       <div className="max-w-180 bg-white border border-stroke">
         <div className="px-6 py-5.5 border-b border-stroke">
           <p className="text-ui-micro font-normal font-ui tracking-[0.1em] text-[#777b7e]">PROJECT STATE</p>
