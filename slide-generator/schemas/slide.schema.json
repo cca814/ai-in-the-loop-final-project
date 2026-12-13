@@ -2,59 +2,1029 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/cca814/ai-in-the-loop-final-project/slide-generator/schemas/slide.schema.json",
   "title": "Slide deck",
-  "description": "The slides of one report, as slide.json. An AI writes it from the report, which serves as its context, and every presentation format, such as PPTX, is rendered from it. All text is plain text, not Markdown, so each format escapes it in its own way.",
+  "description": "The slides of one report, as slide.json. Generated from lib/deck/schema.ts by npm run schema: do not edit by hand. A model writes it from report.md, and every presentation format (the web slides and the PPTX) is rendered from it. Two rules are checked in code only: every table row has one cell per header column, and a status slide has at least one item.",
   "type": "object",
-  "additionalProperties": false,
-  "required": ["version", "pages"],
   "properties": {
     "version": {
-      "description": "Format version. Changes that break readers increase it.",
-      "const": 1
+      "type": "number",
+      "const": 2
     },
-    "pages": {
-      "description": "One entry per slide, in order.",
-      "type": "array",
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[^\\r\\n]*$",
+      "description": "The deck title, used as the file and page title."
+    },
+    "lang": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+      "description": "The BCP 47 language of the report and the slides, such as en or zh-TW."
+    },
+    "slides": {
       "minItems": 1,
-      "maxItems": 100,
+      "maxItems": 40,
+      "type": "array",
       "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["title", "bullets", "notes", "sources"],
-        "properties": {
-          "title": {
-            "description": "The slide title.",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300
-          },
-          "bullets": {
-            "description": "The text shown on the slide as a bulleted list, one string per item. It may be empty for a title-only slide.",
-            "type": "array",
-            "maxItems": 30,
-            "items": { "type": "string", "minLength": 1, "maxLength": 1000 }
-          },
-          "notes": {
-            "description": "What the presenter says for this slide. Paragraphs are separated by a blank line.",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 20000
-          },
-          "sources": {
-            "description": "Links that support the slide, shown at the bottom. Use an empty array when there are none.",
-            "type": "array",
-            "maxItems": 20,
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["label", "url"],
-              "properties": {
-                "label": { "type": "string", "minLength": 1, "maxLength": 300 },
-                "url": { "type": "string", "format": "uri", "pattern": "^https://", "maxLength": 2000 }
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "layout": {
+                "type": "string",
+                "const": "title"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "^[^\\r\\n]*$",
+                "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+              },
+              "subtitle": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[^\\r\\n]*$",
+                "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+              },
+              "sources": {
+                "description": "Links from the report that support this slide.",
+                "minItems": 0,
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Short link text, such as the PR title or number."
+                    },
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000,
+                      "format": "uri",
+                      "description": "An https URL copied exactly from the report."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
               }
-            }
+            },
+            "required": [
+              "layout",
+              "title"
+            ],
+            "additionalProperties": false,
+            "description": "The first slide: the deck title and an optional subtitle, such as the period or the team. Avoid: Anywhere except the first slide. Limits: title ≤ 80 characters, subtitle ≤ 120."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "layout": {
+                "type": "string",
+                "const": "section"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^[^\\r\\n]*$",
+                "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+              },
+              "subtitle": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[^\\r\\n]*$",
+                "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+              },
+              "sources": {
+                "description": "Links from the report that support this slide.",
+                "minItems": 0,
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Short link text, such as the PR title or number."
+                    },
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000,
+                      "format": "uri",
+                      "description": "An https URL copied exactly from the report."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "layout",
+              "title"
+            ],
+            "additionalProperties": false,
+            "description": "A divider before each major part of the deck, such as Progress, Issues or Next steps. Avoid: Two in a row, as the last slide, or in decks of fewer than 6 slides. Limits: title ≤ 60 characters, subtitle ≤ 120."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "layout": {
+                "type": "string",
+                "const": "agenda"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^[^\\r\\n]*$",
+                "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+              },
+              "items": {
+                "minItems": 2,
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^[^\\r\\n]*$",
+                  "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                }
+              },
+              "sources": {
+                "description": "Links from the report that support this slide.",
+                "minItems": 0,
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Short link text, such as the PR title or number."
+                    },
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000,
+                      "format": "uri",
+                      "description": "An https URL copied exactly from the report."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "layout",
+              "title",
+              "items"
+            ],
+            "additionalProperties": false,
+            "description": "An overview of the parts of the deck, right after the title slide. Avoid: Decks of fewer than 6 slides. Limits: 2–6 items, each ≤ 60 characters."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "layout": {
+                "type": "string",
+                "const": "bullets"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^[^\\r\\n]*$",
+                "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+              },
+              "bullets": {
+                "minItems": 1,
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                    },
+                    "sub": {
+                      "minItems": 0,
+                      "maxItems": 3,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "pattern": "^[^\\r\\n]*$",
+                        "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                      }
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "sources": {
+                "description": "Links from the report that support this slide.",
+                "minItems": 0,
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Short link text, such as the PR title or number."
+                    },
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000,
+                      "format": "uri",
+                      "description": "An https URL copied exactly from the report."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "layout",
+              "title",
+              "bullets"
+            ],
+            "additionalProperties": false,
+            "description": "Explaining one topic in a few points. The fallback when no other layout fits. Avoid: Comparisons (use comparison or two-column), numbers (use metrics), dates (use timeline) or work status (use status). Limits: 1–6 bullets of ≤ 120 characters, each with at most 3 sub-bullets of ≤ 100 characters."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "layout": {
+                "type": "string",
+                "const": "two-column"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^[^\\r\\n]*$",
+                "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+              },
+              "left": {
+                "minItems": 1,
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 90,
+                  "pattern": "^[^\\r\\n]*$",
+                  "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                }
+              },
+              "right": {
+                "minItems": 1,
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 90,
+                  "pattern": "^[^\\r\\n]*$",
+                  "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                }
+              },
+              "sources": {
+                "description": "Links from the report that support this slide.",
+                "minItems": 0,
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Short link text, such as the PR title or number."
+                    },
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000,
+                      "format": "uri",
+                      "description": "An https URL copied exactly from the report."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "layout",
+              "title",
+              "left",
+              "right"
+            ],
+            "additionalProperties": false,
+            "description": "Two related groups of points that read side by side, without headings. Avoid: Content that is one list; two sides that need headings (use comparison). Limits: 1–5 points per side, each ≤ 90 characters."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "layout": {
+                "type": "string",
+                "const": "comparison"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^[^\\r\\n]*$",
+                "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+              },
+              "left": {
+                "type": "object",
+                "properties": {
+                  "heading": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "pattern": "^[^\\r\\n]*$",
+                    "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                  },
+                  "items": {
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 90,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                    }
+                  }
+                },
+                "required": [
+                  "heading",
+                  "items"
+                ],
+                "additionalProperties": false
+              },
+              "right": {
+                "type": "object",
+                "properties": {
+                  "heading": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "pattern": "^[^\\r\\n]*$",
+                    "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                  },
+                  "items": {
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 90,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                    }
+                  }
+                },
+                "required": [
+                  "heading",
+                  "items"
+                ],
+                "additionalProperties": false
+              },
+              "sources": {
+                "description": "Links from the report that support this slide.",
+                "minItems": 0,
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Short link text, such as the PR title or number."
+                    },
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000,
+                      "format": "uri",
+                      "description": "An https URL copied exactly from the report."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "layout",
+              "title",
+              "left",
+              "right"
+            ],
+            "additionalProperties": false,
+            "description": "Two sides with headings: before and after, planned and actual, option A and option B. Avoid: Content that is not a comparison. Limits: Headings ≤ 40 characters; 1–5 points per side, each ≤ 90 characters."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "layout": {
+                "type": "string",
+                "const": "metrics"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^[^\\r\\n]*$",
+                "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+              },
+              "metrics": {
+                "minItems": 2,
+                "maxItems": 4,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 12,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 50,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "sources": {
+                "description": "Links from the report that support this slide.",
+                "minItems": 0,
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Short link text, such as the PR title or number."
+                    },
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000,
+                      "format": "uri",
+                      "description": "An https URL copied exactly from the report."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "layout",
+              "title",
+              "metrics"
+            ],
+            "additionalProperties": false,
+            "description": "2–4 key numbers worth remembering, each with a short label. Avoid: Numbers that need explanation, or numbers not stated in the report. Limits: value ≤ 12 characters, label ≤ 50 characters."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "layout": {
+                "type": "string",
+                "const": "statement"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[^\\r\\n]*$",
+                "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+              },
+              "attribution": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "^[^\\r\\n]*$",
+                "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+              },
+              "sources": {
+                "description": "Links from the report that support this slide.",
+                "minItems": 0,
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Short link text, such as the PR title or number."
+                    },
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000,
+                      "format": "uri",
+                      "description": "An https URL copied exactly from the report."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "layout",
+              "text"
+            ],
+            "additionalProperties": false,
+            "description": "One key message, decision or quote that deserves a slide of its own. Avoid: More than one statement slide in a row; long text. Limits: text ≤ 200 characters, attribution ≤ 80."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "layout": {
+                "type": "string",
+                "const": "timeline"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^[^\\r\\n]*$",
+                "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+              },
+              "events": {
+                "minItems": 3,
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 70,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "sources": {
+                "description": "Links from the report that support this slide.",
+                "minItems": 0,
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Short link text, such as the PR title or number."
+                    },
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000,
+                      "format": "uri",
+                      "description": "An https URL copied exactly from the report."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "layout",
+              "title",
+              "events"
+            ],
+            "additionalProperties": false,
+            "description": "3–6 dated events in order, such as milestones or merged changes. Avoid: Events without dates or an order. Limits: date ≤ 20 characters, text ≤ 70 characters."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "layout": {
+                "type": "string",
+                "const": "steps"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^[^\\r\\n]*$",
+                "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+              },
+              "steps": {
+                "minItems": 3,
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 30,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 90,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                    }
+                  },
+                  "required": [
+                    "title"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "sources": {
+                "description": "Links from the report that support this slide.",
+                "minItems": 0,
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Short link text, such as the PR title or number."
+                    },
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000,
+                      "format": "uri",
+                      "description": "An https URL copied exactly from the report."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "layout",
+              "title",
+              "steps"
+            ],
+            "additionalProperties": false,
+            "description": "A process or workflow of 3–5 ordered steps. Avoid: Items that have no order. Limits: step title ≤ 30 characters, text ≤ 90 characters."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "layout": {
+                "type": "string",
+                "const": "table"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^[^\\r\\n]*$",
+                "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+              },
+              "header": {
+                "minItems": 2,
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 30,
+                  "pattern": "^[^\\r\\n]*$",
+                  "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                }
+              },
+              "rows": {
+                "minItems": 1,
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "minItems": 2,
+                  "maxItems": 5,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40,
+                    "pattern": "^[^\\r\\n]*$",
+                    "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                  }
+                },
+                "description": "Each row has exactly one cell per header column."
+              },
+              "sources": {
+                "description": "Links from the report that support this slide.",
+                "minItems": 0,
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Short link text, such as the PR title or number."
+                    },
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000,
+                      "format": "uri",
+                      "description": "An https URL copied exactly from the report."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "layout",
+              "title",
+              "header",
+              "rows"
+            ],
+            "additionalProperties": false,
+            "description": "Small structured data: items compared on the same attributes. Avoid: Data that fits in a sentence; more than 5 columns or 6 rows. Limits: 2–5 columns and 1–6 rows; header cells ≤ 30 characters, other cells ≤ 40. Every row has one cell per column."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "layout": {
+                "type": "string",
+                "const": "status"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^[^\\r\\n]*$",
+                "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+              },
+              "done": {
+                "minItems": 0,
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "pattern": "^[^\\r\\n]*$",
+                  "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                }
+              },
+              "inProgress": {
+                "minItems": 0,
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "pattern": "^[^\\r\\n]*$",
+                  "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                }
+              },
+              "blocked": {
+                "minItems": 0,
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "pattern": "^[^\\r\\n]*$",
+                  "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                }
+              },
+              "sources": {
+                "description": "Links from the report that support this slide.",
+                "minItems": 0,
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Short link text, such as the PR title or number."
+                    },
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000,
+                      "format": "uri",
+                      "description": "An https URL copied exactly from the report."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "layout",
+              "title",
+              "done",
+              "inProgress",
+              "blocked"
+            ],
+            "additionalProperties": false,
+            "description": "Work items grouped as done, in progress and blocked. Avoid: Items whose status the report does not state. Limits: 0–5 items per group, at least 1 in total, each ≤ 80 characters."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "layout": {
+                "type": "string",
+                "const": "closing"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "pattern": "^[^\\r\\n]*$",
+                "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+              },
+              "points": {
+                "minItems": 0,
+                "maxItems": 4,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[^\\r\\n]*$",
+                  "description": "Plain text on one line. Wrap words in **double asterisks** to emphasize them; no other markup."
+                }
+              },
+              "sources": {
+                "description": "Links from the report that support this slide.",
+                "minItems": 0,
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60,
+                      "pattern": "^[^\\r\\n]*$",
+                      "description": "Short link text, such as the PR title or number."
+                    },
+                    "url": {
+                      "type": "string",
+                      "maxLength": 2000,
+                      "format": "uri",
+                      "description": "An https URL copied exactly from the report."
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "layout",
+              "title"
+            ],
+            "additionalProperties": false,
+            "description": "The last slide: a summary, next steps or questions. Avoid: Anywhere except the last slide. Limits: title ≤ 60 characters; 0–4 points, each ≤ 100 characters."
           }
-        }
+        ]
       }
     }
-  }
+  },
+  "required": [
+    "version",
+    "title",
+    "lang",
+    "slides"
+  ],
+  "additionalProperties": false
 }

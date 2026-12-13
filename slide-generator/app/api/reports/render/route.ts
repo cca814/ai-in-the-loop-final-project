@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
-import { isDeck, deckProblem } from "@/lib/deck/model";
 import { deckToPptx } from "@/lib/deck/pptx";
+import { deckProblems, type Deck } from "@/lib/deck/schema";
 import { PROJECT_ID } from "@/lib/project-state";
 import { REPORT_ID } from "@/lib/report";
 import { readSavedSlide } from "@/lib/store/reports";
@@ -36,11 +36,12 @@ export async function GET(request: NextRequest) {
   if (saved.status === "file_missing") {
     return Response.json({ error: "content_not_found" }, { status: 500 });
   }
-  if (!isDeck(saved.slide)) {
-    return Response.json({ error: "invalid_slides", message: deckProblem(saved.slide) }, { status: 422 });
+  const [problem] = deckProblems(saved.slide);
+  if (problem) {
+    return Response.json({ error: "invalid_slides", message: problem }, { status: 422 });
   }
 
-  const file = await deckToPptx(saved.slide);
+  const file = await deckToPptx(saved.slide as Deck);
   return new Response(new Uint8Array(file), {
     headers: {
       "Content-Type": PPTX_TYPE,
