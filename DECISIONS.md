@@ -154,3 +154,13 @@ We also listed candidate features to consider after the core pipeline works:
   - Marp's own HTML-to-PPTX export, which needs Chromium and makes image slides.
   - Hand-porting uncover's values to the PPTX, which would drift with each Marp upgrade.
   - Showing the slides in an iframe, postponed until the frontend and API are redesigned.
+
+## 2026-12-11 — Code steward: Eddy
+
+**What:** Eddy takes over the code steward role from Ray for [PR #58](https://github.com/cca814/ai-in-the-loop-final-project/pull/58), Aron's frontend restyle of the Slide Generator.
+
+**Outcome:** #58 splits `workspace.tsx` into `ProjectDetails`, `ReportEditor` and `Presentation`, and restyles the page with Tailwind CSS. Eddy ran tsc, ESLint and the unit tests on the branch and left review comments: the last commit deleted `workspace.css`, which held the State timeline styles from #52, so `--timeline-thumb-size` was undefined and the hover and scroll positions became `NaN`; choosing another project kept the previous project's States, so Generate sent the new id with the old States; a project with more than 200 States failed with `invalid_response` instead of falling back to the latest State; the slide buttons were placeholders that wait five seconds and fail; and the PR added three ESLint errors and unused state. Aron moved the timeline styles to Tailwind, cleared the States when the project changes so Generate waits for a load, removed the unused state, fixed the ESLint errors and the typos, cleared the report when a project is loaded, as the confirmation says, and limited the brief to 4,000 characters again. Eddy confirmed each fix on the new commit. #58 was merged on 2026-12-12. Three issues were left for later pull requests: the fallback to the latest State for a project with more than 200 States, the browser test that still looks for the old timeline classes and the removed review checkbox, and the slide buttons, which are connected as part of the slide generation work.
+
+**Who:** Eddy and Aron.
+
+**Why:** Every member serves as code steward at least twice, and this is Eddy's second time.
