@@ -139,7 +139,7 @@ export async function GET(
   const snapshot = await query
     .orderBy("updated_at_ts", "asc")
     .select("event_id", "updated_at", "source_commit_sha", "pull_request")    
-    .limit(HISTORY_LIMIT + 1)
+    .limitToLast(HISTORY_LIMIT + 1)
     .get();
 
   const docs = snapshot.docs.slice(0, HISTORY_LIMIT);
