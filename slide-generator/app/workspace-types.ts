@@ -10,7 +10,7 @@ export type GenerateReportInput = {
   brief: string;
 };
 
-export type ExportKind = 'web' | 'pptx' | 'portable';
+export type ExportKind = 'pptx' | 'zip';
 
 // Supplied by the client-side API adapter.
 // Reject with ReportError for known failures; other errors stay generic.
