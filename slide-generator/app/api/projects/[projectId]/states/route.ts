@@ -4,7 +4,7 @@ import { FieldValue, Timestamp, type Query } from "firebase-admin/firestore";
 import { MARKDOWN, stateContentPath, writeBlob } from "@/lib/content-store";
 import { db } from "@/lib/firebase-admin";
 import { checkProjectState, PROJECT_ID } from "@/lib/project-state";
-import { HISTORY_LIMIT } from "@/lib/state-rules";
+import { HISTORY_LIMIT, keepNewest } from "@/lib/state-rules";
 
 const MAX_BYTES = 800 * 1024;
 const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
@@ -142,7 +142,7 @@ export async function GET(
     .limitToLast(HISTORY_LIMIT + 1)
     .get();
 
-  const docs = snapshot.docs.slice(0, HISTORY_LIMIT);
+  const docs = keepNewest(snapshot.docs);
   const snapshots = docs.map((doc) => ({
     event_id: doc.get("event_id"),
     updated_at: doc.get("updated_at"),

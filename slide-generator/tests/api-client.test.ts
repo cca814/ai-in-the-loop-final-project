@@ -4,7 +4,7 @@ import { listProjects, loadProjectState, listProjectStates, loadRangeStates, api
   STATE_READ_CONCURRENCY,
   STATE_RANGE_TIMEOUT_MS } from '../app/api-client.ts';
 import { checkReportInputSize, MAX_REPORT_INPUT_BYTES } from '../lib/json-utils.ts';
-import { HISTORY_LIMIT } from '../lib/state-rules.ts';
+import { HISTORY_LIMIT, keepNewest } from '../lib/state-rules.ts';
 import { ReportError } from '../app/workspace-errors.ts';
 import { states } from './fixtures/states.ts';
 import type { WorkspaceSnapshot } from '../app/workspace-types.ts';
@@ -100,11 +100,28 @@ test('timeline reads metadata without fetching historical Markdown', async () =>
   assert.deepEqual(result, snapshots);
 });
 
-test('timeline rejects truncated, unordered, duplicate and malformed metadata', async () => {
+test('timeline accepts a truncated history, which holds the newest States', async () => {
+  const snapshots = states.map(snapshotOf);
+  const result = await listProjectStates(states[0].project_id,
+    async () => Response.json({ project_id: states[0].project_id, snapshots, truncated: true }));
+  assert.deepEqual(result, snapshots);
+});
+
+test('keepNewest keeps the newest States, oldest first, including the latest', () => {
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+  // The route reads HISTORY_LIMIT + 1 States to detect truncation; the extra one is the oldest.
+  assert.deepEqual(keepNewest(ids(HISTORY_LIMIT + 1)), ids(HISTORY_LIMIT + 1).slice(1));
+  assert.equal(keepNewest(ids(HISTORY_LIMIT + 1)).at(-1), HISTORY_LIMIT + 1);
+  assert.equal(keepNewest(ids(HISTORY_LIMIT + 1)).length, HISTORY_LIMIT);
+  assert.deepEqual(keepNewest(ids(HISTORY_LIMIT)), ids(HISTORY_LIMIT));
+  assert.deepEqual(keepNewest(ids(3)), [1, 2, 3]);
+  assert.deepEqual(keepNewest([]), []);
+  assert.deepEqual(keepNewest(ids(5), 2), [4, 5]);
+});
+
+test('timeline rejects unordered, duplicate and malformed metadata', async () => {
   const snapshots = states.map(snapshotOf);
   const valid = { project_id: states[0].project_id, snapshots, truncated: false };
-  await assert.rejects(listProjectStates(valid.project_id, async () => Response.json({ ...valid, truncated: true })),
-    error => error instanceof ReportError && error.code === 'history_truncated');
   for (const data of [null, {}, { ...valid, project_id: 'other-project' }, { ...valid, snapshots: [] },
     { ...valid, snapshots: [...snapshots].reverse() }, { ...valid, snapshots: [snapshots[0], snapshots[0]] },
     ...[null, { ...snapshots[0], event_id: '../invalid' }, { ...snapshots[0], updated_at: 'invalid' },
