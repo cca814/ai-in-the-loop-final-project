@@ -3,7 +3,7 @@ import type { ProjectState } from '../lib/project-state';
 
 export type WorkspaceState = ProjectState;
 export type WorkspaceSnapshot = Pick<ProjectState, 'event_id' | 'updated_at' | 'source_commit_sha' | 'pull_request'>;
-export type WorkspaceProject = { id: string; name: string };
+export type WorkspaceProject = { id: string; name: string; hasReport: boolean; hasSlide: boolean };
 
 export type GenerateReportInput = {
   states: WorkspaceState[];

@@ -61,7 +61,7 @@ export async function listProjects(fetchImpl: ApiFetch = fetch): Promise<Workspa
   const projects = result.projects.map((project: unknown) => {
     if (!isRecord(project) || typeof project.id !== 'string' || !PROJECT_ID.test(project.id) ||
         typeof project.name !== 'string' || !project.name.trim()) throw new ReportError('invalid_response');
-    return { id: project.id, name: project.name };
+    return { id: project.id, name: project.name, hasReport: project.report === true, hasSlide: project.slide === true };
   });
   if (new Set(projects.map(project => project.id)).size !== projects.length) throw new ReportError('invalid_response');
   return projects;
