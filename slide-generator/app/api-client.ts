@@ -157,3 +157,117 @@ export async function loadRangeStates(projectId: string, snapshots: unknown, fet
     clearTimeout(timer);
   }
 }
+
+export async function generateReport(
+  project_id: string,
+  brief: string,
+  from_event_id: string,
+  to_event_id: string,
+): Promise<string> {
+  if (!project_id || !from_event_id || !to_event_id || !brief) {
+    throw new ReportError("invalid_request");
+  }
+
+  const response = await fetch(
+    `/api/projects/${encodeURIComponent(project_id)}/report/generate`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        brief: brief,
+        from_event_id: from_event_id,
+        to_event_id: to_event_id,
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    throw new ReportError("invalid_response");
+  }
+
+  const result = await response.json();
+
+  if (!result.report) {
+    throw new ReportError("invalid_response");
+  }
+
+  return result.report;
+}
+
+export async function getReport(project_id: string): Promise<string> {
+  if (!project_id) {
+    throw new ReportError("invalid_request");
+  }
+
+  const response = await fetch(
+    `/api/projects/${encodeURIComponent(project_id)}/report`,
+  );
+
+  if (!response.ok) {
+    throw new ReportError("not_found");
+  }
+
+  const result = await response.json();
+
+  if (!result.report) {
+    throw new ReportError("not_found");
+  }
+
+  return result.report;
+}
+
+export async function updateReport(project_id: string, report: string) {
+  if (!project_id || !report) {
+    throw new ReportError("invalid_request");
+  }
+
+  const response = await fetch(
+    `/api/projects/${encodeURIComponent(project_id)}/report`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ report: report }),
+    },
+  );
+
+  if (!response.ok) {
+    throw new ReportError("invalid_response");
+  }
+
+  return;
+}
+
+export async function generateSlide(project_id: string) {
+  if (!project_id) {
+    throw new ReportError("invalid_request");
+  }
+
+  const response = await fetch(
+    `/api/projects/${encodeURIComponent(project_id)}/slide/generate`,
+    { method: "POST" },
+  );
+
+  if (!response.ok) {
+    throw new ReportError("invalid_response");
+  }
+
+  return;
+}
+
+export async function downloadSlide(project_id: string, type: "pptx" | "zip") {
+  if (!project_id || !type) {
+    throw new ReportError("invalid_request");
+  }
+
+  const response = await fetch(
+    `/api/projects/${encodeURIComponent(project_id)}/slide/export?format=${encodeURIComponent(type)}`,
+  );
+
+  if (!response.ok) {
+    throw new ReportError(
+      response.status === 404 ? "not_found" : "unavailable",
+    );
+  }
+
+  return response.blob();
+}
