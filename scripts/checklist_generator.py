@@ -8,7 +8,8 @@ import sys
 from urllib import request
 from urllib.parse import quote
 
-from ai_config import DEFAULT_MODELS, resolve_model, resolve_provider
+from ai_config import (DEFAULT_MODELS, GEMINI_MAX_OUTPUT_TOKENS, gemini_texts, resolve_model,
+                       resolve_provider, resolve_timeout)
 
 API_KEYS = {
     "openai": "OPENAI_API_KEY",
@@ -195,7 +196,7 @@ def resolve_main(repo_path, main_ref=None):
     return result.stdout.strip()
 
 
-def generate_checklist(provider, model, context):
+def generate_checklist(provider, model, context, timeout):
     key_name = API_KEYS[provider]
     key = os.environ.get(key_name, "").strip()
     if not key:
@@ -218,7 +219,7 @@ def generate_checklist(provider, model, context):
         payload = {
             "systemInstruction": {"parts": [{"text": INSTRUCTIONS}]},
             "contents": [{"role": "user", "parts": [{"text": context}]}],
-            "generationConfig": {"maxOutputTokens": 8192},
+            "generationConfig": {"maxOutputTokens": GEMINI_MAX_OUTPUT_TOKENS},
         }
     elif provider == "anthropic":
         url = "https://api.anthropic.com/v1/messages"
@@ -234,7 +235,7 @@ def generate_checklist(provider, model, context):
     req = request.Request(
         url, data=json.dumps(payload).encode("utf-8"), headers=headers
     )
-    with request.urlopen(req, timeout=120) as response:
+    with request.urlopen(req, timeout=timeout) as response:
         data = json.load(response)
     if provider == "openai":
         if data.get("status") != "completed":
@@ -251,16 +252,7 @@ def generate_checklist(provider, model, context):
             if block.get("type") == "output_text"
         ]
     elif provider == "google":
-        candidates = data.get("candidates", [])
-        if data.get("promptFeedback", {}).get("blockReason"):
-            raise ValueError("Gemini blocked the prompt.")
-        if not candidates or candidates[0].get("finishReason") != "STOP":
-            raise ValueError("Gemini response did not complete or was blocked.")
-        texts = [
-            part.get("text", "")
-            for part in candidates[0].get("content", {}).get("parts", [])
-            if not part.get("thought")
-        ]
+        texts = gemini_texts(data)
     elif provider == "anthropic":
         if data.get("stop_reason") != "end_turn":
             raise ValueError("Claude response did not complete.")
@@ -311,7 +303,7 @@ def main(argv=None):
     else:
         context = collect_context(args.repo_path, output, revision=revision)
         model = resolve_model(args.provider, args.model, args.repo_path)
-        checklist = generate_checklist(args.provider, model, context)
+        checklist = generate_checklist(args.provider, model, context, resolve_timeout(args.repo_path))
         checklist += f"\n<!-- main-commit: {revision} -->\n"
         output.parent.mkdir(parents=True, exist_ok=True)
         temporary = output.with_suffix(".tmp")

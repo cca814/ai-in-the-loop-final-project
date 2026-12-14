@@ -9,6 +9,9 @@ DEFAULT_MODELS = {
     "anthropic": "claude-haiku-5-5",
     "google": "gemini-3.5-flash-lite",
 }
+DEFAULT_TIMEOUT_SECONDS = 300
+# Gemini counts thinking tokens against maxOutputTokens; leave room for both.
+GEMINI_MAX_OUTPUT_TOKENS = 32768
 
 
 def load_ai_config(repo_path="."):
@@ -49,3 +52,33 @@ def resolve_model(provider, model=None, repo_path="."):
     if not isinstance(selected, str) or not selected.strip():
         raise ValueError(f"{path}: ai.models.{provider} must be a nonempty string")
     return selected.strip()
+
+
+def resolve_timeout(repo_path="."):
+    """Seconds to wait for a provider response, from ai.timeout_seconds."""
+    value = load_ai_config(repo_path).get("timeout_seconds", DEFAULT_TIMEOUT_SECONDS)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+        path = Path(repo_path) / ".github" / "intent-supervisor.json"
+        raise ValueError(f"{path}: ai.timeout_seconds must be a positive number")
+    return value
+
+
+def gemini_texts(data):
+    """Return the answer parts of a Gemini response, or explain why it did not finish."""
+    block = data.get("promptFeedback", {}).get("blockReason")
+    if block:
+        raise ValueError(f"Gemini blocked the prompt: {block}.")
+    candidates = data.get("candidates", [])
+    reason = candidates[0].get("finishReason") if candidates else "no candidates"
+    if reason != "STOP":
+        usage = data.get("usageMetadata", {})
+        raise ValueError(
+            f"Gemini response did not complete: finishReason={reason}, "
+            f"thoughtsTokenCount={usage.get('thoughtsTokenCount')}, "
+            f"candidatesTokenCount={usage.get('candidatesTokenCount')}."
+        )
+    return [
+        part.get("text", "")
+        for part in candidates[0].get("content", {}).get("parts", [])
+        if not part.get("thought")
+    ]

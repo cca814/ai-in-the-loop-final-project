@@ -10,7 +10,8 @@ from urllib import request
 from urllib.error import URLError
 from urllib.parse import quote
 
-from ai_config import DEFAULT_MODELS, resolve_model, resolve_provider
+from ai_config import (DEFAULT_MODELS, GEMINI_MAX_OUTPUT_TOKENS, gemini_texts, resolve_model,
+                       resolve_provider, resolve_timeout)
 API_KEYS = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "google": "GOOGLE_API_KEY"}
 MAX_DIFF_CHARS = 120000
 MIN_QUOTE_CHARS = 8  # a quote must contain some real text, not just "}" or "+"
@@ -98,7 +99,7 @@ def collect_context(repo_path, base_ref, head_ref, checklist_path, title="", bod
             "limitations": limitations}
 
 
-def analyze_pr(provider, model, context):
+def analyze_pr(provider, model, context, timeout):
     key_name = API_KEYS[provider]
     key = os.environ.get(key_name, "").strip()
     if not key:
@@ -121,7 +122,7 @@ def analyze_pr(provider, model, context):
         payload = {
             "systemInstruction": {"parts": [{"text": INSTRUCTIONS}]},
             "contents": [{"role": "user", "parts": [{"text": context}]}],
-            "generationConfig": {"maxOutputTokens": 8192},
+            "generationConfig": {"maxOutputTokens": GEMINI_MAX_OUTPUT_TOKENS},
         }
     elif provider == "anthropic":
         url = "https://api.anthropic.com/v1/messages"
@@ -137,7 +138,7 @@ def analyze_pr(provider, model, context):
     req = request.Request(
         url, data=json.dumps(payload).encode("utf-8"), headers=headers
     )
-    with request.urlopen(req, timeout=120) as response:
+    with request.urlopen(req, timeout=timeout) as response:
         data = json.load(response)
     if provider == "openai":
         if data.get("status") != "completed":
@@ -154,16 +155,7 @@ def analyze_pr(provider, model, context):
             if block.get("type") == "output_text"
         ]
     elif provider == "google":
-        candidates = data.get("candidates", [])
-        if data.get("promptFeedback", {}).get("blockReason"):
-            raise ValueError("Gemini blocked the prompt.")
-        if not candidates or candidates[0].get("finishReason") != "STOP":
-            raise ValueError("Gemini response did not complete or was blocked.")
-        texts = [
-            part.get("text", "")
-            for part in candidates[0].get("content", {}).get("parts", [])
-            if not part.get("thought")
-        ]
+        texts = gemini_texts(data)
     elif provider == "anthropic":
         if data.get("stop_reason") != "end_turn":
             raise ValueError("Claude response did not complete.")
@@ -425,7 +417,8 @@ def main(argv=None):
                                   args.head_ref or pr.get("head", {}).get("sha") or "HEAD", args.checklist_path,
                                   args.pr_title if args.pr_title is not None else pr.get("title", ""), body)
         model = resolve_model(args.provider, args.model, args.repo_path)
-        raw = analyze_pr(args.provider, model, json.dumps(context, ensure_ascii=False))
+        raw = analyze_pr(args.provider, model, json.dumps(context, ensure_ascii=False),
+                         resolve_timeout(args.repo_path))
         # Keys are validated on their own and never affect the score or completeness.
         dependency_keys, key_notes = validate_dependency_keys(raw, context)
         assessment = validate_assessment(raw, context)

@@ -21,6 +21,6 @@
       "openai": "gpt-4.1-mini",
       "anthropic": "claude-haiku-5-5"
     },
-    "timeout_seconds": 120
+    "timeout_seconds": 300
   }
 }
