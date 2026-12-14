@@ -18,8 +18,8 @@ export type WorkspaceActions = {
   listProjects: () => Promise<WorkspaceProject[]>;
   loadState: (projectId: string) => Promise<WorkspaceState>;
   listStates: (projectId: string) => Promise<WorkspaceSnapshot[]>;
-  loadRangeStates: (projectId: string, snapshots: WorkspaceSnapshot[]) => Promise<WorkspaceState[]>;
-  generateReport: (input: GenerateReportInput) => Promise<string>;
-  generateSlides: (input: { report: string; automaticEffects: boolean }) => Promise<string>;
-  exportSlides: (input: { markdown: string; kind: ExportKind }) => Promise<void>;
+  loadRangeStates: (
+    projectId: string,
+    snapshots: WorkspaceSnapshot[],
+  ) => Promise<WorkspaceState[]>;
 };
