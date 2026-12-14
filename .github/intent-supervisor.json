@@ -17,7 +17,7 @@
   "ai": {
     "provider": "google",
     "models": {
-      "google": "gemini-3.5-flash-lite",
+      "google": "gemini-4-hydrogen",
       "openai": "gpt-4.1-mini",
       "anthropic": "claude-haiku-5-5"
     },
