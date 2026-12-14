@@ -84,8 +84,7 @@ export async function listProjectStates(projectId: string, fetchImpl: ApiFetch =
   const validEnvelope = isRecord(result) && result.project_id === projectId &&
     Array.isArray(result.snapshots) && typeof result.truncated === 'boolean';
 
-  if (!validEnvelope) throw new ReportError('invalid_response');
-  if (result.truncated) throw new ReportError('history_truncated');
+  if (!validEnvelope) throw new ReportError("invalid_response");
 
   const snapshots = result.snapshots as unknown[];
   if (snapshots.length === 0 || snapshots.length > HISTORY_LIMIT) {
