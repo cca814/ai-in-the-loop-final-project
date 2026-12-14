@@ -6,22 +6,33 @@ From the repository root, first run `cd slide-generator`.
 ## Automated checks
 
 ```sh
-node --test tests/*.test.ts tests/*.test.mjs
+npm test
 node node_modules/next/dist/bin/next typegen
 node node_modules/typescript/bin/tsc --noEmit --incremental false
 npm run lint
 ```
 
-The default suite currently runs 22 unit tests and skips the optional browser
-suite. These include the PPTX deck tests from main. Unit tests use schema examples
-and injected responses; they need no Firebase,
-Blob or AI credentials. They cover project/State validation, inclusive ranges,
-read concurrency, later-batch failures, cancellation, the shared range deadline
-and UTF-8 input limits.
+`npm test` runs every `tests/*.test.ts` and skips the optional browser suite. Unit
+tests use schema examples and injected responses; they need no Firebase, Blob or AI
+credentials, and no paid model is called. Run `next typegen` before TypeScript on a
+fresh checkout. `npm run build` also checks the production build, but needs the
+server environment from [README.md](README.md#run-it-locally).
 
-Run `next typegen` before TypeScript on a fresh checkout. `npm run build` also
-checks the production build, but needs the server environment from
-[README.md](README.md#run-it-locally).
+Coverage:
+
+- **Project API client and State ranges:** project/State validation, inclusive ranges, read concurrency, later-batch failures, cancellation, the shared range deadline and UTF-8 input limits.
+- **Slides** (`tests/deck.test.ts`):
+  - the schema accepts the example and rejects broken decks;
+  - `schemas/slide.schema.json` matches `lib/deck/schema.ts`;
+  - every layout has a schema and an arrangement;
+  - every example slide fits its page, and long text is set smaller or reported;
+  - slide text cannot add markup or scripts to the web slides;
+  - the PPTX keeps escaped text, links and the theme font and colors;
+  - the ZIP holds `index.html` and every font it names;
+  - the layout variety rules and the deck checks.
+- **Slide generation** (`tests/slides.test.ts`): the outline and deck steps, sending problems back for retries, rejecting decks that still have hard problems, and keeping decks with only variety problems.
+
+`npm run test:api` checks the deployed or local API end to end, including saving and replacing a project's report, checking report generation's input, and exporting its slides as PPTX, ZIP and web slides; see [the API tests](tests/api-test.ts). It does not call the model: it writes `slide.json` to Firestore and Blob directly, so it needs a running server and the Firebase and Blob values as well as `INGEST_TOKEN`. It creates and deletes test data; see the [API test instructions](README.md#run-the-api-tests).
 
 ## Optional browser regressions
 
@@ -46,6 +57,26 @@ Every API call is intercepted, including report generation. This checks manual
 drafts, 200 distinct nodes, keyboard selection, ordered range payloads, State
 details/retry, oversized input and latest-only fallback for truncated histories.
 
+## Comparing the two slide formats
+
+The web slides and the PPTX should look the same. To compare them:
+
+```sh
+npx playwright install chromium   # once
+npm run visual:diff               # or: npm run visual:diff -- my-deck.json out-folder --max 0.05
+```
+
+The script draws each slide of [`schemas/examples/slide.json`](schemas/examples/slide.json) twice:
+
+- the web slides, with Chromium;
+- the PPTX, with LibreOffice (`soffice`) and `pdftoppm`.
+
+For each slide it writes the web image, the PPTX image and their difference side by side to `.visual-diff/`, and prints the share of pixels that differ. It needs Noto Sans TC or Noto Sans CJK TC installed for LibreOffice (on Ubuntu: `fonts-noto-cjk`).
+
+Expect a few percent per slide. Most of it is a shift of a pixel or two, plus LibreOffice's extra space between Chinese and Latin text, which PowerPoint does not add. Open the PPTX in PowerPoint as well after changes to `lib/deck/`.
+
+After changing [`lib/deck/theme.ts`](lib/deck/theme.ts) or upgrading `@marp-team/marp-core`, run `npm run theme:tokens` to measure the theme again for the PPTX.
+
 ## Manual acceptance
 
 Configure Firebase, Blob and one AI provider using [README.md](README.md), start
@@ -59,9 +90,9 @@ Configure Firebase, Blob and one AI provider using [README.md](README.md), start
 6. With more than 200 States, the notice must explain that only the latest State is available. With input over 1,000,000 UTF-8 bytes, generation must stop and preserve the draft.
 7. Selecting another project disables generation until it is loaded. A failed load preserves existing content; a successful load clears it after confirmation. Reload the project to include newly submitted States.
 
-Storage API integration tests are separate: `npm run test:api` needs a running
-server and valid Firebase/Blob/ingest settings. It creates and deletes test data;
-see the [API test instructions](README.md#run-the-api-tests).
+The slide API is not yet connected to the editor, so its presentation controls are
+not part of this checklist. Check the slide endpoints with `npm run test:api` and the
+requests in [API.md](API.md#report-and-slides).
 
 ## Verification limits
 
@@ -70,7 +101,6 @@ build have passed. Injected-response tests do not prove live AI/database correct
 Live AI generation with a large State range and macOS/Safari remain unverified.
 The input byte cap is not a model token budget. Mobile is outside the agreed scope.
 
-The old Slidev tests and renderer have been removed. Legacy slide generation,
-playback and export APIs return `501 not_implemented`. The separate
-`GET /api/reports/render` API supports saved `slide.json` to PPTX; see [API.md](API.md#get-apireportsrender).
-The report editor is not connected to this rendering API yet.
+The old Slidev tests and renderer have been removed, and so have the legacy
+`/api/reports/*` endpoints. Until the editor is switched to the report and slide
+API, its generate, slide and export controls fail.

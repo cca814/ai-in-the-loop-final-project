@@ -3,7 +3,7 @@
 The Slide Generator stores Project State snapshots and reports, and serves them over HTTP. The Markdown and JSON files (each snapshot's `content`, `report.md` and `slide.json`) are stored as private files in Vercel Blob; Firestore keeps the other fields and the path to each file. The API reads and writes both, so callers never deal with Blob directly.
 
 - **GitHub Actions** (Intent Supervisor) submit a snapshot after each merged PR.
-- **The frontend** reads projects, the current state and the snapshot history, and saves and opens reports, each made of a `report.md` and a `slide.json`.
+- **The frontend** reads projects, the current state and the snapshot history, drafts and saves each project's report (`report.md`), makes slides from it (`slide.json`), and shows or downloads them.
 
 The format of a snapshot is defined in [`schemas/project_state.schema.json`](schemas/project_state.schema.json) and explained field by field in [`schemas/README.md`](schemas/README.md). Example snapshots are in [`schemas/examples/`](schemas/examples/).
 
@@ -16,12 +16,15 @@ The format of a snapshot is defined in [`schemas/project_state.schema.json`](sch
 | `GET` | `/api/projects/{projectId}/state` | Frontend, GitHub Actions | None |
 | `GET` | `/api/projects/{projectId}/states` | Frontend | None |
 | `GET` | `/api/projects/{projectId}/states/{eventId}` | Frontend | None |
-| `POST` | `/api/projects/{projectId}/reports` | Frontend | None |
-| `GET` | `/api/projects/{projectId}/reports` | Frontend | None |
-| `GET` | `/api/projects/{projectId}/reports/{reportId}` | Frontend | None |
-| `PUT` | `/api/projects/{projectId}/reports/{reportId}` | Frontend | None |
-| `GET` | `/api/reports/render?projectId=...&reportId=...&format=pptx` | Frontend | None |
+| `POST` | `/api/projects/{projectId}/report/generate` | Frontend | None |
+| `GET` | `/api/projects/{projectId}/report` | Frontend | None |
+| `PUT` | `/api/projects/{projectId}/report` | Frontend | None |
+| `POST` | `/api/projects/{projectId}/slide/generate` | Frontend | None |
+| `GET` | `/api/projects/{projectId}/slide/export?format=zip\|pptx` | Frontend | None |
+| `GET` | `/slides/{projectId}` | Browser | None |
 | `GET` | `/api/health` | Anyone | None |
+
+The old `/api/reports/*` endpoints are removed. The current editor still calls them and is being switched to the endpoints above.
 
 ## Conventions
 
@@ -215,116 +218,141 @@ Returns one full snapshot, in the same format as the POST body.
 | `404` | `{ "error": "state_not_found" }` |
 | `500` | `{ "error": "content_not_found" }`: the snapshot exists but its Markdown file is missing from Blob. |
 
-### Reports
+### Report and slides
 
-A report has a name and two files that are always generated and saved together: `report.md`, the report text, and `slide.json`, the slides made from it. They are stored as `reports/{projectId}/{reportId}/report.md` and `slide.json` in Vercel Blob.
+Each project keeps **one** report and **one** set of slides:
 
-Only the latest files are kept. Each save overwrites both files, and earlier versions cannot be read back. If two tabs save the same report, the last save wins.
+- `report.md`: the report, written from a range of snapshots and edited by the user.
+- `slide.json`: the slides made from that report. It follows [`schemas/slide.schema.json`](schemas/slide.schema.json); see [`schemas/examples/slide.json`](schemas/examples/slide.json). The API never returns it; the frontend shows the slides through `GET .../slide/export`.
 
-### `POST /api/projects/{projectId}/reports`
+The slides always belong to the saved report: generating a new report or saving the report deletes them. Both files are stored in Vercel Blob under `reports/{projectId}/{revision}/`, where `revision` is a new id made on every save, and the project's Firestore document points at the current folder, along with the range the report was written from. Earlier versions cannot be read back. If two tabs save the same project's report, the last save wins. None of these endpoints needs a token, so anyone who can reach the API can replace a project's report or start a model call.
 
-Saves a new report and returns its `id`. Use this the first time a report is saved, and `PUT` with the `id` after that.
+The usual order is: `POST .../report/generate` → the user reviews and edits → `PUT .../report` if the text changed → `POST .../slide/generate` → `GET .../slide/export`.
 
-Request body, at most 800 KB:
+### `POST /api/projects/{projectId}/report/generate`
+
+Writes a report from a range of the project's snapshots and **saves it** as the project's report, replacing the old report and deleting its slides. If generation fails, nothing changes.
+
+Request body:
 
 ```json
 {
-  "name": "Week 12 progress report",
-  "report": "# Progress\n\n...",
-  "slide": { "version": 1, "pages": [{ "title": "Progress", "bullets": ["Email login is done"], "notes": "...", "sources": [] }] }
+  "brief": "Focus on the login work, for a non-technical audience.",
+  "from_event_id": "gh-run-1001",
+  "to_event_id": "gh-run-1003"
 }
 ```
 
-| Field | Rule |
-| --- | --- |
-| `name` | 1 to 200 characters. Names do not need to be unique. |
-| `report` | The Markdown text of `report.md`. It may be empty. |
-| `slide` | The contents of `slide.json`. It must follow [`schemas/slide.schema.json`](schemas/slide.schema.json); see [`schemas/examples/slide.json`](schemas/examples/slide.json). |
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `from_event_id`, `to_event_id` | Yes | The first and last snapshot of the range, as `GET .../states` lists them. Both are included, and they may be the same snapshot. |
+| `brief` | No | The audience, language, focus and structure. An empty or missing brief uses a default. At most 4,000 characters. |
 
-All three fields are required.
-
-Responses:
-
-| Status | Body |
-| --- | --- |
-| `201` | `{ "id": "a28wfupxRbAdrEYPyYro", "name": "Week 12 progress report", "updated_at": "2026-12-02T10:54:02.680Z" }` |
-| `400` | `{ "error": "invalid_json" }` |
-| `400` | `{ "error": "invalid_report", "details": [ ... ] }`: a field is missing or breaks a rule above, or there is an extra field. Problems in `slide` start with `/slide`, such as `"/slide/pages/0 must have required property 'notes'"`. |
-| `404` | `{ "error": "project_not_found" }` |
-| `413` | `{ "error": "payload_too_large" }` |
-
-### `GET /api/projects/{projectId}/reports`
-
-Lists the project's reports, most recently updated first. Items have no files; it reads only Firestore. To read the files, call `GET /api/projects/{projectId}/reports/{reportId}`.
+The server reads every snapshot in the range itself, in the order `GET .../states` lists them: at most 200 snapshots and 1,000,000 bytes of JSON.
 
 Response `200`:
 
 ```json
-{
-  "reports": [
-    {
-      "id": "a28wfupxRbAdrEYPyYro",
-      "name": "Week 12 progress report",
-      "updated_at": "2026-12-02T10:54:02.680Z"
-    }
-  ]
-}
+{ "report": "# Week 12 progress\n\n..." }
 ```
 
 | Status | Body |
 | --- | --- |
-| `404` | `{ "error": "project_not_found" }` |
+| `400` | `{ "error": "invalid_json" }` |
+| `400` | `{ "error": "invalid_request" }`: an event id is missing or not valid, or `brief` is not text or is too long. |
+| `400` | `{ "error": "invalid_range" }`: `from_event_id` comes after `to_event_id`. |
+| `404` | `{ "error": "project_not_found" }` or `{ "error": "state_not_found" }`: the project or one of the two snapshots does not exist. |
+| `413` | `{ "error": "too_many_states" }` or `{ "error": "request_too_large" }`: the range has more than 200 snapshots or 1,000,000 bytes. Choose a shorter range. |
+| `429` | `{ "error": "rate_limited" }` |
+| `500` | `{ "error": "content_not_found" }`, `{ "error": "not_configured" }` or another model provider error code. |
 
-### `GET /api/projects/{projectId}/reports/{reportId}`
+### `GET /api/projects/{projectId}/report`
 
-Returns one report with both files: `report` as text, and `slide` as the JSON object.
+Returns the saved report.
 
 Response `200`:
 
 ```json
-{
-  "id": "a28wfupxRbAdrEYPyYro",
-  "name": "Week 12 progress report",
-  "report": "# Progress\n\n...",
-  "slide": { "version": 1, "pages": [{ "title": "Progress", "bullets": ["Email login is done"], "notes": "...", "sources": [] }] },
-  "created_at": "2026-12-02T10:54:02.680Z",
-  "updated_at": "2026-12-02T10:54:02.680Z"
-}
+{ "report": "# Week 12 progress\n\n..." }
 ```
 
 | Status | Body |
 | --- | --- |
-| `404` | `{ "error": "report_not_found" }` |
-| `500` | `{ "error": "content_not_found" }`: the record exists but a file is missing from Blob. |
+| `404` | `{ "error": "project_not_found" }` or `{ "error": "report_not_found" }`: no report has been generated yet. |
+| `500` | `{ "error": "content_not_found" }`: the file is missing from Blob. |
 
-### `PUT /api/projects/{projectId}/reports/{reportId}`
+### `PUT /api/projects/{projectId}/report`
 
-Replaces the name and both files of a saved report. The body is the same as for `POST`, with all three fields.
+Saves the edited report, replacing the old one, and deletes its slides. The server does not compare the text with the saved report: the frontend calls this only when the user changed it.
+
+Request body:
+
+```json
+{ "report": "# Week 12 progress\n\n..." }
+```
+
+`report` is the Markdown text, non-empty and at most 200,000 characters.
 
 | Status | Body |
 | --- | --- |
-| `200` | `{ "id": "a28wfupxRbAdrEYPyYro", "name": "Week 12 progress report v2", "updated_at": "2026-12-02T11:00:00.000Z" }` |
+| `204` | No body. |
 | `400` | `{ "error": "invalid_json" }` |
-| `400` | `{ "error": "invalid_report", "details": [ ... ] }` |
-| `404` | `{ "error": "report_not_found" }` |
-| `413` | `{ "error": "payload_too_large" }` |
+| `400` | `{ "error": "invalid_report", "details": [ ... ] }`: `report` is missing, not text or empty. |
+| `404` | `{ "error": "project_not_found" }` |
+| `413` | `{ "error": "request_too_large" }` |
 
-### `GET /api/reports/render`
+### `POST /api/projects/{projectId}/slide/generate`
 
-Renders a saved report's `slide.json` from Blob. Only `format=pptx` is supported for now; it returns a PowerPoint file with one slide per page and the speaker notes. `POST` and `PUT` already reject a `slide.json` that does not follow [`schemas/slide.schema.json`](schemas/slide.schema.json), but reports saved before that check may not follow it, so it is checked again here.
+Makes slides from the **saved** report and saves them as the project's `slide.json`, replacing any earlier slides. There is no request body, and the response has none: show the slides with `GET .../slide/export`.
 
-```
-GET /api/reports/render?projectId=demo-app&reportId=a28wfupxRbAdrEYPyYro&format=pptx
-```
+The model first plans the deck, choosing a layout for each slide, then writes it. Each step is checked, and the problems found are sent back to the model to fix, up to twice per step:
 
-Response `200`: the file, with `Content-Type: application/vnd.openxmlformats-officedocument.presentationml.presentation`. `Content-Disposition` names it after the report: `filename` is always `report.pptx`, and `filename*` holds the report name, which may contain any language.
+- **Hard problems:** the deck breaks the schema, text does not fit on a slide, or a slide cites a link that is not in the report. A deck that still has them is rejected.
+- **Soft problems:** the layouts are too uniform, such as three slides in a row with the same layout. A deck with only these left is kept.
 
 | Status | Body |
 | --- | --- |
-| `400` | `{ "error": "unsupported_format", "formats": ["pptx"] }` |
-| `404` | `{ "error": "report_not_found" }` |
-| `422` | `{ "error": "invalid_slides", "message": "..." }`: the saved `slide.json` does not follow `slide.schema.json`. Only a report saved before the check was added can give this; save it again with a valid `slide`. |
-| `500` | `{ "error": "content_not_found" }`: the record exists but `slide.json` is missing from Blob. |
+| `204` | No body. The slides are saved. |
+| `404` | `{ "error": "project_not_found" }` or `{ "error": "report_not_found" }`: generate a report first. |
+| `409` | `{ "error": "report_changed" }`: the report was replaced while the slides were being made. Nothing was saved; generate again. |
+| `429` | `{ "error": "rate_limited" }` |
+| `500` | `{ "error": "content_not_found" }`, `{ "error": "not_configured" }` or another model provider error code. |
+| `502` | `{ "error": "invalid_model_output", "details": [ ... ] }`: the slides still had hard problems after the retries. |
+
+This can take a minute or more: it makes at least two model calls.
+
+### `GET /api/projects/{projectId}/slide/export`
+
+Draws the saved `slide.json` as a download. A `404 slide_not_found` means the project has no slides yet, so the frontend can use this to tell whether to offer **Generate slides**. To show the slides in the browser, open [`/slides/{projectId}`](#get-slidesprojectid).
+
+```
+GET /api/projects/demo-app/slide/export?format=zip
+```
+
+| `format` | Response |
+| --- | --- |
+| `zip` | `application/zip`: a `presentation/` folder with `index.html` and the font files. It opens offline in a browser. |
+| `pptx` | `application/vnd.openxmlformats-officedocument.presentationml.presentation`: editable text boxes and shapes, laid out like the web slides. |
+
+For `zip` and `pptx`, `Content-Disposition` names the file after the deck title: `filename` is always `slides.zip` or `slides.pptx`, and `filename*` holds the title, which may contain any language.
+
+| Status | Body |
+| --- | --- |
+| `400` | `{ "error": "unsupported_format", "formats": ["pptx", "zip"] }` |
+| `404` | `{ "error": "project_not_found" }` or `{ "error": "slide_not_found" }`: generate slides first. |
+| `413` | `{ "error": "export_too_large" }`: the file would be over the 4.5 MB a Vercel function may return. |
+| `422` | `{ "error": "invalid_slides", "message": "..." }`: the saved `slide.json` does not follow `slide.schema.json` (one made before a schema change). Generate the slides again. |
+
+### `GET /slides/{projectId}`
+
+The saved slides as a page to open in the browser, such as in a new tab. It is not under `/api`, so the address the user sees is a plain page URL. Arrow keys move between slides and F toggles full screen. The page loads Noto Sans TC from the site's `/fonts/`, and a `Content-Security-Policy` header lets it load nothing else.
+
+| Status | Body |
+| --- | --- |
+| `200` | `text/html`: the slides. |
+| `404` | Plain text: the project does not exist, or it has no slides yet. |
+| `422` | Plain text: the saved slides were made before a schema change. Generate them again. |
+| `413` | `{ "error": "export_too_large" }`, as for the export. |
 
 ### `GET /api/health`
 
@@ -346,10 +374,12 @@ Response `200`:
 | Show a project's current state | `GET /api/projects/{projectId}/state`, then render `content` as Markdown |
 | List what was merged in a reporting period | `GET /api/projects/{projectId}/states?from=...&to=...`, then read each `pull_request` |
 | Open one snapshot from the list | `GET /api/projects/{projectId}/states/{eventId}` |
-| Save a generated report and its slides for the first time | `POST /api/projects/{projectId}/reports`, then keep the returned `id` |
-| Save them again | `PUT /api/projects/{projectId}/reports/{reportId}` |
-| List saved reports by name | `GET /api/projects/{projectId}/reports` |
-| Open a saved report | `GET /api/projects/{projectId}/reports/{reportId}` |
+| Write and save a report for a range | `POST /api/projects/{projectId}/report/generate` |
+| Open a project's saved report | `GET /api/projects/{projectId}/report` |
+| Save the edited report | `PUT /api/projects/{projectId}/report`, only if the text changed |
+| Make slides from the saved report | `POST /api/projects/{projectId}/slide/generate` |
+| Show the slides in the browser | Open `/slides/{projectId}` in a new tab |
+| Download the slides | `GET /api/projects/{projectId}/slide/export?format=zip` or `format=pptx` |
 
 ```ts
 const params = new URLSearchParams({
@@ -361,17 +391,17 @@ const { snapshots, truncated } = await res.json();
 ```
 
 ```ts
-// First save: create the report and keep its id. report is the Markdown text,
-// slide is the slide.json object.
-const created = await fetch(`/api/projects/${projectId}/reports`, {
-  method: "POST",
-  body: JSON.stringify({ name, report, slide }),
-});
-const { id } = await created.json();
+const project = `/api/projects/${projectId}`;
+const json = { "Content-Type": "application/json" };
 
-// Later saves: replace both files of the same report.
-await fetch(`/api/projects/${projectId}/reports/${id}`, {
-  method: "PUT",
-  body: JSON.stringify({ name, report, slide }),
-});
+// Generate (and save) a report for the selected range, then save the user's edits.
+const range = { from_event_id: first.event_id, to_event_id: last.event_id };
+const { report } = await (await fetch(`${project}/report/generate`, { method: "POST", headers: json, body: JSON.stringify({ brief, ...range }) })).json();
+if (edited !== report) {
+  await fetch(`${project}/report`, { method: "PUT", headers: json, body: JSON.stringify({ report: edited }) });
+}
+
+// Slides from the saved report, then show them.
+await fetch(`${project}/slide/generate`, { method: "POST" });
+window.open(`/slides/${projectId}`, "_blank", "noopener");
 ```

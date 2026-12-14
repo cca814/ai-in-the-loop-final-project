@@ -1,7 +1,7 @@
 // lib/ai/index.ts
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createAnthropic } from "@ai-sdk/anthropic";
-import { generateText, type LanguageModel } from "ai";
+import { generateText, Output, type LanguageModel } from "ai";
 import type { AIProvider } from "./type";
 import { AIConfigurationError } from "./errors";
 
@@ -64,6 +64,19 @@ export default function getAIClient(): AIProvider {
       }
 
       return text;
+    },
+
+    async generateObject({ system, messages, signal, schema, schemaName, schemaDescription }) {
+      // Throws NoObjectGeneratedError when the output does not match the schema.
+      const { output } = await generateText({
+        model: languageModel,
+        system,
+        messages,
+        output: Output.object({ schema, name: schemaName, description: schemaDescription }),
+        abortSignal: signal,
+        maxOutputTokens: 16383,
+      });
+      return output;
     },
   };
 

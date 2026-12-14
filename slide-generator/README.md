@@ -2,7 +2,7 @@
 
 Report editor: [setup and workflow](#report-workflow).
 
-The Slide Generator stores the Project State snapshots that the Intent Supervisor submits after each merged PR, and the reports that users save, each a `report.md` with its `slide.json`. The Markdown and JSON files are kept in Vercel Blob and the other data in Firestore, served by a Next.js API described in [API.md](API.md).
+The Slide Generator stores the Project State snapshots that the Intent Supervisor submits after each merged PR, and one saved report per project, a `report.md` with the `slide.json` made from it. It turns the report into slides that can be viewed in the browser or downloaded as offline web slides or a PowerPoint file. The Markdown and JSON files are kept in Vercel Blob and the other data in Firestore, served by a Next.js API described in [API.md](API.md).
 
 - **Production:** <https://ai-in-the-loop-final.aronchiang.com/reports>
 - **Health check:** <https://ai-in-the-loop-final.aronchiang.com/api/health> returns `{"ok":true,"firestore":true}` when the server can reach Firestore.
@@ -69,14 +69,14 @@ curl -s "$P/states"; echo   # one line per merged PR, oldest first
 curl -s "$P/state"; echo    # the latest snapshot, with its Markdown content
 ```
 
-**3. Save a report and open it again:**
+**3. Save the project's report and read it back:**
 
 ```bash
-curl -s -X POST "$P/reports" -d '{"name":"Test report","report":"# Hello","slide":{"pages":[]}}'; echo
-curl -s "$P/reports"; echo
+curl -s -X PUT "$P/report" -H 'content-type: application/json' -d '{"report":"# Hello"}' -o /dev/null -w '%{http_code}\n'   # 204
+curl -s "$P/report"; echo   # {"report":"# Hello"}
 ```
 
-The first command returns the new report's `id`. Open it, with both files, using `curl -s "$P/reports/<id>"`.
+Each project keeps one report. Generating a report (`POST $P/report/generate`) or slides (`POST $P/slide/generate`) calls the model, so neither is part of this check.
 
 ### Run the API tests
 
@@ -87,7 +87,7 @@ cd slide-generator
 npm run test:api
 ```
 
-[`tests/api-test.mjs`](tests/api-test.mjs) runs 18 checks through the whole flow: submitting snapshots (including a resubmission, an out-of-order snapshot and invalid ones), listing and reading them, and saving, listing, overwriting and opening a report. Each run uses a new project, `api-test-<time>`, and deletes it from Firestore and its files from Blob when it finishes. Expected result: `pass 18`, `fail 0`.
+[`tests/api-test.ts`](tests/api-test.ts) runs 18 checks through the whole flow: submitting snapshots (including a resubmission, an out-of-order snapshot and invalid ones), listing and reading them, and saving, listing, overwriting and opening a report. Each run uses a new project, `api-test-<time>`, and deletes it from Firestore and its files from Blob when it finishes. Expected result: `pass 18`, `fail 0`.
 
 To test the deployed site, run `BASE_URL=https://slide-generator-delta.vercel.app npm run test:api`. This needs the production `INGEST_TOKEN` in `.env.local`.
 
@@ -112,9 +112,9 @@ Every push to `main` that changes `slide-generator/` is deployed to Vercel produ
 | Path | Contents |
 | --- | --- |
 | `app/api/` | The API routes |
-| `lib/` | Firestore and Blob access, and request validation |
-| `tests/api-test.mjs` | The API tests |
-| `schemas/` | The Project State JSON Schema, its field guide and example snapshots |
+| `lib/` | Firestore and Blob access, request validation, and slide generation and rendering |
+| `tests/api-test.ts` | The API tests |
+| `schemas/` | The Project State and slide JSON Schemas, their field guide and examples |
 | `API.md` | Input and output of every endpoint |
 
 ## Report workflow
@@ -154,6 +154,24 @@ Changing the period preserves the draft but requires regeneration before creatin
 slides from a generated report. A report entered into an empty editor has no generated period to invalidate.
 Loading another project or regenerating an existing report asks for confirmation.
 
+### Slides (API only)
+
+The slide API is not yet connected to the editor: its presentation controls still call the legacy routes below. Use the endpoints in [API.md](API.md#report-and-slides) directly, or `npm run test:api`.
+
+`slide.json` holds the slides; see [the field guide](schemas/README.md#slidejson). Each slide uses one of 13 layouts, such as bullets, comparison, metrics, timeline or status. `POST /api/projects/{id}/slide/generate` makes them from the project's saved report: the model plans the deck, choosing a layout for each slide, then writes it. Two tools draw it:
+
+| Format | Tool | Result |
+| --- | --- | --- |
+| Web slides (new tab, or ZIP) | [marp-core](https://github.com/marp-team/marp-core) with Marp's uncover theme | A page with the Noto Sans TC font files; arrow keys move between slides, F toggles full screen |
+| PowerPoint | [PptxGenJS](https://gitbrent.github.io/PptxGenJS/) | Editable text boxes and shapes |
+
+They look the same because they share two sources:
+
+- **Arrangement:** [`lib/deck/layout.ts`](lib/deck/layout.ts) places every box of every slide. Both renderers draw those boxes.
+- **Style:** Marp's uncover theme, with the font set to Noto Sans TC ([`lib/deck/theme.ts`](lib/deck/theme.ts)). The PPTX reads uncover's colors, sizes and spacing from [`lib/deck/uncover-tokens.json`](lib/deck/uncover-tokens.json), which `npm run theme:tokens` measures from the theme in Chromium.
+
+Line breaks can still differ slightly, because browsers and PowerPoint wrap text differently. The PPTX names Noto Sans TC; on a computer without it, PowerPoint substitutes another font. See [docs/slide-generation.md](../docs/slide-generation.md) for how it works.
+
 Limits:
 
 - The history API lists at most 200 States. If truncated, only the latest State is enabled, with a notice.
@@ -163,11 +181,10 @@ Limits:
 
 ### Presentation status
 
-The old Slidev renderer and its nested packages have been removed. Presentation
-controls remain visible, but the legacy slide generation, playback and export APIs
-return `501 not_implemented`. The separate `GET /api/reports/render` API renders
-a saved `slide.json` as PPTX; see [API.md](API.md#get-apireportsrender). It is not
-yet connected to the editor. No Chromium installation is needed for this workflow.
+The old Slidev renderer and its nested packages have been removed, and so have the
+legacy `/api/reports/*` endpoints. The editor's report, slide and export controls
+call those removed endpoints until it is switched to the report and slide API above.
+No Chromium installation is needed on the server.
 
 ### Checks and code
 
@@ -177,6 +194,11 @@ For local production mode, run `npm run build`, then `npm start` inside `slide-g
 
 - `components/`: report editor, timeline and State details.
 - `app/`: page entry, browser API adapter and workspace types/errors.
-- `app/api/reports/generate/`: report generation endpoint.
+- `app/api/projects/[projectId]/report/`: generate, read and save the project's report.
+- `app/api/projects/[projectId]/slide/`: make slides from the saved report, and export them.
 - `lib/ai/`: shared Gemini/Claude calls; `lib/reports/prompt.ts`: report prompt.
+- `lib/store/`: the saved report and slides in Firestore and Blob, and the States of a range.
+- `lib/slides/`: the slide prompts and the two-step slide generation with checks and retries.
+- `lib/deck/`: the slide schema, layouts, arrangement and the Marp, ZIP and PPTX renderers.
+- `scripts/`: schema generation, theme measurement, the visual comparison, and copying the fonts to `public/fonts` (run by `npm run dev` and `npm run build`).
 - `tests/`: tests and fixtures. Storage API contracts are in [API.md](API.md).
