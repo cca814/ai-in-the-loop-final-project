@@ -24,7 +24,8 @@ from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from checklist_generator import API_KEYS, collect_context  # noqa: E402
-from ai_config import DEFAULT_MODELS, resolve_model, resolve_provider  # noqa: E402
+from ai_config import (DEFAULT_MODELS, GEMINI_MAX_OUTPUT_TOKENS, gemini_texts,  # noqa: E402
+                       resolve_model, resolve_provider, resolve_timeout)
 
 GENERATOR_NAME = "intent-supervisor"
 GENERATOR_VERSION = "0.1.0"
@@ -122,7 +123,7 @@ def merged_diff(repo_path, merge_sha):
     return diff
 
 
-def call_llm(provider, model, instructions, user_input):
+def call_llm(provider, model, instructions, user_input, timeout):
     key = env(API_KEYS[provider])
     if not key:
         raise ValueError(f"Missing {API_KEYS[provider]}.")
@@ -144,7 +145,7 @@ def call_llm(provider, model, instructions, user_input):
         payload = {
             "systemInstruction": {"parts": [{"text": instructions}]},
             "contents": [{"role": "user", "parts": [{"text": user_input}]}],
-            "generationConfig": {"maxOutputTokens": 8192},
+            "generationConfig": {"maxOutputTokens": GEMINI_MAX_OUTPUT_TOKENS},
         }
     elif provider == "anthropic":
         url = "https://api.anthropic.com/v1/messages"
@@ -158,7 +159,7 @@ def call_llm(provider, model, instructions, user_input):
     else:
         raise ValueError(f"Unsupported provider: {provider}")
     req = request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers)
-    with request.urlopen(req, timeout=120) as response:
+    with request.urlopen(req, timeout=timeout) as response:
         data = json.load(response)
     if provider == "openai":
         if data.get("status") != "completed":
@@ -171,16 +172,7 @@ def call_llm(provider, model, instructions, user_input):
             if block.get("type") == "output_text"
         ]
     elif provider == "google":
-        candidates = data.get("candidates", [])
-        if data.get("promptFeedback", {}).get("blockReason"):
-            raise ValueError("Gemini blocked the prompt.")
-        if not candidates or candidates[0].get("finishReason") != "STOP":
-            raise ValueError("Gemini response did not complete or was blocked.")
-        texts = [
-            part.get("text", "")
-            for part in candidates[0].get("content", {}).get("parts", [])
-            if not part.get("thought")
-        ]
+        texts = gemini_texts(data)
     else:
         if data.get("stop_reason") != "end_turn":
             raise ValueError("Claude response did not complete.")
@@ -246,7 +238,7 @@ def generate_content(provider, model, previous_content, repo_path):
         },
         ensure_ascii=False,
     )
-    return clean_markdown(call_llm(provider, model, INSTRUCTIONS, user_input))
+    return clean_markdown(call_llm(provider, model, INSTRUCTIONS, user_input, resolve_timeout(repo_path)))
 
 
 def submit(api_url, token, project_id, generate, http=http_json, log=print):
