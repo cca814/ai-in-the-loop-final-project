@@ -1,177 +1,177 @@
 # Intent Supervisor
 
-## 1. Purpose and Design Status
+## 1. Purpose
 
-Intent Supervisor helps software teams recognize when a pull request (PR) has consequences beyond its immediate code changes. It connects implementation changes to the project's documented intent and gives reviewers and supervisors enough context to decide whether additional coordination is needed.
+Intent Supervisor helps a team notice when a pull request (PR) has consequences beyond its own code. A PR can look small while it changes a public contract, goes against a recorded decision or creates work for another member. The author and the first reviewer often miss this, because they check whether the code is correct, not what else it changes.
 
-A PR can look small while changing a public contract, invalidating a design decision, or creating work for another team. These effects can be missed when both the author and the initial reviewer focus on local correctness. Intent Supervisor makes those effects explicit through a two-stage review pipeline.
+Intent Supervisor runs as GitHub Actions on every PR to `main`. It compares the change with a checklist built from the project's own documents, scores how significant the change is, asks the right owners to review it, and can hold the merge until one of them approves. After the PR is merged, it writes a new Project State for the [Slide Generator](slide-generator.md).
 
-The original two-stage pipeline was recorded in the [Decisions Log](../DECISIONS.md). This document incorporates author self-assessment, discrepancy alerts, and downstream team acknowledgment into the core workflow. Detailed schemas, scoring dimensions, thresholds, and operational rules are proposed defaults, not finalized implementation decisions or claims about existing functionality.
+AI writes the checklist, judges each item against the diff, and writes the Project State. Code decides the score, the routing and the merge gate, so the same AI answer always leads to the same action (§6). People still review the code, settle unclear intent and accept changes to the project's direction.
 
-## 2. Goals and Scope
+The original two-stage design is in the [Decisions Log](../DECISIONS.md#2026-11-07--intent-supervisor-discussion).
 
-The core workflow should:
+## 2. Pipeline
 
-- Summarize what a PR changes and explain how it relates to existing specifications and decisions.
-- Identify potentially significant changes with evidence that a reviewer can inspect.
-- Assess broader codebase impact before the PR is merged.
-- Compare AI impact scores with author self-assessments and flag meaningful discrepancies.
-- Obtain acknowledgment from affected downstream teams when configured thresholds are met.
-- Route significant changes to the appropriate people through notifications, additional review, or a merge block.
-- Preserve the reasoning behind assessments so humans can question and correct them.
+| Step | Workflow | Runs on | What it does |
+| --- | --- | --- | --- |
+| Checklist | `significant-change-checklist-generator.yaml` | Every push to `main`, and every PR to `main` when no checklist exists for the current `main` | Builds the Significant Criteria Checklist from the project's Markdown files (§3) |
+| Stage 1 | `significant-change-detector.yaml`, called by the checklist workflow | Every PR to `main` that is opened, updated or reopened | Judges each checklist item against the PR's diff and scores the PR (§4) |
+| Stage 2 | `impact-router.yaml`, called after Stage 1, and on every review submitted or dismissed | The same PRs | Requests owner reviews and sets the merge gate (§5) |
+| Project State | `project-state-uploader.yaml` | A PR merged into `main` | Writes the new Project State and sends it to the Slide Generator (§7) |
 
-The initial scope is PR-based analysis. Issue analysis, commit-only workflows, automatic code repair, and automatic merging are outside this document's core workflow.
+All PR runs share one concurrency group, `significant-change-checklist-main`, so they run one at a time across all PRs. PRs from forks are skipped, because their runs have no secrets. Editing only a PR's description does not start a new run.
 
-AI provides summaries and assessments. Humans remain responsible for reviewing implementation correctness, resolving ambiguous intent, and accepting changes to project direction.
+## 3. Checklist
 
-## 3. Stage 1: PR Summary and Checklist Completion
+`scripts/checklist_generator.py` reads every tracked Markdown file on `main` (at most 16,000 characters per file and 120,000 in total) and asks the model for 10 to 30 checklist items about future changes to the project's goals, decisions and components. Each item has this format; an item in any other format makes Stage 1 fail:
 
-### 3.0 Prerequisite: Checklist Generation
+```text
+- [ ] [Level N | Dimension] Question — Why it matters (source: path/to/document.md)
+```
 
-The Significant Criteria Checklist is generated in advance, before Stage 1 analyzes an individual PR. It defines the criteria used to identify significant changes across PRs. Stage 1 consumes this existing checklist, summarizes the PR, and checks the items that apply to the change.
+| Level | Meaning |
+| --- | --- |
+| 1 | Cosmetic or internal details |
+| 2 | Small, local behavior changes |
+| 3 | User-facing functionality or changes across modules |
+| 4 | Breaking interfaces, security or data migrations, or large operational impact |
+| 5 | Project direction, architecture, requirements, or major dependency changes |
 
-Checklist generation uses the project's specifications and agreed significance criteria to define reusable items. Each item should have a stable identifier, an impact dimension, and a clear question or condition. The generation mechanism and update policy remain to be defined.
+The model chooses the dimension as free text, such as "architecture" or "data compatibility". The checklist is stored for each `main` commit and built again only when `main` changes, so every PR against the same `main` is judged with the same items. Items are numbered C1, C2… in the order they appear, so the numbers change between checklist versions; the `main` commit in the file name and in `<!-- main-commit -->` identifies the version.
 
-The following dimensions illustrate possible checklist content to define during preparation:
+## 4. Stage 1: Judging the PR
 
-| Dimension        | Checklist question                                                                        | Example evidence                                                   |
-| ---------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `public_api`     | Does the change alter a contract used by external consumers?                              | Routes, request and response schemas, exported interfaces.         |
-| `security`       | Does it change authentication, authorization, or handling of sensitive data?              | Permission checks, credential handling, access policies.           |
-| `data`           | Does it change stored data, schema compatibility, or migration requirements?              | Schema definitions, migrations, persistence logic.                 |
-| `architecture`   | Does it change component boundaries, major dependencies, or established design decisions? | Dependency configuration, service interactions, decision records.  |
-| `operations`     | Does it affect deployment, configuration, reliability, or runtime cost?                   | Deployment files, configuration defaults, resource usage.          |
-| `product_intent` | Does it change requirements, supported workflows, or project scope?                       | Acceptance criteria, user-facing behavior, documented commitments. |
+### 4.1 Inputs
 
-These dimensions are a starting point for team discussion, not a finalized scoring rubric. The generated checklist should be versioned so each PR assessment records which criteria were applied.
+`scripts/significant_change_detector.py` sends the model the checklist, the PR's title and description, and the diff. Project documents reach Stage 1 only through the checklist. The prompt tells the model to treat all of this as evidence, never as instructions.
 
-### 3.1 Trigger
+### 4.2 What the model returns
 
-Stage 1 runs automatically when a PR is opened or updated. Changes to the diff or the author's description may affect the analysis, so both should be considered when defining update triggers.
+For each item, the model returns a status, a reason and evidence:
 
-### 3.2 Inputs
+| Status | Meaning |
+| --- | --- |
+| `matched` | The diff meets the item. Needs at least one exact quote from the diff, with its file path. |
+| `not_matched` | The item was checked and does not apply. |
+| `unknown` | The evidence is not enough to decide, for example a binary file or a diff that was cut short. |
 
-| Input                   | Information used                                                                                                                                            |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pre-generated checklist | The existing significance criteria, item identifiers, and checklist version to apply to the PR.                                                             |
-| PR metadata             | Title, description, author, base revision, and head revision.                                                                                               |
-| Author self-assessment  | Expected impact score for each dimension, with any explanation supplied in the PR template.                                                                 |
-| PR changes              | Changed files and diff, including additions, modifications, and deletions.                                                                                  |
-| Existing specifications | Relevant instructions, requirements, architectural decisions, and public behavior documented in files such as `AGENTS.md`, `DECISIONS.md`, and `README.md`. |
+It also returns a summary, a list of unknowns outside the checklist, and up to 20 `dependency_keys`: names in the diff that other code may use (§5.3). The prompt tells the model not to score.
 
-Existing intent should normally be read from the base revision. Proposed documentation changes in the PR should be analyzed as changes to that intent, so a PR cannot silently redefine the baseline against which it is assessed.
+### 4.3 What the code checks and decides
 
-Missing, outdated, or contradictory documentation should be reported as a limitation. The system should not invent a requirement to fill the gap.
+- **Evidence.** Every quote must appear in the diff of the file it names. A `matched` item with no valid quote becomes `unknown`.
+- **Score.** The highest level among matched items, times 20 (0 to 100). A weighted match percentage is reported as well.
+- **Significant.** Yes when a matched item is at Level 4 or higher.
+- **Inconclusive.** When no item at Level 4 or higher matched, but at least one item at Level 4 or higher is `unknown`. Lower-level unknowns and free-text limitations are still reported, but they cannot make the result inconclusive, because they cannot change it.
 
-### 3.3 Processing
+Stage 1 posts its report as a PR comment and stores `report.json` for Stage 2.
 
-1. Load the pre-generated checklist and record its version.
-2. Identify the behavior, interfaces, and documentation changed by the PR.
-3. Locate the existing specifications and decisions relevant to those changes.
-4. Summarize the author's stated purpose separately from the behavior observed in the diff, including any discrepancy with documented intent.
-5. Evaluate each existing checklist item against the PR and relevant specifications. Check applicable items, leave non-applicable items unchecked, and explicitly mark unresolved items as `unknown`.
-6. Attach evidence and a brief explanation to each finding, capturing author self-assessment scores and marking missing responses explicitly.
-7. Return the PR Summary and the completed checklist for Stage 2, carrying unresolved questions and author scores forward for further investigation and comparison.
+## 5. Stage 2: Routing and the merge gate
 
-Stage 1 is an initial assessment. It should distinguish observed facts from hypotheses that require broader codebase inspection. It does not generate or rewrite checklist criteria for each PR. If the checklist is missing, report the prerequisite as unavailable rather than silently generating replacement criteria during Stage 1.
+### 5.1 Trigger
 
-### 3.4 Output: PR Summary
+Routing does not wait for the first approval: the information it needs is ready as soon as Stage 1 finishes, and asking owners late wastes a review round.
 
-The summary should be concise enough to read during review while retaining the evidence needed to investigate important claims.
+| Action | When |
+| --- | --- |
+| Request reviewers | After Stage 1, on every PR open or update |
+| Search for dependent code | With the reviewer request; names come from Stage 1, the search is `git grep` (§5.3) |
+| Merge gate | After every Stage 1 run, and on every review submitted (not comments) or dismissed |
 
-Suggested fields:
+Routing reads the Stage 1 `report.json` for the PR's current head commit. Only approvals of the current head commit count, so every push checks the gate again without dismissing old approvals. Reviewers are requested only after pushes; review events only check the gate again, so an owner who requests changes is not requested again at once.
 
-- **Revision:** PR identifier and analyzed head commit.
-- **Author self-assessment:** Expected impact by dimension, including explanations and missing responses.
-- **Stated intent:** What the author says the change is intended to accomplish.
-- **Observed changes:** What behavior or structure changes in the diff.
-- **Affected areas:** Relevant modules, interfaces, or workflows.
-- **Alignment with specifications:** Whether the change appears consistent with existing requirements and decisions.
-- **Potential concerns:** Possible downstream effects or unresolved discrepancies.
-- **Evidence and limitations:** File references, supporting excerpts where useful, and unavailable context.
-- **Dependency names:** Diff-verified names other code may reference, used by Stage 2 to find dependent code (§4.3).
+### 5.2 Routing rules
 
-### 3.5 Output: Completed Significant Criteria Checklist
+The rules are in `.github/intent-supervisor.json`. The router script and this file are read from `main`, so a PR cannot change its own routing.
 
-The output is a PR-specific completion of the pre-generated checklist. It preserves the original item identifiers and questions while adding findings for the analyzed revision.
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `reviewer_min_level` | 4 | Owners are requested when the highest matched level is at least this |
+| `block_min_level` | 5 | The merge is held when the highest matched level is at least this |
+| `review_inconclusive` | true | Request owners when Stage 1 is inconclusive |
+| `block_inconclusive` | false | Hold the merge when Stage 1 is inconclusive |
+| `path_owners` | | Glob pattern to GitHub logins |
+| `dimension_owners` | | Dimension word to GitHub logins, matched as a case-insensitive part of the model's dimension text |
+| `default_owners` | | Fallback owners, normally the current code steward |
+| `max_files_per_key` | 10 | A dependency name found in more files than this is skipped as too common |
+| `ignore_keys` | | Dependency names never to search |
 
-Suggested fields:
+Direct owners are chosen in this order: owners of the evidence paths and dimensions of matched items at or above `reviewer_min_level`; if there are none, owners of all changed files; if those are only the PR author or nobody, `default_owners`. The PR author is never an owner. A requested owner must have access to the repository; otherwise the request fails, and the Stage 2 comment says "Could not request reviewers automatically".
 
-- **Assessment context:** PR identifier, analyzed head commit, and checklist version.
-- **Criterion:** Original item identifier, dimension, and question.
-- **Selection status:** `checked`, `unchecked`, or `unknown`.
-- **Rationale and evidence:** Why the criterion applies or does not apply, with relevant file references.
-- **Author self-assessment:** The expected impact score for the corresponding dimension, if provided.
-- **Unresolved questions:** Missing context or concerns requiring further investigation in Stage 2.
+A held PR is released when any direct owner approves the current head commit. The gate is the `intent-supervisor/impact` commit status, which must be a required status check in the branch protection for `main`. GitHub lists a status there only after it has been posted once.
 
-Selection semantics:
+### 5.3 Dependent owners
 
-| Status      | Meaning                                                                                     |
-| ----------- | ------------------------------------------------------------------------------------------- |
-| `checked`   | The PR meets the criterion or shows a potential impact that Stage 2 should investigate.     |
-| `unchecked` | The item was evaluated and no applicable impact was identified from the available evidence. |
-| `unknown`   | There is insufficient or conflicting evidence to determine whether the item applies.        |
+The router also finds the owners of code that may depend on the change, which the diff alone cannot show, and lists them in the Stage 2 comment. Only the first step uses AI, inside the Stage 1 call; the rest is plain code with no language-specific rules.
 
-A checked item indicates an applicable significance criterion, not a completed review or approval. An unknown item must remain visibly unresolved rather than appearing as an ordinary unchecked item. Stage 2 receives the full checklist, including unchecked and unknown items, together with the PR Summary.
+1. **Extract names (Stage 1, AI).** The model returns up to 20 `dependency_keys`: functions, types, API routes, schema fields, config keys or events that the diff changes and other files may reference. Each key must appear in a quoted diff excerpt from a changed file. Keys that fail this check are dropped and listed in `dependency_key_notes`; they never fail the report or change its score.
+2. **Add a baseline (Stage 2).** The module names of changed files, including the old names of renamed files, are added, so the search still works when the model returns nothing or the diff was cut short. Dependency manifests and lockfiles such as `package.json` and `go.mod` are left out of this baseline, because their names are common words. Names in `ignore_keys` or shorter than 3 characters are dropped.
+3. **Search (Stage 2).** Names are searched in the `main` checkout, skipping the files the PR changes, lock files and `checklists/`. Model-extracted names are searched as whole words. A changed file is searched by its file name with extension and by import statements that name it, not by its bare name. A name found in more than `max_files_per_key` files is skipped as too common.
+4. **Report (Stage 2).** Matching files are mapped to owners with `path_owners`, leaving out the PR author and the direct owners. The comment lists these owners separately, marked as not requested, with the name, reason, and file and line of each match.
 
-### 3.6 Author Self-Assessment
+Dependent owners are not requested, and their approval does not release the merge. A match is a lead, not proof: names can collide and dynamic references are missed. A reviewer who confirms a match can request that owner by hand.
 
-TBD
+## 6. What the model decides and what the code decides
 
-## 4. Stage 2: Impact Assessment and Routing
+| The model decides | The code decides |
+| --- | --- |
+| The checklist items, with their level and dimension | Whether each item has the required format |
+| Each item's status, reason and evidence quotes | Whether each quote is really in the diff; a match without one becomes `unknown` |
+| The dependency names | Whether each name is in the diff, and where other code uses it |
+| The Project State text | When to send it, and retrying when the Slide Generator already has a newer State |
+| | The score, Significant and Inconclusive (§4.3) |
+| | Whom to request, whether to hold the merge, and which approvals count (§5) |
 
-The first version of Stage 2 adds reviewers and blocks the merge. It reuses the Stage 1 impact score and inspects the codebase on `main`: it searches for code that references the names Stage 1 extracted from the diff, so the owners of that dependent code are requested too (§4.3). It does not yet send that code to the AI to refine the score, and it does not notify a supervisor outside GitHub.
+## 7. Project State uploader
 
-### 4.1 Trigger
+When a PR is merged into `main`, `scripts/project_state_uploader.py` reads the latest Project State from the Slide Generator, asks the model to update it with the merged PR, and sends the result with `POST /api/projects/{projectId}/states`. If the Slide Generator answers `409` because another State arrived first, the uploader reads the new latest State and tries again, up to three attempts. The snapshot is saved as a run artifact only when the upload succeeds. The upload format is in the [Slide Generator API](../slide-generator/API.md).
 
-Routing does not wait for the first approval. The information it needs is available as soon as Stage 1 finishes, and requesting owners late wastes a review round. Each routing action therefore has its own trigger:
+## 8. When the AI fails, is slow, or is not configured
 
-| Action                          | Trigger                                                                                              |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Add reviewer                    | After Stage 1 on every PR open or update, as a job in the Stage 1 pipeline.                          |
-| Codebase search for dependents  | With "Add reviewer", on every PR open or update. Names come from the Stage 1 AI call; the search uses `git grep` only (§4.3). |
-| Block merge                     | Re-evaluated after every Stage 1 run and on every review submitted (except comments) or dismissed.  |
-| AI review of dependent code     | Not implemented. Planned for `ready_for_review` or the first approval, because it costs AI tokens.   |
+| Situation | What the team sees |
+| --- | --- |
+| The API key for `ai.provider` is missing | The job fails. Stage 1 prints `Missing GOOGLE_API_KEY.` (or the provider's key); the checklist and uploader jobs end with the same message in a traceback. |
+| `ai.provider` is missing or unknown | The job fails with "Set ai.provider in .github/intent-supervisor.json to google, anthropic, or openai". |
+| The provider returns an HTTP error | The job fails with the HTTP error. |
+| Gemini stops before finishing | The job fails with `finishReason` and the token counts, for example when its thinking uses up the output tokens. |
+| The model is slow | Each request waits up to `ai.timeout_seconds` (300 seconds) for the network. Jobs stop at 10 minutes (checklist, Stage 1), 5 minutes (Stage 2) and 20 minutes (uploader). |
+| The model returns invalid JSON | Stage 1 fails with "Provider returned invalid JSON assessment." |
 
-Routing reads the Stage 1 `report.json` for the PR's current head commit. Only approvals of the current head commit count, so every push re-evaluates the gate without needing stale approvals to be dismissed. Reviewers are requested only after pushes; review events only re-check the gate, so an owner who requests changes is not immediately re-requested.
+When Stage 1 fails, no new comment is posted, so a comment from an earlier commit stays on the PR, and Stage 2 does not run. If `intent-supervisor/impact` is a required check, the merge waits for a status that does not come. On the next review, Stage 2 sets the status to failure with "Stage 1 report not found for `<commit>`; re-run this job after Stage 1 finishes." Re-run the whole failed workflow run, not only the Stage 2 job.
 
-### 4.2 Routing Rules
+## 9. Configuration
 
-Routing is configured in `.github/intent-supervisor.json`, read from `main` so a PR cannot change its own routing.
+### Secrets and variables
 
-| Setting              | Default | Meaning                                                              |
-| -------------------- | ------- | -------------------------------------------------------------------- |
-| `reviewer_min_level` | 4       | Highest matched level at which owners are requested as reviewers.    |
-| `block_min_level`    | 5       | Highest matched level at which the merge is blocked.                 |
-| `review_inconclusive`| true    | Request owner review when the Stage 1 result is inconclusive.        |
-| `block_inconclusive` | false   | Block the merge when the Stage 1 result is inconclusive.             |
-| `path_owners`        |         | Glob pattern to GitHub logins.                                       |
-| `dimension_owners`   |         | Dimension keyword (case-insensitive substring) to GitHub logins.     |
-| `default_owners`     |         | Fallback owners, normally the current code steward.                  |
+| Name | Type | Used by |
+| --- | --- | --- |
+| `GOOGLE_API_KEY`, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` | Secret | Checklist, Stage 1 and uploader. Only the key for `ai.provider` is needed. |
+| `SLIDE_API_URL` | Variable | Uploader (and the Slide Generator deploy) |
+| `INGEST_TOKEN` | Secret | Uploader |
+| `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Secret | Only `deploy-slide-generator.yaml`, which deploys this repository's Slide Generator |
 
-The Stage 1 result is inconclusive only when no item at or above the Stage 1 threshold (Level 4) matched and at least one item at or above that threshold is `unknown`. Lower-level unknown items and free-text limitations are still reported, but they do not make the result inconclusive because they cannot change it.
+### Models
 
-Direct owners are resolved in this order: owners of the evidence paths and dimensions of matched items at or above `reviewer_min_level`; otherwise owners of all changed files; otherwise `default_owners`. The PR author is never an owner.
+`ai.provider` chooses `google`, `anthropic` or `openai`, and `ai.models` names the model for each. This repository uses Google's `gemini-4-hydrogen`. A model can also be set for one run with the variable `<PROVIDER>_MODEL`, such as `GOOGLE_MODEL`, which takes priority over the config file. Gemini may write up to 32,768 output tokens.
 
-### 4.3 Dependent Owners
+### Tests
 
-The router also finds the owners of code that may depend on the change, which the diff alone cannot show, and lists them in the Stage 2 comment. Only the first step uses AI, and it runs inside the existing Stage 1 call; the rest is deterministic code. The code contains no language- or framework-specific rules, so the same flow works in other projects.
+The scripts and tests use only the Python standard library; the workflows use Python 3.12. From the repository root:
 
-1. **Extract names (Stage 1, AI).** In the same call that completes the checklist, the AI returns up to 20 `dependency_keys`: names, strings, or contracts changed by the diff that other files may reference, such as functions, types, API routes, schema fields, config keys, or events. Each key must appear in a quoted diff excerpt from a changed file. Keys that fail this check are dropped and recorded in `dependency_key_notes`; they never fail the Stage 1 report or change its score. The verified keys are listed in the Stage 1 report and stored in `report.json`.
-2. **Add a baseline and filter (Stage 2).** The module names of changed files, including the old names of renamed files, are added so the search still works when the AI returns nothing or the diff was truncated. Dependency manifests and lockfiles such as `package.json`, `package-lock.json`, `go.mod` and `Cargo.lock` are left out of this baseline, because their names are generic words and not names other code imports. Names the AI extracts from them, such as an added package, are still searched. Names in `ignore_keys` or shorter than 3 characters are dropped.
-3. **Search (Stage 2).** Names are searched in the `main` checkout, skipping files the PR changes, lock files, and `checklists/`. AI-extracted names are searched as whole words with `git grep -w`. A changed file is not searched by its bare name, which is often also a common word or a label; instead the search looks for its file name with extension (links, paths in scripts and config, such as `docs/intent-supervisor.md`) and for import statements that name it (Python `import x` / `from pkg.x import y` / `from pkg import x`, and JS/TS `from './x'` / `require('./x')`). A line matched by both searches is reported once. A name found in more than `max_files_per_key` files (default 10) is skipped as too common; this adapts to each project instead of relying on a fixed stopword list.
-4. **Map and report (Stage 2).** Matching files are mapped to owners with `path_owners`, excluding the PR author and the direct owners. The Stage 2 PR comment lists dependent owners separately from direct owners, marked as not requested, with the name, reason, and file and line of each match, and the names skipped as too common.
+```bash
+python3 -m unittest discover -s tests
+```
 
-Dependent owners are not requested as reviewers, and their approval does not unblock the merge. A match is a lead, not proof of impact: names can collide, and dynamic references are missed. A reviewer who confirms a match can request that owner by hand. Because the names come from AI, they can differ between runs; the module-name baseline keeps the result stable for every changed file.
+The tests need `git` on the `PATH` and no API key. Expected result: 50 tests, `OK`. No workflow runs them; run them before opening a PR that changes `scripts/`.
 
-A blocked PR is unblocked when any direct owner approves the current head commit. Blocking is enforced by the `intent-supervisor/impact` commit status, which must be marked as a required status check in branch protection for `main`. A missing or outdated Stage 1 report also sets a failing status; rerun the job after Stage 1 finishes.
+## 10. Known limits
 
-### 4.4 Not Yet Implemented
+- **A PR can change its own Stage 1.** The router and its config come from `main`, but Stage 1 runs the detector script, its prompt and the `ai` settings from the PR's own checkout, and GitHub runs the PR's version of the workflow files. A reviewer should look closely at PRs that change `scripts/`, `.github/workflows/` or `.github/intent-supervisor.json`.
+- **Model answers vary.** The same PR can get a different checklist status or different dependency names on another run. The evidence check and the module-name baseline limit this but do not remove it.
+- **One run at a time.** Because all PR runs share one concurrency group, a busy day queues them, and GitHub cancels an older pending run when a newer one is queued.
 
-- Sending the dependent code found in §4.3 to the AI to refine the Stage 1 score.
-- Supervisor notification by email or other channels outside GitHub.
-- Author self-assessment comparison and downstream `/impact ack`.
+Not implemented:
 
-## 5. Integration with the Slide Generator
-
-TBD
+- Sending the dependent code from §5.3 to the model to refine the score.
+- Comparing the AI score with the author's own estimate, and asking affected owners to confirm with `/impact ack`.
+- Notifying a supervisor outside GitHub.

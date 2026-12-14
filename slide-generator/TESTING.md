@@ -20,25 +20,27 @@ server environment from [README.md](README.md#run-it-locally).
 
 Coverage:
 
-- **Project API client and State ranges:** project/State validation, inclusive ranges, read concurrency, later-batch failures, cancellation, the shared range deadline and UTF-8 input limits.
-- **Slides** (`tests/deck.test.ts`):
+- **API client** (`tests/api-client.test.ts`, 17 tests): project and State validation, inclusive ranges, read concurrency, failures in a later batch, cancellation, the shared read deadline and the UTF-8 input limit.
+- **Slides** (`tests/deck.test.ts`, 19 tests):
   - the schema accepts the example and rejects broken decks;
   - `schemas/slide.schema.json` matches `lib/deck/schema.ts`;
   - every layout has a schema and an arrangement;
   - every example slide fits its page, and long text is set smaller or reported;
   - slide text cannot add markup or scripts to the web slides;
   - the PPTX keeps escaped text, links and the theme font and colors;
-  - the ZIP holds `index.html` and every font it names;
+  - the ZIP holds `index.html` and every font it names, and a Chinese deck stays under Vercel's response limit;
   - the layout variety rules and the deck checks.
-- **Slide generation** (`tests/slides.test.ts`): the outline and deck steps, sending problems back for retries, rejecting decks that still have hard problems, and keeping decks with only variety problems.
+- **Slide generation** (`tests/slides.test.ts`, 11 tests): the outline and deck steps, sending problems back for retries, rejecting decks that still have hard problems, and keeping decks with only variety problems.
 
-`npm run test:api` checks the deployed or local API end to end, including saving and replacing a project's report, checking report generation's input, and exporting its slides as PPTX, ZIP and web slides; see [the API tests](tests/api-test.ts). It does not call the model: it writes `slide.json` to Firestore and Blob directly, so it needs a running server and the Firebase and Blob values as well as `INGEST_TOKEN`. It creates and deletes test data; see the [API test instructions](README.md#run-the-api-tests).
+Expected result: `fail 0`. The browser suite (`tests/timeline-browser.test.ts`) is skipped unless `TIMELINE_TEST_URL` is set; see below.
+
+`npm run test:api` (`tests/api-test.ts`, 19 tests) checks the local or deployed API end to end: submitting States (including a missing token, a resubmission, an out-of-date base and invalid ones), listing and reading them, saving and replacing the project's report, checking report generation's input before any model call, and exporting slides as PPTX, ZIP and web slides. It does not call the model: it writes `slide.json` to Firestore and Blob directly. It needs a running server and the values in `.env.local`; without the Firebase and Blob values, the two slide tests are skipped. It creates a project `api-test-<time>` and deletes it at the end; see the [API test instructions](README.md#tests).
 
 ## Optional browser regressions
 
-Start `npm run dev` in another terminal. On Windows with Edge installed, run the
-following in PowerShell from `slide-generator/`. Install the checked Playwright
-Core version outside the repository; this leaves project dependencies unchanged.
+`tests/timeline-browser.test.ts` drives the page in a browser, with every API call intercepted, including report generation. It checks range selection over 200 States with the keyboard, State details, a truncated history whose 200 States can all start the range, generating, editing and saving a report and turning it into slides, loading a saved project, and a failed generation.
+
+To run it, start `npm run dev`, then on Windows with Edge, in PowerShell from `slide-generator/`:
 
 ```powershell
 $timelineTools = Join-Path $env:TEMP 'report-timeline-tools'
@@ -50,13 +52,9 @@ node --test tests/timeline-browser.test.ts
 Remove-Item Env:TIMELINE_TEST_URL, Env:TIMELINE_PLAYWRIGHT_PATH
 ```
 
-Use the server's printed port if it is not 3000. Other platforms need a separately
-installed Chromium matching Playwright Core; this setup has not been verified.
-
-Every API call is intercepted, including report generation. This checks range
-selection over 200 States with the keyboard, State details, a truncated history
-whose 200 States can all start the range, generating, editing and saving a report
-and turning it into slides, loading a saved project, and a failed generation.
+Use the server's printed port if it is not 3000. On macOS with Google Chrome, install
+Playwright Core the same way and set `TIMELINE_BROWSER_CHANNEL=chrome`. Other platforms
+need a separately installed Chromium that matches Playwright Core.
 
 ## Comparing the two slide formats
 
@@ -80,28 +78,20 @@ After changing [`lib/deck/theme.ts`](lib/deck/theme.ts) or upgrading `@marp-team
 
 ## Manual acceptance
 
-Configure Firebase, Blob and one AI provider using [README.md](README.md), start
-`npm run dev`, and open <http://localhost:3000/>.
+Set up the server as in [README.md](README.md#run-it-locally), add the example States, and open <http://localhost:3000/>. Steps 3 and 6 call the model.
 
-1. Projects load automatically. **Refresh projects** preserves the draft.
-2. Load a project. **Report period** defaults to its latest State. Drag the start left: the highlighted range includes both ends, with the right end fixed. Scroll long timelines; hover nodes for the time and PR title.
-3. **Project details** lists exactly the selected States. Expand an older State to load its content. Reopening reuses it while the entry remains mounted.
-4. Generate a report, edit it in edit/preview/split modes, and download Markdown. A range change preserves the draft and requires regeneration. A report entered into an empty editor must not report a range change.
-5. In browser Network tools, check the generation request contains the brief and the `from_event_id` and `to_event_id` of the selected range; the server reads the States in between.
-6. With more than 200 States, the timeline shows the newest 200 and no error. With input over 1,000,000 UTF-8 bytes, generation must stop and preserve the draft.
-7. Selecting another project disables generation until it is loaded. A failed load preserves existing content; a successful load clears it after confirmation. Reload the project to include newly submitted States.
-
-The slide API is not yet connected to the editor, so its presentation controls are
-not part of this checklist. Check the slide endpoints with `npm run test:api` and the
-requests in [API.md](API.md#report-and-slides).
+1. Open **Project & range**. The project list loads by itself; the refresh button reloads it.
+2. Choose `demo-app` and click **Load project**. **Report period** starts at the latest State. Drag the start left: the range includes both ends, and the end stays at the latest State. Hover a point to see its time and PR. **View state details** lists exactly the selected States, and clicking one shows its text.
+3. Click **Generate Report**. The report appears in the editor. Reload the page and load the project again: the same report is shown, because it was saved on the server.
+4. Switch between **Edit**, **Preview** and **Split**, and click **Download Markdown**.
+5. Change the text and click **Continue to presentation**. Back in the editor after a reload, the change is still there.
+6. Click **Generate slides**. The preview shows the deck. **Open web preview** opens it in a new tab, and **PowerPoint** and **Portable** download `slides.pptx` and `slides.zip`. Open both: they show the same slides, and the ZIP opens offline.
+7. Go **Back to report**, change the text and continue again: the old slides are gone until you generate new ones.
+8. Load the project again, or click **Generate Report** again: both ask for confirmation before replacing the report.
 
 ## Verification limits
 
-Windows/Edge timeline regressions, unit tests, TypeScript, ESLint and the production
-build have passed. Injected-response tests do not prove live AI/database correctness.
-Live AI generation with a large State range and macOS/Safari remain unverified.
-The input byte cap is not a model token budget. Mobile is outside the agreed scope.
-
-The old Slidev tests and renderer have been removed, and so have the legacy
-`/api/reports/*` endpoints. Until the editor is switched to the report and slide
-API, its generate, slide and export controls fail.
+- Unit tests use injected model answers, so they do not prove that a live model gives good reports or slides. That needs runs with a real model.
+- The browser suite answers every API call itself, so it checks the page, not the server or the model behind it. It is optional and does not run in `npm test`.
+- `npm run test:api` changes real data. Run it against your own Firebase project and Blob store, or use the team's only with care.
+- Very long State ranges with a live model, Safari and mobile have not been checked.

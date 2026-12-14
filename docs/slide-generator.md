@@ -2,9 +2,9 @@
 
 ## 1. Purpose and Design Status
 
-The Slide Generator reads Project State snapshots submitted by the Intent Supervisor and helps the user generate and edit `report.md`. Through its API, a saved report can be turned into slides that are viewed in the browser or downloaded as offline web slides or a PowerPoint file; the editor is not yet connected to that API.
+The Slide Generator reads Project State snapshots submitted by the Intent Supervisor and helps the user generate and edit `report.md`. The saved report can then be turned into slides that are viewed in the page or downloaded as offline web slides or a PowerPoint file.
 
-The architecture was recorded in the [Decisions Log](../DECISIONS.md) on 2026-11-11, the Project State schema on 2026-11-18, and its change to Markdown content on 2026-11-24. This document records what has been implemented so far and what remains to be designed.
+The architecture was recorded in the [Decisions Log](../DECISIONS.md) on 2026-11-11, the Project State schema on 2026-11-18, and its change to Markdown content on 2026-11-24. This document records what is implemented and what is not.
 
 ## 2. Goals and Scope
 
@@ -13,7 +13,7 @@ The full workflow should let a user:
 - Select a project and view its latest Project State.
 - Ask the LLM to generate a detailed Markdown report, then use it as context for separate slide generation.
 - Edit the report by hand or ask the LLM to revise it.
-- Save a report, its `report.md` with its `slide.json`, by name and open it again later.
+- Keep one saved report per project, with the slides made from it, and open it again later.
 - Confirm a version and generate a presentation from it.
 - Download `report.md` and the presentation files.
 
@@ -99,17 +99,11 @@ These endpoints have no authentication, so anyone who knows the URL can read or 
 
 ### 4.3 Report Workspace
 
-Open `/` after following [setup](../slide-generator/README.md#run-it-locally).
-Select a project and click **Load project**. The page loads the latest State's full content plus
-history metadata; the timeline selects a start through the latest loaded State.
-Older State content loads when generating or expanding a State in **Project details**.
-History truncation falls back to the latest State only, with a notice.
+Open `/` after following [setup](../slide-generator/README.md#run-it-locally). The steps are in [Use the web page](../slide-generator/README.md#use-the-web-page).
 
-The editor supports manual Markdown, synchronized preview and Markdown downloads.
-Changes stay in the page; download before refreshing. The saved-report APIs above
-remain available separately. See [workflow and limits](../slide-generator/README.md#report-workflow).
+**Load project** reads the project's States list and its saved report, if any. The timeline selects a range from a movable start to the latest State, and **View state details** reads a State's content only when the user opens it. The browser sends only the brief and the first and last State of the range; the server reads the States in between.
 
-The editor is being switched to the report and slide APIs in section 4.2; until then its generate, slide and export controls call endpoints that no longer exist.
+A generated report is saved on the server at once. Edits are saved when the user clicks **Continue to presentation** and the text changed, which also deletes the old slides. The presentation view shows the slides in a frame from `/slides/{projectId}` and downloads them through the export endpoint. [`ProjectContext`](../slide-generator/app/contexts/) holds the loaded project, so the three components share it.
 
 ## 5. LLM Report Generation
 
@@ -120,13 +114,11 @@ The prompt in `lib/reports/prompt.ts` requests a continuous Markdown report,
 without slide pages or speaker notes, based only on the supplied States.
 
 The States go to the model in timeline order; a range with a missing State file is rejected.
-The browser limits report input to 1,000,000 UTF-8 bytes; this is not a model token
-budget or server-side validation. Generated facts still require human review.
+The server limits report input to 200 States and 1,000,000 UTF-8 bytes; this is not a model token
+budget. Generated facts still require human review.
 
-`POST /api/projects/{projectId}/report/generate` (section 4.2) writes a report the same way, but the server reads the States of the range itself, with the same 1,000,000-byte limit, and saves the result.
-
-The Python workflows also support `openai`. Public repository reading, historical
-State reconstruction, Mock storage and conversation editing remain outside this PR.
+The Python workflows also support `openai`. Reading a public repository directly,
+rebuilding past States and revising the report by chatting with the model are not implemented.
 
 ## 6. Slide Generation
 
@@ -147,7 +139,7 @@ The model chooses from 13 layouts: title, section, agenda, bullets, two-column, 
 
 Each step is checked, and the problems found are sent back to the model, at most twice per step:
 
-- **Variety:** the deck starts with a title slide, uses at most two of the same layout in a row, uses bullets for at most 40% of the slides, and uses at least four layouts from six slides up.
+- **Variety:** the deck starts with a title slide, puts a closing slide only at the end, follows every section slide with content, uses at most two of the same layout in a row, uses bullets for at most 40% of the slides, and uses at least four layouts from six slides up.
 - **Fit:** the text of every slide fits on its page.
 - **Sources:** every cited link appears in the report.
 
@@ -171,8 +163,6 @@ The remaining differences are line breaks: browsers and PowerPoint wrap text sli
 
 ### 6.3 Not done yet
 
-- Connecting the editor to the report and slide API. It still calls the removed `/api/reports/*` endpoints.
-- Showing the slides inside the workspace page (an iframe).
 - Opening the ZIP in Firefox and Safari, and the PPTX in PowerPoint, have not been checked; only Chromium and LibreOffice have.
 
 ## 7. Checks and Scope

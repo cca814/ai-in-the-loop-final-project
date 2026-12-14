@@ -91,7 +91,7 @@ The same layout rules appear in the prompt, so the model usually gets them right
 
 Slides are saved as soon as they are generated, because users cannot edit them. Files live in Vercel Blob under `reports/{projectId}/{revision}/`, a new id on every save, and the project's Firestore document points at the current folder.
 
-Generation can take a minute. If the report is generated again or saved in the meantime, the slides belong to a report that no longer exists. Because the folder is named after the report's hash, the late slides are written to the old folder, and the Firestore transaction that would record them sees the new hash and refuses (`409 report_changed`). A late result can never replace or mix with the current files. See [`lib/store/report.ts`](../slide-generator/lib/store/report.ts).
+Generation can take a minute. If the report is generated again or saved in the meantime, the slides belong to a report that no longer exists. Because every save gets a new folder, the late slides are written to the old folder, and the Firestore transaction that would record them sees a different revision and refuses (`409 report_changed`). A late result can never replace or mix with the current files. See [`lib/store/report.ts`](../slide-generator/lib/store/report.ts).
 
 ## 5. Rendering: one arrangement, two renderers
 
@@ -172,7 +172,8 @@ The tests fail until the schema, the draft, the arrangement and the example all 
 | Deck tests ([`deck.test.ts`](../slide-generator/tests/deck.test.ts)) | Schema, generated JSON schema in sync, text measurement, every example slide fits, escaping, PPTX, ZIP and web contents | `npm test` |
 | Generation tests ([`slides.test.ts`](../slide-generator/tests/slides.test.ts)) | Outline then slides, retries with feedback, rejection, the draft round trip. Model replies are injected; no paid model is called. | `npm test` |
 | Visual comparison | Draws every example slide as web (Chromium) and PPTX (LibreOffice) and reports the share of pixels that differ | `npm run visual:diff` |
-| API test ([`api-test.ts`](../slide-generator/tests/api-test.ts)) | Save, replace and delete a report; export its slides in every format, against a running server | `npm run test:api` |
+| API client tests ([`api-client.test.ts`](../slide-generator/tests/api-client.test.ts)) | The web page's calls to the API, with injected responses | `npm test` |
+| API test ([`api-test.ts`](../slide-generator/tests/api-test.ts)) | Save and replace a report, and export its slides in every format, against a running server | `npm run test:api` |
 
 ## 8. Known limits
 

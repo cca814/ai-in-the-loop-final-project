@@ -113,6 +113,16 @@ We also listed candidate features to consider after the core pipeline works:
 
 **Why:** To submit CP2 from a clean main that runs end to end.
 
+## 2026-11-30 — AI settings in one file for the Intent Supervisor
+
+**What:** Moved the AI provider and model settings out of the workflow files into `.github/intent-supervisor.json`, read by the new `scripts/ai_config.py`, and switched the Intent Supervisor from Gemini to Anthropic ([#37](https://github.com/cca814/ai-in-the-loop-final-project/pull/37)). Raised the scripts' maximum output tokens the next day ([#38](https://github.com/cca814/ai-in-the-loop-final-project/pull/38)).
+
+**Outcome:** The workflows no longer choose a provider. Python reads `ai.provider` and `ai.models` from the config file, and the README tells other teams to set the matching API key secret.
+
+**Who:** Aron, reviewed by Brian.
+
+**Why:** To change the provider and models in one place instead of in every workflow. After the switch, Anthropic runs stopped at the old token limit, so #38 raised it.
+
 ## 2026-12-02 — Vercel functions run in Tokyo
 
 **What:** Moved the Vercel function region from Hong Kong (`hkg1`) to Tokyo (`hnd1`).
@@ -132,6 +142,77 @@ We also listed candidate features to consider after the core pipeline works:
 **Who:** Eddy.
 
 **Why:** To store the Markdown and JSON as real files. Rejected: Cloudflare R2 (a second account and keys to manage), Supabase Storage (free projects pause after a week without use) and Cloud Storage for Firebase (needs the paid Blaze plan). Vercel Blob is part of our Vercel Hobby plan, and the deployed functions reach the connected store with Vercel's OIDC token, so production needs no extra key.
+
+## 2026-12-02 — Report workspace at the site root
+
+**What:** Moved the report workspace from `/reports` to `/` ([#46](https://github.com/cca814/ai-in-the-loop-final-project/pull/46)), removed the create-next-app page and images, and moved the API tests into `tests/`.
+
+**Outcome:** Opening the site shows the workspace. `/reports` returns `404`.
+
+**Who:** Eddy, reviewed by Aron.
+
+**Why:** The root still showed the create-next-app page. Rejected: re-exporting the page at `/` (`fix/report-home-redirect`), which serves the same page at two URLs that can drift apart.
+
+## 2026-12-03 — Impact Router stops requesting reviewers for low-impact PRs
+
+**What:** Changed when Stage 1 marks a report Inconclusive, and stopped matching dependency manifest file names in Stage 2 ([#48](https://github.com/cca814/ai-in-the-loop-final-project/pull/48), fixing [#45](https://github.com/cca814/ai-in-the-loop-final-project/issues/45)).
+
+**Outcome:** A report is Inconclusive only when an unknown checklist item is at or above the threshold level. Stage 2 no longer searches for generic manifest names such as `package` or `go`; package names the AI extracts from those files are still searched. The PR that added `jszip` scored 0/100 but had requested two owners; with this change it requests none.
+
+**Who:** Brian, reviewed by Aron.
+
+**Why:** Almost every AI report lists an unknown item or a limitation, so Stage 2 requested owner reviews even for PRs that scored 0, and the manifest names matched unrelated code. Unknown items below the threshold cannot change the result.
+
+## 2026-12-04 — Model calls through the Vercel AI SDK
+
+**What:** Replaced the legacy `report-agent` and Slidev export code with a provider layer in `lib/ai/` built on the Vercel AI SDK, supporting Gemini and Claude ([#50](https://github.com/cca814/ai-in-the-loop-final-project/pull/50)).
+
+**Outcome:** The report prompt moved to `lib/reports/prompt.ts`. Model errors are mapped to error codes such as `rate_limited` that the page can show. The Slidev export endpoints return `501` until the new slide renderer replaces them.
+
+**Who:** Aron, reviewed by Eddy, Brian and Ray.
+
+**Why:** One interface for both providers, so the app can switch provider through environment variables, and one place to handle model errors.
+
+## 2026-12-06 — slide.json schema and a PPTX renderer
+
+**What:** Gave `slide.json` a JSON Schema, checked it when a report is saved, and added a PptxGenJS renderer that turns a saved `slide.json` into a PowerPoint file ([#51](https://github.com/cca814/ai-in-the-loop-final-project/pull/51)).
+
+**Outcome:** First step in replacing Slidev, which could not run on Vercel. The renderer and schema were later replaced by `slide.json` version 2 (2026-12-09 entry below).
+
+**Who:** Eddy, reviewed by Ray.
+
+**Why:** Every presentation format should come from one checked file that the AI writes. Rejected: adding `tsx` as a dev dependency to run the TypeScript tests; `"type": "module"` lets `node --test` import the files directly.
+
+## 2026-12-09 — Reports from a range of States
+
+**What:** Added a timeline to pick a range of Project States, from a movable start to the latest State, and generate the report from every State in the range ([#52](https://github.com/cca814/ai-in-the-loop-final-project/pull/52)).
+
+**Outcome:** Older States are read only when opened. Range reads run in small batches with a shared 290-second deadline, and the report input is capped at 1,000,000 UTF-8 bytes. A project with more than 200 States fell back to its latest State; this was replaced on 2026-12-14.
+
+**Who:** Ray. Aron requested changes, and approved after Ray's revisions.
+
+**Why:** A report usually covers several merged PRs, such as a week of work, not only the latest State.
+
+## 2026-12-09 — Docker Compose for local development
+
+**What:** Added `slide-generator/Dockerfile` and a `docker-compose.yaml` at the repository root that run the Slide Generator on port 3000 with the source folder mounted ([#56](https://github.com/cca814/ai-in-the-loop-final-project/pull/56)).
+
+**Outcome:** `docker compose up` starts the development server. It reads `slide-generator/.env.local`, so it needs the same Firebase, Blob and AI settings as `npm run dev`.
+
+**Who:** Aron, reviewed by Eddy.
+
+**Why:** For development, as #56 says. TODO(Aron): add the reason and any alternative you rejected.
+
+## 2026-12-09 — One set of provider names, Gemini during development
+
+**What:** Renamed the providers to `google`, `anthropic` and `openai` everywhere, with matching variables such as `GOOGLE_API_KEY` and `GOOGLE_MODEL`, and switched the Intent Supervisor back to Gemini ([#57](https://github.com/cca814/ai-in-the-loop-final-project/pull/57)).
+
+**Outcome:** The Slide Generator and the Python workflows use the same provider names. `LLM_PROVIDER=gemini` and `GEMINI_API_KEY` no longer work.
+
+**Who:** Aron. Brian requested changes, and approved after Aron's revisions.
+
+**Why:** One name for each provider across the app and the workflows, and Gemini to save money while developing, as #57 says.
+
 ## 2026-12-09 — Slides from one slide.json, drawn by Marp and PptxGenJS
 
 **What:** Replaced Slidev with two tools that read the same `slide.json`: marp-core for the web slides and PptxGenJS for the PowerPoint file. Slides are generated from the confirmed `report.md` by a separate API call.
@@ -182,6 +263,64 @@ We also listed candidate features to consider after the core pipeline works:
 **Who:** Eddy and Aron.
 
 **Why:** Every member serves as code steward at least twice, and this is Eddy's second time.
+
+## 2026-12-12 — Frontend in three components, styled with Tailwind CSS
+
+**What:** Split `workspace.tsx` into `ProjectDetails` (project, range and brief), `ReportEditor` (Markdown editor and preview) and `Presentation` (slides), and moved the styles to Tailwind CSS ([#58](https://github.com/cca814/ai-in-the-loop-final-project/pull/58)).
+
+**Outcome:** Each part of the page has its own component and handlers. The review and the fixes it led to are in the 2026-12-11 code steward entry above.
+
+**Who:** Aron, reviewed by Eddy.
+
+**Why:** To give each part of the page its own component and handlers, and one styling system, as #58 describes. TODO(Aron): add what made the split and Tailwind worth it, and what you rejected.
+
+## 2026-12-14 — The newest 200 States instead of the oldest
+
+**What:** `GET /api/projects/{id}/states` now returns the newest States when a project has more than 200, and the page loads them instead of failing ([#63](https://github.com/cca814/ai-in-the-loop-final-project/pull/63)).
+
+**Outcome:** This replaces the fallback from #52, which offered only the latest State, and closes the first follow-up from the #58 review. Known bug, found on 2026-12-14: the route reads the newest 201 States in ascending order and then keeps the first 200, so the newest State is left out. Keeping the last 200 (`slice(-HISTORY_LIMIT)`) fixes it; to be fixed in a follow-up pull request.
+
+**Who:** Aron, reviewed by Eddy.
+
+**Why:** The newest States are the ones a progress report needs. The old query returned the oldest 200, without the latest.
+
+## 2026-12-14 — Gemini 4 Hydrogen, with more output tokens and time
+
+**What:** Changed the Intent Supervisor's model from `gemini-3.5-flash-lite` to `gemini-4-hydrogen` ([#64](https://github.com/cca814/ai-in-the-loop-final-project/pull/64)). After the change the Checklist Generator stopped working, so [#66](https://github.com/cca814/ai-in-the-loop-final-project/pull/66) raised Gemini's `maxOutputTokens` from 8,192 to 32,768, made the scripts read `ai.timeout_seconds` (300 seconds) instead of a fixed 120 seconds, and raised the job time limits.
+
+**Outcome:** When Gemini does not finish, the error now names `finishReason` and the token counts instead of "did not complete or was blocked". `python3 -m unittest discover -s tests` runs 50 tests.
+
+**Who:** Brian, reviewed by Aron.
+
+**Why:** For #66: a local run returned `finishReason: MAX_TOKENS`, because thinking used 6,228 of the 8,192 output tokens, and an earlier run ran out of the 120-second timeout. TODO(Brian): add why #64 changed the model, and what else was considered.
+
+## 2026-12-14 — Editor connected to the report and slide API
+
+**What:** Switched the page from the removed `/api/reports/*` endpoints to the report and slide endpoints under `/api/projects/{id}`, and added a project context that the components share ([#65](https://github.com/cca814/ai-in-the-loop-final-project/pull/65)).
+
+**Outcome:** The page generates, edits and saves the report, generates slides from it, opens the web slides and downloads the ZIP or PPTX. The project list says whether each project has a saved report and slides. This closes the slide-button follow-up from the #58 review.
+
+**Who:** Aron, reviewed by Eddy.
+
+**Why:** The page still called the endpoints #62 removed, so report and slide generation failed. The state that several components need is kept in the parent and the context, which also removed effects that only copied state.
+
+## 2026-12-14 — Documentation changes after the CP2 feedback
+
+**What:** Changed the documentation in response to the CP2 feedback, and brought every guide up to date with the code on `main`.
+
+**Outcome:**
+- **A fresh clone needed privately shared Firebase values (A1).** [slide-generator/README.md](slide-generator/README.md) now explains how to create your own Firebase project, Vercel Blob store and AI key, so a new engineer can run the app without asking anyone. Team members can still use the production values.
+- **No CLAUDE.md (A3).** Added [CLAUDE.md](CLAUDE.md) with the project layout, the commands and the rules for AI tools.
+- **The AI usage guidelines were short, without evidence, and not followed (A3, B2).** [ai_usage_guidelines.md](ai_usage_guidelines.md) now lists the tools each member uses and gives each rule the incident behind it. It adds two rules from Phase 3 reviews: review the latest commit, and check every AI finding in the code. It also says where we still do not follow the rules: small pull requests are still approved with an empty body.
+- **Phase 3 decisions.** Added entries for the decisions in #37 to #66 that were missing from this log, each with a link to its pull request.
+- **The guides no longer matched the code.** Rewrote [docs/intent-supervisor.md](docs/intent-supervisor.md) to describe what is built, including what the model decides and what the code decides, and what users see when the AI fails. Updated the README, `TESTING.md`, `API.md` and the slide design documents for #58 to #65.
+- Kept [evaluation_plan.md](evaluation_plan.md) as submitted for CP1, so the final evaluation can be compared with it.
+
+**Who:** Eddy. The changed rules in `ai_usage_guidelines.md` take effect when all four members approve this pull request.
+
+**Why:** The handoff README, the decisions log and the guidelines are graded against what the repository shows. Some feedback cannot be fixed afterwards: the CP2 records were written at the deadline, and nobody ran user tests in Phase 2. This entry is written now and says so.
+
+Not addressed here, and still to do: user tests (A2), the prompt test suite on the final version, a second code steward turn for Aron, Brian and Ray, and a pull request with a requested-changes review for Eddy and Brian.
 
 ## 2026-12-16 — Code steward: Ray
 

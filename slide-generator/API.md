@@ -24,11 +24,11 @@ The format of a snapshot is defined in [`schemas/project_state.schema.json`](sch
 | `GET` | `/slides/{projectId}` | Browser | None |
 | `GET` | `/api/health` | Anyone | None |
 
-The old `/api/reports/*` endpoints are removed. The current editor still calls them and is being switched to the endpoints above.
+The old `/api/reports/*` endpoints are removed. The web page uses the endpoints above.
 
 ## Conventions
 
-- **Base URL:** `https://ai-in-the-loop-final.aronchiang.com/reports` in production, `http://localhost:3000` in local development.
+- **Base URL:** `https://ai-in-the-loop-final.aronchiang.com` in production, `http://localhost:3000` in local development.
 - **Format:** Requests and responses are JSON.
 - **Errors:** Every error response has an `error` code. Some also have `details`.
 
@@ -123,13 +123,15 @@ Response `200`:
         "url": "https://github.com/example-org/demo-app"
       },
       "current_state_id": "gh-run-1003",
-      "updated_at": "2026-11-17T10:00:00.000Z"
+      "updated_at": "2026-11-17T10:00:00.000Z",
+      "report": true,
+      "slide": false
     }
   ]
 }
 ```
 
-`updated_at` is the `updated_at` of the current snapshot, converted to UTC.
+`updated_at` is the `updated_at` of the current snapshot, converted to UTC. `report` is `true` when the project has a saved report, and `slide` when it also has slides made from that report; the web page uses them to decide what to show after loading a project.
 
 ### `GET /api/projects/{projectId}/state`
 
@@ -201,7 +203,7 @@ Response `200`:
 | `from`, `to` | The requested range in UTC, or `null` if not given. |
 | `snapshots[].updated_at` | As submitted, with its original offset. |
 | `snapshots[].pull_request` | The merged PR that produced the snapshot. |
-| `truncated` | `true` if more than 200 snapshots match. Only the oldest 200 are returned; narrow the range to see the rest. |
+| `truncated` | `true` if more than 200 snapshots match. Only the newest 200 are meant to be returned, oldest first; narrow the range to see older ones. Known bug: the route currently leaves out the newest snapshot when this happens (see [DECISIONS.md](../DECISIONS.md#2026-12-14--the-newest-200-states-instead-of-the-oldest)). |
 
 | Status | Body |
 | --- | --- |
@@ -223,7 +225,7 @@ Returns one full snapshot, in the same format as the POST body.
 Each project keeps **one** report and **one** set of slides:
 
 - `report.md`: the report, written from a range of snapshots and edited by the user.
-- `slide.json`: the slides made from that report. It follows [`schemas/slide.schema.json`](schemas/slide.schema.json); see [`schemas/examples/slide.json`](schemas/examples/slide.json). The API never returns it; the frontend shows the slides through `GET .../slide/export`.
+- `slide.json`: the slides made from that report. It follows [`schemas/slide.schema.json`](schemas/slide.schema.json); see [`schemas/examples/slide.json`](schemas/examples/slide.json). The API never returns it; the web page shows the slides by opening [`/slides/{projectId}`](#get-slidesprojectid) in a frame, and downloads them with `GET .../slide/export`.
 
 The slides always belong to the saved report: generating a new report or saving the report deletes them. Both files are stored in Vercel Blob under `reports/{projectId}/{revision}/`, where `revision` is a new id made on every save, and the project's Firestore document points at the current folder, along with the range the report was written from. Earlier versions cannot be read back. If two tabs save the same project's report, the last save wins. None of these endpoints needs a token, so anyone who can reach the API can replace a project's report or start a model call.
 
@@ -323,7 +325,7 @@ This can take a minute or more: it makes at least two model calls.
 
 ### `GET /api/projects/{projectId}/slide/export`
 
-Draws the saved `slide.json` as a download. A `404 slide_not_found` means the project has no slides yet, so the frontend can use this to tell whether to offer **Generate slides**. To show the slides in the browser, open [`/slides/{projectId}`](#get-slidesprojectid).
+Draws the saved `slide.json` as a download. A `404 slide_not_found` means the project has no slides yet. The web page learns this from `slide` in [`GET /api/projects`](#get-apiprojects) instead. To show the slides in the browser, open [`/slides/{projectId}`](#get-slidesprojectid).
 
 ```
 GET /api/projects/demo-app/slide/export?format=zip
@@ -334,7 +336,7 @@ GET /api/projects/demo-app/slide/export?format=zip
 | `zip` | `application/zip`: a `presentation/` folder with `index.html` and the font files. It opens offline in a browser. |
 | `pptx` | `application/vnd.openxmlformats-officedocument.presentationml.presentation`: editable text boxes and shapes, laid out like the web slides. |
 
-For `zip` and `pptx`, `Content-Disposition` names the file after the deck title: `filename` is always `slides.zip` or `slides.pptx`, and `filename*` holds the title, which may contain any language.
+For `zip` and `pptx`, `Content-Disposition` names the file after the deck title: `filename` is always `slides.zip` or `slides.pptx`, and `filename*` holds the title, which may contain any language. The web page ignores both and saves the file as `slides.zip` or `slides.pptx`.
 
 | Status | Body |
 | --- | --- |

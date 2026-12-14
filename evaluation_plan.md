@@ -1,5 +1,7 @@
 # Evaluation Plan
 
+> This is the Phase 1 plan as submitted for CP1, kept unchanged so that the final results can be compared with it criterion by criterion.
+
 ## Problem Grounding
 
 ### What problem we want to solve?

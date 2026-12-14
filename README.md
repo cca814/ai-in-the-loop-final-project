@@ -128,21 +128,31 @@ Docker Compose runs the Next.js frontend and API together on port 3000. You can 
 
    - Open <http://localhost:3000> to use the editor.
    - Open <http://localhost:3000/api/health> to check Firestore.
-   - [Submit and read a sample snapshot](slide-generator/README.md#try-the-main-flow) to check Blob storage.
+   - [Submit and read a sample snapshot](slide-generator/README.md#6-add-example-project-states) to check Blob storage.
 
    Press Ctrl+C to stop the server. If you change `.env.local`, run `docker compose up --build` again to load the new values.
 
 > [!NOTE]
 > To run the app directly with Node.js 24.12 or later, follow the [npm setup](slide-generator/README.md#run-it-locally).
 
+## Tests
+
+| Part | Command | Needs |
+| --- | --- | --- |
+| Intent Supervisor | `python3 -m unittest discover -s tests`, from the repository root | `git` on the `PATH`; no keys |
+| Slide Generator | `npm test`, in `slide-generator/` | Nothing; no keys |
+| Slide Generator API | `npm run test:api`, in `slide-generator/` | A running server and a filled-in `.env.local` |
+
+All of them should end with no failures. See [TESTING.md](slide-generator/TESTING.md) for details.
+
 ## Documentation
 
-- [Slide Generator API](slide-generator/API.md)
-- [Project State schema](slide-generator/schemas/README.md)
-- Design: [Slide Generator](docs/slide-generator.md), [Intent Supervisor](docs/intent-supervisor.md)
+- [Intent Supervisor guide](docs/intent-supervisor.md): how the checklist, scoring, routing and Project State upload work
+- [Slide Generator guide](slide-generator/README.md): setup, the web page and tests
+- [Slide Generator API](slide-generator/API.md) and [Project State and slide schemas](slide-generator/schemas/README.md)
+- Design: [Slide Generator](docs/slide-generator.md), [slide generation](docs/slide-generation.md)
+- [Testing](slide-generator/TESTING.md)
 - [Decisions log](DECISIONS.md)
-- [AI usage guidelines](ai_usage_guidelines.md)
-
-## Report workflow
-
-See [setup, usage and checks](slide-generator/README.md#report-workflow) to select a State range, generate and edit a report, and download Markdown. Slides (web slides, an offline ZIP or PowerPoint) can be made from a saved report through the API; the editor is not yet connected to it.
+- [AI usage guidelines](ai_usage_guidelines.md) and [CLAUDE.md](CLAUDE.md), the instructions for AI coding tools
+- [Contributors](CONTRIBUTORS.md)
+- Phase 1 and 2 records: [evaluation plan](evaluation_plan.md), [walking skeleton](docs/walking_skeleton.md), [merge day](docs/merge_day.md)
