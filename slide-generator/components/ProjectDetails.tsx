@@ -13,29 +13,19 @@ import downArrowIcon from "@/app/assets/down-arrow.svg";
 import refreshIcon from "@/app/assets/refresh.svg";
 import Image from "next/image";
 import SnapshotDetail from "./SnapshotDetail";
+import { useProjectContext } from "@/app/contexts/projectContext";
+import { generateReport, getReport } from "@/app/api-client";
 
 interface ProjectDetailsProp {
   actions: WorkspaceActions;
-  hasDraft: boolean;
-  handleGenerateReport: (
-    projectId: string,
-    snapshots: WorkspaceSnapshot[],
-    brief: string,
-  ) => void;
   busyRef: RefObject<boolean>;
-  generateReportError: string;
-  isGeneratingReport: boolean;
-  setReport: (report: string) => void;
+  onReportReplaced: () => void;
 }
 
 export default function ProjectDetails({
   actions,
-  hasDraft,
-  handleGenerateReport,
   busyRef,
-  generateReportError,
-  isGeneratingReport,
-  setReport,
+  onReportReplaced,
 }: ProjectDetailsProp) {
   const { listProjects, listStates } = actions;
   const [selectedProject, setSelectedProject] =
@@ -46,11 +36,14 @@ export default function ProjectDetails({
   const [listProjectError, setListProjectError] = useState<string | null>(null);
   const [isLoadingProject, setIsLoadingProject] = useState(false);
   const [loadProjectError, setLoadProjectError] = useState<string | null>(null);
+  const [generateReportError, setGenerateReportError] = useState("");
+  const [isGeneratingReport, setIsGeneratingReport] = useState(false);
   const [snapshots, setSnapshots] = useState<WorkspaceSnapshot[]>([]);
   const [rangeStart, setRangeStart] = useState(0);
   const [showDetails, setShowDetails] = useState(false);
   const [selectedSnapshot, setSelectedSnapshot] =
     useState<WorkspaceSnapshot | null>(null);
+  const { project, setProject } = useProjectContext();
   const isBusy = isLoadingProjectList || isLoadingProject || isGeneratingReport;
 
   const loadProjectList = useCallback(
@@ -106,7 +99,7 @@ export default function ProjectDetails({
       return;
     }
     if (
-      hasDraft &&
+      project?.report &&
       !window.confirm(
         "Loading a project will clear the current report and slides. Continue?",
       )
@@ -116,18 +109,20 @@ export default function ProjectDetails({
     busyRef.current = true;
     setIsLoadingProject(true);
     setLoadProjectError(null);
-    setReport("");
     try {
-      const history = await listStates(id).catch((error) => {
-        // An incomplete history must not disable the existing latest-State workflow.
-        if (
-          error instanceof ReportError &&
-          error.code === "history_truncated"
-        ) {
-          return null;
-        }
-        throw error;
-      });
+      const [history, report] = await Promise.all([
+        listStates(id).catch((error) => {
+          // An incomplete history must not disable the existing latest-State workflow.
+          if (
+            error instanceof ReportError &&
+            error.code === "history_truncated"
+          ) {
+            return null;
+          }
+          throw error;
+        }),
+        selectedProject.hasReport ? getReport(id) : Promise.resolve(null),
+      ]);
 
       if (history === null) {
         throw new ReportError("invalid_response");
@@ -135,6 +130,15 @@ export default function ProjectDetails({
 
       setSnapshots(history ?? []);
       setRangeStart(history ? history.length - 1 : 0);
+      setProject({
+        projectId: id,
+        projectName: selectedProject.name,
+        report,
+        slideUrl: selectedProject.hasSlide
+          ? `/slides/${encodeURIComponent(selectedProject.id)}`
+          : null,
+      });
+      onReportReplaced();
     } catch (error) {
       const message =
         error instanceof ReportError
@@ -145,7 +149,53 @@ export default function ProjectDetails({
       setIsLoadingProject(false);
       busyRef.current = false;
     }
-  }, [listStates, busyRef, projects, selectedProject, hasDraft, setReport]);
+  }, [listStates, busyRef, projects, selectedProject, project?.report, setProject, onReportReplaced]);
+
+  const handleGenerateReport = async () => {
+    if (busyRef.current || !project) return;
+    if (
+      project?.report &&
+      !window.confirm("Regenerating will replace the current report. Continue?")
+    )
+      return;
+    busyRef.current = true;
+    setIsGeneratingReport(true);
+    setGenerateReportError("");
+    try {
+      const start = snapshots[rangeStart];
+      const end = snapshots.at(-1);
+
+      if (!start || !end) return;
+
+      const result = await generateReport(
+        project.projectId,
+        brief,
+        start.event_id,
+        end.event_id,
+      );
+
+      if (!result.trim()) throw new ReportError("empty_report");
+      setProject((prev) => {
+        if (!prev) return;
+        return {
+          ...prev,
+          report: result,
+          slideUrl: null,
+        };
+      });
+      onReportReplaced();
+      setShowDetails(false);
+    } catch (error) {
+      setGenerateReportError(
+        error instanceof ReportError
+          ? errorMessages[error.code]
+          : "The operation could not be completed. Your current content has been kept.",
+      );
+    } finally {
+      setIsGeneratingReport(false);
+      busyRef.current = false;
+    }
+  };
 
   return (
     <>
@@ -153,12 +203,12 @@ export default function ProjectDetails({
         <div className="flex gap-8 items-center">
           <div className="flex items-center justify-center gap-2.5">
             <div className="h-7 w-7 flex items-center justify-center text-primary text-xs font-bold bg-[#F6F6F4] border border-[#C9CBCD]">
-              {selectedProject?.name.slice(0, 1).toUpperCase() ?? "—"}
+              {project?.projectName.slice(0, 1).toUpperCase() ?? "—"}
             </div>
             <div className="flex-col items-center justify-center gap-0.5">
               <p className="text-ui-caption font-normal text-[#7a7e82]">Loaded project</p>
               <p className="text-ui-control font-semibold">
-                {selectedProject?.name ?? "None"}
+                {project?.projectName ?? "None"}
               </p>
             </div>
           </div>
@@ -228,6 +278,8 @@ export default function ProjectDetails({
                   setRangeStart(0);
                   setSelectedSnapshot(null);
                   setLoadProjectError(null);
+                  setProject(undefined);
+                  onReportReplaced();
                 }}
               >
                 <option className="text-ui-control font-normal font-ui" value="">
@@ -343,11 +395,7 @@ export default function ProjectDetails({
               className="mt-2.5 text-ui-control font-semibold font-ui flex items-center justify-center w-full h-10 bg-black text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
               onClick={() => {
                 if (selectedProject && snapshots.length > 0) {
-                  handleGenerateReport(
-                    selectedProject.id,
-                    snapshots.slice(rangeStart),
-                    brief,
-                  );
+                  handleGenerateReport();
                 }
               }}
               disabled={isBusy || snapshots.length <= 0}

@@ -2,63 +2,90 @@ import { useState } from "react";
 import type { ExportKind } from "../app/workspace-types";
 import downloadIcon from "@/app/assets/download.svg";
 import playIcon from "@/app/assets/play.svg";
+import playIconDark from "@/app/assets/play_dark.svg";
 import portableIcon from "@/app/assets/portable.svg";
 import Image from "next/image";
+import { useProjectContext } from "@/app/contexts/projectContext";
+import { downloadSlide, generateSlide } from "@/app/api-client";
 
 interface PresentationProps {
   handleBack: () => void;
 }
 
-// Temporary helper that emulates an API call delay.
-const sleep = (ms: number) =>
-  new Promise<void>((resolve) => {
-    window.setTimeout(resolve, ms);
-  });
-
 export default function Presentation({ handleBack }: PresentationProps) {
+  const { project, setProject } = useProjectContext();
   const [automaticEffects, setAutomaticEffects] = useState(false);
   const [isGeneratingSlide, setIsGeneratingSlide] = useState(false);
   const [generateSlideError, setGenerateSlideError] = useState("");
 
-  const [isExportingPptx, setIsExportingPptx] = useState(false);
-  const [exportPptxError, setExportPptxError] = useState("");
-  const [isExportingPortable, setIsExportingPortable] = useState(false);
-  const [exportPortableError, setExportPortableError] = useState("");
-
-  const [slideUrl, setSlideUrl] = useState("");
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
 
   const handleGenerateSlides = async () => {
+    if (isGeneratingSlide) return;
+    if (!project || !project.projectId) {
+      setGenerateSlideError("Please choose a project first.");
+      return;
+    }
     setIsGeneratingSlide(true);
-    await sleep(5000);
-    setGenerateSlideError(
-      "Generate slide is currently unavailable. Please try it later.",
-    );
-    setIsGeneratingSlide(false);
+    setProject((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        slideUrl: null,
+      };
+    });
+    try {
+      await generateSlide(project.projectId);
+
+      setProject((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          slideUrl: `/slides/${encodeURIComponent(prev.projectId)}`,
+        };
+      });
+    } catch {
+      setGenerateSlideError(
+        "Generate slide is currently unavailable. Please try it later.",
+      );
+    } finally {
+      setIsGeneratingSlide(false);
+    }
   };
 
   const handleExportSlide = async (type: ExportKind) => {
-    if (type === "pptx") {
-      setExportPptxError("");
-      setExportPortableError("");
-      setIsExportingPptx(true);
-      await sleep(5000);
-      setExportPptxError("Export service is currently unavailable.");
-      setIsExportingPptx(false);
-    } else if (type === "portable") {
-      setExportPptxError("");
-      setExportPortableError("");
-      setIsExportingPortable(true);
-      await sleep(5000);
-      setExportPortableError("Export service is currently unavailable.");
-      setIsExportingPortable(false);
+    if (!project || !project.projectId) {
+      setExportError("Please choose a project first.");
+      return;
+    }
+
+    setExportError("");
+    setIsExporting(true);
+    try {
+      const blob = await downloadSlide(project.projectId, type);
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `slides.${type}`;
+      link.click();
+
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setExportError(
+        error instanceof Error ? error.message : "Failed to export slides.",
+      );
+    } finally {
+      setIsExporting(false);
     }
   };
 
   const handleOpenWebSlide = async () => {
-    if (slideUrl.length <= 0) {
+    if (!project || !project.slideUrl) {
       return;
     }
-    window.open(slideUrl);
+    window.open(project.slideUrl);
   };
 
   return (
@@ -78,9 +105,22 @@ export default function Presentation({ handleBack }: PresentationProps) {
         </button>
       </div>
       <div className="gap-7 mt-6 grid grid-cols-1 lg:grid-cols-[minmax(0,13fr)_minmax(0,7fr)]">
-        <div className="aspect-video w-full bg-white border border-stroke">
-          Slide Placeholder
-        </div>
+        {project?.slideUrl ? (
+          <iframe
+            src={project.slideUrl}
+            className="aspect-video w-full bg-white border border-stroke"
+          />
+        ) : (
+          <div className="aspect-video w-full bg-white border border-stroke flex flex-col items-center justify-center gap-1">
+            <Image src={playIconDark} alt="" color="#000000" />
+            <h2 className="text-ui-description font-bold">
+              No slides generated yet
+            </h2>
+            <p className="text-ui-compact">
+              Your presentation preview will appear here.
+            </p>
+          </div>
+        )}
         <div className="self-start bg-white border border-stroke flex-1">
           <div className="p-5 border-b border-stroke">
             <h2 className="text-ui-section-title font-normal font-ui">Generation</h2>
@@ -90,11 +130,14 @@ export default function Presentation({ handleBack }: PresentationProps) {
 
             <div className="flex justify-between mt-4 pt-4 pb-1 border-t border-stroke">
               <div>
-                <p className="text-ui-compact font-bold font-ui">
+                <p className="text-ui-compact font-bold font-ui opacity-45">
                   Automatic effects
                 </p>
-                <p className="text-ui-micro font-normal font-ui text-[#75797c]">
+                {/* <p className="text-ui-micro font-normal font-ui text-[#75797c]">
                   Add transitions and staged reveals
+                </p> */}
+                <p className="text-ui-micro font-normal font-ui text-[#9b3037]">
+                  This option is not available now.
                 </p>
               </div>
               <div className="relative inline-block w-9 h-5 shrink-0">
@@ -103,12 +146,13 @@ export default function Presentation({ handleBack }: PresentationProps) {
                   type="checkbox"
                   aria-label="Automatic effects"
                   checked={automaticEffects}
+                  disabled
                   onChange={(e) => setAutomaticEffects(e.target.checked)}
-                  className="peer appearance-none block w-9 h-5 bg-slate-100 rounded-full checked:bg-slate-800 cursor-pointer transition-colors duration-300"
+                  className="peer appearance-none block w-9 h-5 bg-slate-100 rounded-full checked:bg-slate-800 cursor-not-allowed transition-colors duration-300"
                 />
                 <label
                   htmlFor="automaticEffectSwitch"
-                  className="absolute top-0 left-0 w-5 h-5 bg-white rounded-full border border-slate-300 shadow-sm transition-transform duration-300 peer-checked:translate-x-4 peer-checked:border-slate-800 cursor-pointer"
+                  className="absolute top-0 left-0 w-5 h-5 bg-white rounded-full border border-slate-300 shadow-sm transition-transform duration-300 peer-checked:translate-x-4 peer-checked:border-slate-800 cursor-not-allowed"
                 />
               </div>
             </div>
@@ -130,7 +174,7 @@ export default function Presentation({ handleBack }: PresentationProps) {
             <div className="grid grid-cols-2 gap-2">
               <button
                 className="flex gap-2 justify-center items-center col-span-2 bg-[#292D2F] text-ui-control font-semibold text-white px-3 py-2.5 mt-2.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
-                disabled={isExportingPortable || isExportingPptx || !slideUrl}
+                disabled={isExporting || !project?.slideUrl || isGeneratingSlide}
                 onClick={handleOpenWebSlide}
               >
                 <Image src={playIcon} alt="" />
@@ -138,7 +182,7 @@ export default function Presentation({ handleBack }: PresentationProps) {
               </button>
               <button
                 className="p-2.5 flex gap-2 border border-stroke cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
-                disabled={isExportingPortable || isExportingPptx || !slideUrl}
+                disabled={isExporting || !project?.slideUrl}
                 onClick={() => handleExportSlide("pptx")}
               >
                 <Image src={downloadIcon} alt="" />
@@ -149,8 +193,8 @@ export default function Presentation({ handleBack }: PresentationProps) {
               </button>
               <button
                 className="p-2.5 flex gap-2 border border-stroke cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
-                disabled={isExportingPortable || isExportingPptx || !slideUrl}
-                onClick={() => handleExportSlide("portable")}
+                disabled={isExporting || !project?.slideUrl}
+                onClick={() => handleExportSlide("zip")}
               >
                 <Image src={portableIcon} alt="" />
                 <div className="text-left">
@@ -159,9 +203,9 @@ export default function Presentation({ handleBack }: PresentationProps) {
                 </div>
               </button>
             </div>
-            {exportPortableError || exportPptxError ? (
+            {exportError ? (
               <p className="text-ui-error font-normal font-ui text-[#9b3037] mt-1">
-                {exportPortableError || exportPptxError}
+                {exportError}
               </p>
             ) : (
               <p className="text-ui-compact font-normal font-ui text-[#6b6f73] mt-2">

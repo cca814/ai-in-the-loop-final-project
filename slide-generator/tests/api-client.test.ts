@@ -8,12 +8,22 @@ import { HISTORY_LIMIT } from '../lib/state-rules.ts';
 import { ReportError } from '../app/workspace-errors.ts';
 import { states } from './fixtures/states.ts';
 import type { WorkspaceSnapshot } from '../app/workspace-types.ts';
-test('lists existing projects through the official API and allows an empty list', async () => {
-  const projects = [{ id: 'demo-app', name: 'Demo App' }];
+test('maps report and slide availability and allows an empty project list', async () => {
+  const projects = [
+    { id: 'demo-app', name: 'Demo App', report: true, slide: true },
+    { id: 'report-only', name: 'Report Only', report: true, slide: false },
+    { id: 'new-app', name: 'New App', report: false, slide: false },
+    { id: 'legacy-app', name: 'Legacy App' },
+  ];
   assert.deepEqual(await listProjects(async path => {
     assert.equal(path, '/api/projects');
     return Response.json({ projects: projects.map(project => ({ ...project, current_state_id: 'event-1' })) });
-  }), projects);
+  }), [
+    { id: 'demo-app', name: 'Demo App', hasReport: true, hasSlide: true },
+    { id: 'report-only', name: 'Report Only', hasReport: true, hasSlide: false },
+    { id: 'new-app', name: 'New App', hasReport: false, hasSlide: false },
+    { id: 'legacy-app', name: 'Legacy App', hasReport: false, hasSlide: false },
+  ]);
   assert.deepEqual(await listProjects(async () => Response.json({ projects: [] })), []);
 });
 

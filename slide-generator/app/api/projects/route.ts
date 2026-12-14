@@ -11,6 +11,8 @@ export async function GET() {
     repository: doc.get("repository"),
     current_state_id: doc.get("current_state_id"),
     updated_at: doc.get("updated_at_ts")?.toDate().toISOString() ?? null,
+    report: Boolean(doc.get("report")?.revision),
+    slide: Boolean(doc.get("report")?.slide?.updated_at),
   }));
 
   return Response.json({ projects });

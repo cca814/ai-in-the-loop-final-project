@@ -2,28 +2,79 @@ import Image from "next/image";
 import MarkdownEditor from "./markdown-editor";
 import alertIcon from "@/app/assets/alert.svg";
 import downloadIcon from "@/app/assets/download.svg";
+import { useProjectContext } from "@/app/contexts/projectContext";
+import { useState } from "react";
+import { updateReport } from "@/app/api-client";
 
 interface ReportEditorProps {
-  report: string;
-  onChange: (value: string) => void;
-  handleContinue: () => void;
+  report: string | null;
+  onReportChange: (report: string) => void;
+  onContinueToPresentation: () => void;
 }
 
 export default function ReportEditor({
   report,
-  onChange,
-  handleContinue,
+  onReportChange,
+  onContinueToPresentation,
 }: ReportEditorProps) {
+  const { project, setProject } = useProjectContext();
+  const [isDownloadingReport, setIsDownloadingReport] = useState(false);
+  const [downloadReportError, setDownloadReportError] = useState("");
+  const [isSavingReport, setIsSavingReport] = useState(false);
+  const [saveReportError, setSaveReportError] = useState("");
+
   function handleDownload() {
-    const url = URL.createObjectURL(
-      new Blob([report], { type: "text/markdown;charset=utf-8" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "report.md";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setDownloadReportError("");
+    setSaveReportError("");
+    if (!report) return;
+    try {
+      setIsDownloadingReport(true);
+      const url = URL.createObjectURL(
+        new Blob([report], { type: "text/markdown;charset=utf-8" }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "report.md";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setDownloadReportError(
+        error instanceof Error
+          ? error.message
+          : "Fail to download the report, please try again.",
+      );
+    } finally {
+      setIsDownloadingReport(false);
+    }
   }
+
+  const handleContinue = async () => {
+    setDownloadReportError("");
+    setSaveReportError("");
+    if (!report || !report.trim() || !project) {
+      setSaveReportError("Report or Project could not be empty.");
+      return;
+    }
+    try {
+      setIsSavingReport(true);
+      if (report !== project.report) {
+        await updateReport(project.projectId, report);
+
+        setProject((prev) =>
+          prev?.projectId === project.projectId ? { ...prev, report, slideUrl: null } : prev,
+        );
+      }
+      onContinueToPresentation();
+    } catch (error) {
+      setSaveReportError(
+        error instanceof Error
+          ? error.message
+          : "Fail to save report, please try again.",
+      );
+    } finally {
+      setIsSavingReport(false);
+    }
+  };
 
   return (
     <section className="px-8">
@@ -33,29 +84,50 @@ export default function ReportEditor({
           Edit the draft, then continue to presentation.
         </p>
       </div>
-      {report.length > 0 ? (
+      {report !== null ? (
         <>
           <p className="text-ui-compact font-normal font-ui text-[#5c6064] flex items-center gap-2 w-full px-3 py-2.5 bg-white border border-stroke my-6">
             <Image src={alertIcon} alt="" />
             This draft is not saved online. Download a copy before refreshing or
             leaving this page.
           </p>
-          <MarkdownEditor value={report} onChange={onChange} />
+          <MarkdownEditor value={report} onChange={onReportChange} />
           <div className="flex items-center justify-between mb-4 py-4">
-            <button
-              className="text-ui-control font-semibold flex gap-2 px-3 py-2 items-center justify-center cursor-pointer bg-white border border-stroke"
-              disabled={!report.trim()}
-              onClick={handleDownload}
-            >
-              <Image src={downloadIcon} alt="" />
-              Download Markdown
-            </button>
-            <button
-              className="text-ui-control font-semibold text-white cursor-pointer px-3 py-2 bg-[#292D2F]"
-              onClick={handleContinue}
-            >
-              Continue to presentation
-            </button>
+            <div>
+              <button
+                className="text-ui-control font-semibold flex gap-2 px-3 py-2 items-center justify-center cursor-pointer bg-white border border-stroke disabled:opacity-45 disabled:cursor-not-allowed"
+                disabled={!report || isDownloadingReport || isSavingReport}
+                onClick={handleDownload}
+              >
+                <Image src={downloadIcon} alt="" />
+                Download Markdown
+              </button>
+              {downloadReportError && (
+                <p
+                  className="text-ui-error font-normal font-ui text-[#9b3037] mt-2"
+                  role="alert"
+                >
+                  {downloadReportError}
+                </p>
+              )}
+            </div>
+            <div>
+              <button
+                className="text-ui-control font-semibold text-white cursor-pointer px-3 py-2 bg-[#292D2F] disabled:opacity-45 disabled:cursor-not-allowed"
+                onClick={handleContinue}
+                disabled={isSavingReport || isDownloadingReport || !report}
+              >
+                Continue to presentation
+              </button>
+              {saveReportError && (
+                <p
+                  className="text-ui-error font-normal font-ui text-[#9b3037] mt-2"
+                  role="alert"
+                >
+                  {saveReportError}
+                </p>
+              )}
+            </div>
           </div>
         </>
       ) : (
