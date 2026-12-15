@@ -278,7 +278,7 @@ We also listed candidate features to consider after the core pipeline works:
 
 **What:** `GET /api/projects/{id}/states` now returns the newest States when a project has more than 200, and the page loads them instead of failing ([#63](https://github.com/cca814/ai-in-the-loop-final-project/pull/63)).
 
-**Outcome:** This replaces the fallback from #52, which offered only the latest State, and closes the first follow-up from the #58 review. Known bug, found on 2026-12-14: the route reads the newest 201 States in ascending order and then keeps the first 200, so the newest State is left out. Keeping the last 200 (`slice(-HISTORY_LIMIT)`) fixes it; to be fixed in a follow-up pull request.
+**Outcome:** This replaces the fallback from #52, which offered only the latest State, and closes the first follow-up from the #58 review. A bug found on 2026-12-14: the route read the newest 201 States in ascending order and then kept the first 200, so the newest State was left out. [#67](https://github.com/cca814/ai-in-the-loop-final-project/pull/67) fixed it on 2026-12-15: the route keeps the last 200 with `keepNewest()`, which has its own test (Eddy, reviewed by Brian).
 
 **Who:** Aron, reviewed by Eddy.
 
@@ -320,7 +320,37 @@ We also listed candidate features to consider after the core pipeline works:
 
 **Why:** The handoff README, the decisions log and the guidelines are graded against what the repository shows. Some feedback cannot be fixed afterwards: the CP2 records were written at the deadline, and nobody ran user tests in Phase 2. This entry is written now and says so.
 
-Not addressed here, and still to do: user tests (A2), the prompt test suite on the final version, a second code steward turn for Aron, Brian and Ray, and a pull request with a requested-changes review for Eddy and Brian.
+Not addressed here, and still to do: user tests (A2), the prompt test suite on the final version, a second code steward turn for Aron, Brian and Ray, and a pull request with a requested-changes review for Brian. Eddy's came on #71.
+
+## 2026-12-15 — Intent Supervisor back on Claude Haiku 5.5
+
+**What:** Switched `ai.provider` in `.github/intent-supervisor.json` from `google` to `anthropic`, so the Intent Supervisor uses `claude-haiku-5-5` ([#70](https://github.com/cca814/ai-in-the-loop-final-project/pull/70)).
+
+**Outcome:** The next Stage 1 run, on #68, stopped with "Claude response did not complete"; #71 gave Claude room to finish.
+
+**Who:** Eddy, reviewed by Aron.
+
+**Why:** TODO(Eddy): add why we moved from Gemini 4 Hydrogen to Claude, and what else was considered.
+
+## 2026-12-15 — Claude at medium effort, with one 65,536-token output cap
+
+**What:** Gave Claude room to finish in the Checklist Generator, Stage 1 and the Project State uploader ([#71](https://github.com/cca814/ai-in-the-loop-final-project/pull/71)). Claude runs at effort `medium` with thinking on, and Gemini and Claude share one output cap, `MAX_OUTPUT_TOKENS = 65536` in `scripts/ai_config.py`. When Claude does not finish, the error now names `stop_reason` and the output tokens.
+
+**Outcome:** The largest PR we measured at the new effort, #68, used 24,748 output tokens in 100 seconds, inside the cap and the 300-second timeout. `python3 -m unittest discover -s tests` runs 53 tests. The same-setup rerun of 35 PRs, where 31 got the same reviewer decision both times, was measured at effort `low`, before this change.
+
+**Who:** Eddy, reviewed by Brian, who requested changes: he asked for medium effort without thinking, and for one output cap instead of one per provider.
+
+**Why:** Haiku 5.5 thinks by default, and thinking counts against `max_tokens`. The run on #68 stopped after 66 seconds, most likely at the old cap of 16,384: the same PR later used 24,748 tokens at medium effort. We tried Brian's suggestion on 10 PRs, twice each. Without thinking, the model wrote each item's status before its reason, and some reasons contradicted their status: on #39 it matched C12 while writing that the PR "does not touch marp-core, PptxGenJS or the model providers". #39 then flipped between Yes and No, and 1 of 20 replies failed validation. Asking for the reason before the status removed the contradictions, but did no better than thinking and would have changed the prompt. With thinking at medium effort, #33 used 17,453 tokens, more than the old cap. Haiku 5.5 allows 128K output tokens, and at about 240 tokens a second 65,536 tokens still fit the 300-second timeout. Rejected: thinking off, and the reason-first prompt.
+
+## 2026-12-15 — Browser test for the current page
+
+**What:** Rewrote `slide-generator/tests/timeline-browser.test.ts` for the page after #58 and #65 ([#69](https://github.com/cca814/ai-in-the-loop-final-project/pull/69)). It intercepts every API call and checks range selection over 200 States, State details, a truncated history, the report and slide flow, a saved project and a failed generation.
+
+**Outcome:** All 5 browser tests pass against `npm run dev`. This closes the browser-test follow-up from the #58 review.
+
+**Who:** Eddy, reviewed by Ray.
+
+**Why:** The old test still looked for removed labels, classes and the `/api/reports/*` endpoints. Ray's review led to three changes: a truncated-history check that fails if the page offers only the latest State again, mocks that answer like the real routes (204 for slide generation, 500 for a provider error), and a `TESTING.md` that lists what the suite checks.
 
 ## 2026-12-16 — Code steward: Ray
 

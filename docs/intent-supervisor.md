@@ -152,7 +152,7 @@ When Stage 1 fails, no new comment is posted, so a comment from an earlier commi
 
 ### Models
 
-`ai.provider` chooses `google`, `anthropic` or `openai`, and `ai.models` names the model for each. This repository uses Google's `gemini-4-hydrogen`. A model can also be set for one run with the variable `<PROVIDER>_MODEL`, such as `GOOGLE_MODEL`, which takes priority over the config file. Gemini may write up to 32,768 output tokens.
+`ai.provider` chooses `google`, `anthropic` or `openai`, and `ai.models` names the model for each. This repository uses Anthropic's `claude-haiku-5-5`, at effort `medium`. When you run a script yourself, the environment variable `<PROVIDER>_MODEL`, such as `ANTHROPIC_MODEL`, takes priority over the config file; the workflows do not set it. Gemini and Claude may write up to 65,536 output tokens, thinking included (`MAX_OUTPUT_TOKENS` in `scripts/ai_config.py`).
 
 ### Tests
 
@@ -162,7 +162,7 @@ The scripts and tests use only the Python standard library; the workflows use Py
 python3 -m unittest discover -s tests
 ```
 
-The tests need `git` on the `PATH` and no API key. Expected result: 50 tests, `OK`. No workflow runs them; run them before opening a PR that changes `scripts/`.
+The tests need `git` on the `PATH` and no API key. Expected result: 53 tests, `OK`. No workflow runs them; run them before opening a PR that changes `scripts/`.
 
 ## 10. Known limits
 

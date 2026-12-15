@@ -203,7 +203,7 @@ Response `200`:
 | `from`, `to` | The requested range in UTC, or `null` if not given. |
 | `snapshots[].updated_at` | As submitted, with its original offset. |
 | `snapshots[].pull_request` | The merged PR that produced the snapshot. |
-| `truncated` | `true` if more than 200 snapshots match. Only the newest 200 are meant to be returned, oldest first; narrow the range to see older ones. Known bug: the route currently leaves out the newest snapshot when this happens (see [DECISIONS.md](../DECISIONS.md#2026-12-14--the-newest-200-states-instead-of-the-oldest)). |
+| `truncated` | `true` if more than 200 snapshots match. Only the newest 200 are meant to be returned, oldest first; narrow the range to see older ones. |
 
 | Status | Body |
 | --- | --- |
