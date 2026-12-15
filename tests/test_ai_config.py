@@ -54,5 +54,23 @@ class GeminiTextsTest(unittest.TestCase):
             ai_config.gemini_texts({})
 
 
+class ClaudeTextsTest(unittest.TestCase):
+    def test_returns_text_blocks_without_thinking(self):
+        data = {"stop_reason": "end_turn", "content": [
+            {"type": "thinking", "thinking": ""}, {"type": "text", "text": "answer"}]}
+        self.assertEqual(ai_config.claude_texts(data), ["answer"])
+
+    def test_reports_stop_reason_and_output_tokens(self):
+        data = {"stop_reason": "max_tokens", "content": [], "usage": {"output_tokens": 16384}}
+        with self.assertRaisesRegex(ValueError, "stop_reason=max_tokens, output_tokens=16384"):
+            ai_config.claude_texts(data)
+
+    def test_reports_refusal_category(self):
+        data = {"stop_reason": "refusal", "stop_details": {"type": "refusal", "category": "cyber"},
+                "content": []}
+        with self.assertRaisesRegex(ValueError, "stop_reason=refusal, category=cyber"):
+            ai_config.claude_texts(data)
+
+
 if __name__ == "__main__":
     unittest.main()

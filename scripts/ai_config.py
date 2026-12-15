@@ -10,8 +10,11 @@ DEFAULT_MODELS = {
     "google": "gemini-3.5-flash-lite",
 }
 DEFAULT_TIMEOUT_SECONDS = 300
-# Gemini counts thinking tokens against maxOutputTokens; leave room for both.
-GEMINI_MAX_OUTPUT_TOKENS = 32768
+# Output cap for Gemini (maxOutputTokens) and Claude (max_tokens). Both count thinking
+# against it. With Claude at medium effort the largest PR we measured used 24,748
+# tokens in 100 s; at about 240 tokens a second, 65536 still fits the 300 s timeout.
+MAX_OUTPUT_TOKENS = 65536
+CLAUDE_EFFORT = "medium"
 
 
 def load_ai_config(repo_path="."):
@@ -82,3 +85,15 @@ def gemini_texts(data):
         for part in candidates[0].get("content", {}).get("parts", [])
         if not part.get("thought")
     ]
+
+
+def claude_texts(data):
+    """Return the text blocks of a Claude response, or explain why it did not finish."""
+    reason = data.get("stop_reason")
+    if reason != "end_turn":
+        detail = f"stop_reason={reason}"
+        if reason == "refusal":
+            detail += f", category={(data.get('stop_details') or {}).get('category')}"
+        output_tokens = data.get("usage", {}).get("output_tokens")
+        raise ValueError(f"Claude response did not complete: {detail}, output_tokens={output_tokens}.")
+    return [block.get("text", "") for block in data.get("content", []) if block.get("type") == "text"]
