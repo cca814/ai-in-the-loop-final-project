@@ -24,7 +24,8 @@ from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from checklist_generator import API_KEYS, collect_context  # noqa: E402
-from ai_config import (DEFAULT_MODELS, GEMINI_MAX_OUTPUT_TOKENS, gemini_texts,  # noqa: E402
+from ai_config import (CLAUDE_EFFORT, CLAUDE_MAX_TOKENS, DEFAULT_MODELS,  # noqa: E402
+                       GEMINI_MAX_OUTPUT_TOKENS, claude_texts, gemini_texts,
                        resolve_model, resolve_provider, resolve_timeout)
 
 GENERATOR_NAME = "intent-supervisor"
@@ -153,7 +154,8 @@ def call_llm(provider, model, instructions, user_input, timeout):
         payload = {
             "model": model,
             "system": instructions,
-            "max_tokens": 16384,
+            "max_tokens": CLAUDE_MAX_TOKENS,
+            "output_config": {"effort": CLAUDE_EFFORT},
             "messages": [{"role": "user", "content": user_input}],
         }
     else:
@@ -174,9 +176,7 @@ def call_llm(provider, model, instructions, user_input, timeout):
     elif provider == "google":
         texts = gemini_texts(data)
     else:
-        if data.get("stop_reason") != "end_turn":
-            raise ValueError("Claude response did not complete.")
-        texts = [b.get("text", "") for b in data.get("content", []) if b.get("type") == "text"]
+        texts = claude_texts(data)
     return "\n".join(texts)
 
 
