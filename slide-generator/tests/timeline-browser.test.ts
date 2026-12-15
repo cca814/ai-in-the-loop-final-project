@@ -136,7 +136,7 @@ async function openPage(initial: Partial<Server> = {}): Promise<Session> {
     if (path === `${projectPath}/slide/generate` && method === 'POST') {
       server.slideRequests += 1;
       server.hasSlides = true;
-      return json(route, { ok: true });
+      return route.fulfill({ status: 204 });
     }
     if (path === `${projectPath}/slide/export`) {
       const format = url.searchParams.get('format') ?? '';
@@ -234,14 +234,21 @@ describe('web page in a browser', { skip: !baseURL && 'set TIMELINE_TEST_URL to 
     }
   });
 
-  test('a truncated history loads, and its latest State ends the range', async () => {
+  test('a truncated history loads all 200 States, and its latest State ends the range', async () => {
     const { page, server, errors, close } = await openPage({ truncated: true });
     try {
       await loadProject(page);
       // Next.js adds an empty route announcer with role="alert"; the page's own alerts are errors.
       assert.equal(await page.locator('[role=alert]:not(#__next-route-announcer__)').count(), 0, 'no error is shown');
+
+      // The route returns the newest 200 States. Every one of them can start the range;
+      // the old fallback for a truncated history offered only the latest State.
+      await page.getByRole('slider', { name: 'Report period' }).focus();
+      await page.keyboard.press('Home');
+      await page.getByText('PR #1 - #200 · 200 states', { exact: true }).waitFor();
       await button(page, 'Generate Report').click();
       await page.locator('#report-markdown').waitFor();
+      assert.equal(server.generated[0].from_event_id, states[0].event_id);
       assert.equal(server.generated[0].to_event_id, states.at(-1)!.event_id);
       assert.deepEqual(errors, []);
     } finally {
