@@ -115,7 +115,8 @@ async function openPage(initial: Partial<Server> = {}): Promise<Session> {
     if (state) return json(route, state);
 
     if (path === `${projectPath}/report/generate` && method === 'POST') {
-      if (server.failGenerate) return json(route, { error: 'provider_unavailable' }, 502);
+      // The route answers a provider error with 500 (429 only for rate limits).
+      if (server.failGenerate) return json(route, { error: 'authentication_failed' }, 500);
       server.generated.push(request.postDataJSON() as Server['generated'][number]);
       server.savedReport = '# Generated report';
       server.hasSlides = false;
