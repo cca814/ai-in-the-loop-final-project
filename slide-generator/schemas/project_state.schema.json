@@ -10,7 +10,7 @@
     "project_name",
     "repository",
     "source_commit_sha",
-    "base_state_id",
+    "parent_state_id",
     "updated_at",
     "pull_request",
     "content"
@@ -45,7 +45,7 @@
       "description": "The merge commit of the merged PR on the default branch.",
       "$ref": "#/$defs/commitSha"
     },
-    "base_state_id": {
+    "parent_state_id": {
       "description": "The event_id of the previous accepted state. null only for the first state of a project. The server returns 409 if it is no longer the project's current state.",
       "oneOf": [
         { "$ref": "#/$defs/documentId" },
