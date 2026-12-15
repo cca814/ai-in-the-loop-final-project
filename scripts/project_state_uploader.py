@@ -24,9 +24,9 @@ from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from checklist_generator import API_KEYS, collect_context  # noqa: E402
-from ai_config import (CLAUDE_EFFORT, CLAUDE_MAX_TOKENS, DEFAULT_MODELS,  # noqa: E402
-                       GEMINI_MAX_OUTPUT_TOKENS, claude_texts, gemini_texts,
-                       resolve_model, resolve_provider, resolve_timeout)
+from ai_config import (CLAUDE_EFFORT, DEFAULT_MODELS, MAX_OUTPUT_TOKENS,  # noqa: E402
+                       claude_texts, gemini_texts, resolve_model, resolve_provider,
+                       resolve_timeout)
 
 GENERATOR_NAME = "intent-supervisor"
 GENERATOR_VERSION = "0.1.0"
@@ -146,7 +146,7 @@ def call_llm(provider, model, instructions, user_input, timeout):
         payload = {
             "systemInstruction": {"parts": [{"text": instructions}]},
             "contents": [{"role": "user", "parts": [{"text": user_input}]}],
-            "generationConfig": {"maxOutputTokens": GEMINI_MAX_OUTPUT_TOKENS},
+            "generationConfig": {"maxOutputTokens": MAX_OUTPUT_TOKENS},
         }
     elif provider == "anthropic":
         url = "https://api.anthropic.com/v1/messages"
@@ -154,7 +154,7 @@ def call_llm(provider, model, instructions, user_input, timeout):
         payload = {
             "model": model,
             "system": instructions,
-            "max_tokens": CLAUDE_MAX_TOKENS,
+            "max_tokens": MAX_OUTPUT_TOKENS,
             "output_config": {"effort": CLAUDE_EFFORT},
             "messages": [{"role": "user", "content": user_input}],
         }

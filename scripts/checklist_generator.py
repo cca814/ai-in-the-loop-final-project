@@ -8,9 +8,8 @@ import sys
 from urllib import request
 from urllib.parse import quote
 
-from ai_config import (CLAUDE_EFFORT, CLAUDE_MAX_TOKENS, DEFAULT_MODELS, GEMINI_MAX_OUTPUT_TOKENS,
-                       claude_texts, gemini_texts, resolve_model,
-                       resolve_provider, resolve_timeout)
+from ai_config import (CLAUDE_EFFORT, DEFAULT_MODELS, MAX_OUTPUT_TOKENS, claude_texts,
+                       gemini_texts, resolve_model, resolve_provider, resolve_timeout)
 
 API_KEYS = {
     "openai": "OPENAI_API_KEY",
@@ -220,7 +219,7 @@ def generate_checklist(provider, model, context, timeout):
         payload = {
             "systemInstruction": {"parts": [{"text": INSTRUCTIONS}]},
             "contents": [{"role": "user", "parts": [{"text": context}]}],
-            "generationConfig": {"maxOutputTokens": GEMINI_MAX_OUTPUT_TOKENS},
+            "generationConfig": {"maxOutputTokens": MAX_OUTPUT_TOKENS},
         }
     elif provider == "anthropic":
         url = "https://api.anthropic.com/v1/messages"
@@ -228,7 +227,7 @@ def generate_checklist(provider, model, context, timeout):
         payload = {
             "model": model,
             "system": INSTRUCTIONS,
-            "max_tokens": CLAUDE_MAX_TOKENS,
+            "max_tokens": MAX_OUTPUT_TOKENS,
             "output_config": {"effort": CLAUDE_EFFORT},
             "messages": [{"role": "user", "content": context}],
         }

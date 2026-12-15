@@ -10,9 +10,8 @@ from urllib import request
 from urllib.error import URLError
 from urllib.parse import quote
 
-from ai_config import (CLAUDE_EFFORT, CLAUDE_MAX_TOKENS, DEFAULT_MODELS, GEMINI_MAX_OUTPUT_TOKENS,
-                       claude_texts, gemini_texts, resolve_model,
-                       resolve_provider, resolve_timeout)
+from ai_config import (CLAUDE_EFFORT, DEFAULT_MODELS, MAX_OUTPUT_TOKENS, claude_texts,
+                       gemini_texts, resolve_model, resolve_provider, resolve_timeout)
 API_KEYS = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "google": "GOOGLE_API_KEY"}
 MAX_DIFF_CHARS = 120000
 MIN_QUOTE_CHARS = 8  # a quote must contain some real text, not just "}" or "+"
@@ -123,7 +122,7 @@ def analyze_pr(provider, model, context, timeout):
         payload = {
             "systemInstruction": {"parts": [{"text": INSTRUCTIONS}]},
             "contents": [{"role": "user", "parts": [{"text": context}]}],
-            "generationConfig": {"maxOutputTokens": GEMINI_MAX_OUTPUT_TOKENS},
+            "generationConfig": {"maxOutputTokens": MAX_OUTPUT_TOKENS},
         }
     elif provider == "anthropic":
         url = "https://api.anthropic.com/v1/messages"
@@ -131,7 +130,7 @@ def analyze_pr(provider, model, context, timeout):
         payload = {
             "model": model,
             "system": INSTRUCTIONS,
-            "max_tokens": CLAUDE_MAX_TOKENS,
+            "max_tokens": MAX_OUTPUT_TOKENS,
             "output_config": {"effort": CLAUDE_EFFORT},
             "messages": [{"role": "user", "content": context}],
         }

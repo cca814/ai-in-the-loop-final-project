@@ -10,12 +10,10 @@ DEFAULT_MODELS = {
     "google": "gemini-3.5-flash-lite",
 }
 DEFAULT_TIMEOUT_SECONDS = 300
-# Gemini counts thinking tokens against maxOutputTokens; leave room for both.
-GEMINI_MAX_OUTPUT_TOKENS = 32768
-# Claude also counts thinking against max_tokens. At medium effort the largest PR we
-# measured used 24,748 tokens in 100 s; 64000 leaves room for larger ones, and at
-# about 240 tokens a second it still finishes within the 300 s timeout.
-CLAUDE_MAX_TOKENS = 64000
+# Output cap for Gemini (maxOutputTokens) and Claude (max_tokens). Both count thinking
+# against it. With Claude at medium effort the largest PR we measured used 24,748
+# tokens in 100 s; at about 240 tokens a second, 65536 still fits the 300 s timeout.
+MAX_OUTPUT_TOKENS = 65536
 CLAUDE_EFFORT = "medium"
 
 
