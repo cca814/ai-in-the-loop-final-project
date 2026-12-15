@@ -12,10 +12,11 @@ DEFAULT_MODELS = {
 DEFAULT_TIMEOUT_SECONDS = 300
 # Gemini counts thinking tokens against maxOutputTokens; leave room for both.
 GEMINI_MAX_OUTPUT_TOKENS = 32768
-# Claude also counts thinking against max_tokens. Low effort keeps the thinking short
-# for a checklist task, and the larger cap leaves room for both.
-CLAUDE_MAX_TOKENS = 32000
-CLAUDE_EFFORT = "low"
+# Claude also counts thinking against max_tokens. At medium effort the largest PR we
+# measured used 24,748 tokens in 100 s; 64000 leaves room for larger ones, and at
+# about 240 tokens a second it still finishes within the 300 s timeout.
+CLAUDE_MAX_TOKENS = 64000
+CLAUDE_EFFORT = "medium"
 
 
 def load_ai_config(repo_path="."):
