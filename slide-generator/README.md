@@ -123,7 +123,7 @@ Loading a project again, or generating a new report over an existing one, asks f
 | Web slides (new tab, or ZIP) | [marp-core](https://github.com/marp-team/marp-core) with Marp's uncover theme | A page with the Noto Sans TC font files; arrow keys move between slides, F toggles full screen |
 | PowerPoint | [PptxGenJS](https://gitbrent.github.io/PptxGenJS/) | Editable text boxes and shapes |
 
-They look the same because [`lib/deck/layout.ts`](lib/deck/layout.ts) places every box once and both tools draw those boxes, in Marp's uncover theme with the font set to Noto Sans TC. Line breaks can still differ slightly, because browsers and PowerPoint wrap text differently. See [docs/slide-generation.md](../docs/slide-generation.md) for the details.
+They look the same because [`lib/deck/layout.ts`](lib/deck/layout.ts) places every box once and both tools draw those boxes, in Marp's uncover theme with the font set to Noto Sans TC. Line breaks can still differ slightly, because browsers and PowerPoint wrap text differently. See [docs/slide-generator.md](../docs/slide-generator.md#6-slide-generation) for the details.
 
 ## Tests
 

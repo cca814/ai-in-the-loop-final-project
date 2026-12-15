@@ -150,7 +150,7 @@ All of them should end with no failures. See [TESTING.md](slide-generator/TESTIN
 - [Intent Supervisor guide](docs/intent-supervisor.md): how the checklist, scoring, routing and Project State upload work
 - [Slide Generator guide](slide-generator/README.md): setup, the web page and tests
 - [Slide Generator API](slide-generator/API.md) and [Project State and slide schemas](slide-generator/schemas/README.md)
-- Design: [Slide Generator](docs/slide-generator.md), [slide generation](docs/slide-generation.md)
+- Design: [Slide Generator](docs/slide-generator.md)
 - [Testing](slide-generator/TESTING.md)
 - [Decisions log](DECISIONS.md)
 - [AI usage guidelines](ai_usage_guidelines.md) and [CLAUDE.md](CLAUDE.md), the instructions for AI coding tools
