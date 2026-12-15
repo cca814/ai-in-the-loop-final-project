@@ -10,7 +10,8 @@ from urllib import request
 from urllib.error import URLError
 from urllib.parse import quote
 
-from ai_config import (DEFAULT_MODELS, GEMINI_MAX_OUTPUT_TOKENS, gemini_texts, resolve_model,
+from ai_config import (CLAUDE_EFFORT, CLAUDE_MAX_TOKENS, DEFAULT_MODELS, GEMINI_MAX_OUTPUT_TOKENS,
+                       claude_texts, gemini_texts, resolve_model,
                        resolve_provider, resolve_timeout)
 API_KEYS = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "google": "GOOGLE_API_KEY"}
 MAX_DIFF_CHARS = 120000
@@ -130,7 +131,8 @@ def analyze_pr(provider, model, context, timeout):
         payload = {
             "model": model,
             "system": INSTRUCTIONS,
-            "max_tokens": 16384,
+            "max_tokens": CLAUDE_MAX_TOKENS,
+            "output_config": {"effort": CLAUDE_EFFORT},
             "messages": [{"role": "user", "content": context}],
         }
     else:
@@ -157,13 +159,7 @@ def analyze_pr(provider, model, context, timeout):
     elif provider == "google":
         texts = gemini_texts(data)
     elif provider == "anthropic":
-        if data.get("stop_reason") != "end_turn":
-            raise ValueError("Claude response did not complete.")
-        texts = [
-            block.get("text", "")
-            for block in data.get("content", [])
-            if block.get("type") == "text"
-        ]
+        texts = claude_texts(data)
     else:
         raise ValueError(f"Unsupported provider: {provider}")
     result = "\n".join(texts).strip()

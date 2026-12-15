@@ -12,6 +12,10 @@ DEFAULT_MODELS = {
 DEFAULT_TIMEOUT_SECONDS = 300
 # Gemini counts thinking tokens against maxOutputTokens; leave room for both.
 GEMINI_MAX_OUTPUT_TOKENS = 32768
+# Claude also counts thinking against max_tokens. Low effort keeps the thinking short
+# for a checklist task, and the larger cap leaves room for both.
+CLAUDE_MAX_TOKENS = 32000
+CLAUDE_EFFORT = "low"
 
 
 def load_ai_config(repo_path="."):
@@ -82,3 +86,15 @@ def gemini_texts(data):
         for part in candidates[0].get("content", {}).get("parts", [])
         if not part.get("thought")
     ]
+
+
+def claude_texts(data):
+    """Return the text blocks of a Claude response, or explain why it did not finish."""
+    reason = data.get("stop_reason")
+    if reason != "end_turn":
+        detail = f"stop_reason={reason}"
+        if reason == "refusal":
+            detail += f", category={(data.get('stop_details') or {}).get('category')}"
+        output_tokens = data.get("usage", {}).get("output_tokens")
+        raise ValueError(f"Claude response did not complete: {detail}, output_tokens={output_tokens}.")
+    return [block.get("text", "") for block in data.get("content", []) if block.get("type") == "text"]
