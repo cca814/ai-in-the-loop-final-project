@@ -53,9 +53,10 @@ Remove-Item Env:TIMELINE_TEST_URL, Env:TIMELINE_PLAYWRIGHT_PATH
 Use the server's printed port if it is not 3000. Other platforms need a separately
 installed Chromium matching Playwright Core; this setup has not been verified.
 
-Every API call is intercepted, including report generation. This checks manual
-drafts, 200 distinct nodes, keyboard selection, ordered range payloads, State
-details/retry, oversized input and latest-only fallback for truncated histories.
+Every API call is intercepted, including report generation. This checks range
+selection over 200 States with the keyboard, State details, a truncated history
+whose 200 States can all start the range, generating, editing and saving a report
+and turning it into slides, loading a saved project, and a failed generation.
 
 ## Comparing the two slide formats
 
@@ -84,10 +85,10 @@ Configure Firebase, Blob and one AI provider using [README.md](README.md), start
 
 1. Projects load automatically. **Refresh projects** preserves the draft.
 2. Load a project. **Report period** defaults to its latest State. Drag the start left: the highlighted range includes both ends, with the right end fixed. Scroll long timelines; hover nodes for the time and PR title.
-3. **Project details** lists exactly the selected States. Expand an older State to load its content. Reopening reuses it while the entry remains mounted; **Retry** recovers from a failed read without changing the draft or range.
+3. **Project details** lists exactly the selected States. Expand an older State to load its content. Reopening reuses it while the entry remains mounted.
 4. Generate a report, edit it in edit/preview/split modes, and download Markdown. A range change preserves the draft and requires regeneration. A report entered into an empty editor must not report a range change.
-5. In browser Network tools, check the generation request contains every selected State in order. If any read fails, no partial range is submitted and the draft remains intact.
-6. With more than 200 States, the notice must explain that only the latest State is available. With input over 1,000,000 UTF-8 bytes, generation must stop and preserve the draft.
+5. In browser Network tools, check the generation request contains the brief and the `from_event_id` and `to_event_id` of the selected range; the server reads the States in between.
+6. With more than 200 States, the timeline shows the newest 200 and no error. With input over 1,000,000 UTF-8 bytes, generation must stop and preserve the draft.
 7. Selecting another project disables generation until it is loaded. A failed load preserves existing content; a successful load clears it after confirmation. Reload the project to include newly submitted States.
 
 The slide API is not yet connected to the editor, so its presentation controls are
