@@ -15,7 +15,7 @@
   "max_files_per_key": 10,
   "ignore_keys": [],
   "ai": {
-    "provider": "google",
+    "provider": "anthropic",
     "models": {
       "google": "gemini-4-hydrogen",
       "openai": "gpt-4.1-mini",
