@@ -4,64 +4,136 @@ An AI collaboration layer for software teams. It detects significant changes and
 
 ## Components
 
-| Component | What it does | Guide |
-| --- | --- | --- |
+| Component         | What it does                                                                                    | Guide                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | Intent Supervisor | GitHub Actions that analyse each pull request and submit the project's state after it is merged | [docs/intent-supervisor.md](docs/intent-supervisor.md) |
-| Slide Generator | Stores Project State snapshots, and turns them into reports and slides that users can edit | [slide-generator/README.md](slide-generator/README.md) |
+| Slide Generator   | Stores Project State snapshots, and turns them into reports and slides that users can edit      | [slide-generator/README.md](slide-generator/README.md) |
 
 ## Quick start
 
-### Intent Supervisor
+Clone this project to get the Slide Generator, workflows and scripts.
 
-To run Intent Supervisor in your GitHub repository, install the workflows and scripts, configure an AI provider and review routing, and connect the Slide Generator for Project State updates after PRs are merged.
+```bash
+git clone https://github.com/cca814/ai-in-the-loop-final-project.git
+cd ai-in-the-loop-final-project
+```
 
-1. Copy these workflow files into `.github/workflows/`:
-
-   - `significant-change-checklist-generator.yaml`
-   - `significant-change-detector.yaml`
-   - `impact-router.yaml`
-   - `project-state-uploader.yaml`
-
-2. Copy these Python scripts into `scripts/`:
-
-   - `checklist_generator.py`
-   - `significant_change_detector.py`
-   - `impact_router.py`
-   - `project_state_uploader.py`
-   - `ai_config.py` (shared model configuration)
-
-3. Copy `.github/intent-supervisor.json` into your repository. Update `default_owners`, `path_owners`, and `dimension_owners` with your team's GitHub usernames and repository paths. By default, Level 4 changes request owner reviews, and Level 5 changes require an owner to approve the current PR revision before the impact check passes.
-
-4. Under **Settings → Secrets and variables → Actions**, configure:
-
-   | Type | Name | Value |
-   | --- | --- | --- |
-   | Secret | `GOOGLE_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY` | Provide the API key matching `ai.provider` in `.github/intent-supervisor.json` (`google`, `anthropic`, or `openai`). Python reads the provider and `ai.models` directly; workflows do not select a provider. |
-   | Variable | `SLIDE_API_URL` | The deployed Slide Generator's base URL, such as `https://slide-generator-delta.vercel.app`. |
-   | Secret | `INGEST_TOKEN` | The same ingest token configured on the target Slide Generator deployment. |
-
-5. In `project-state-uploader.yaml`, replace `PROJECT_ID` (`ai-in-the-loop-final`) and `PROJECT_NAME` (`Bridging Code and Intent`) with your project's values. Update `concurrency.group` to `project-state-<your-project-id>` as well. The workflows use `main` as the baseline and target branch; update their branch references if your repository uses another name.
-
-6. Commit these files to `main`, then open a PR targeting `main` from a branch within the same repository. Intent Supervisor generates or restores a checklist, posts an AI assessment on the PR, and requests owner reviews when the configured thresholds are met. Add `intent-supervisor/impact` as a required status check in branch protection for `main` to enforce the merge gate.
-
-7. Merge the PR to trigger the Project State Uploader. It uses AI to update the project snapshot and submits it to the Slide Generator through `POST /api/projects/{projectId}/states`. Check the **Project State Uploader** run in Actions for the result and snapshot artifact.
-
-PR analysis, impact routing, and Project State uploads run only for PR branches within the same repository; fork PRs are skipped. For review routing details, see the [Intent Supervisor guide](docs/intent-supervisor.md). For the upload contract, see the [Slide Generator API](slide-generator/API.md).
+Deploy the Slide Generator to Vercel first. Intent Supervisor uses its production URL and `INGEST_TOKEN` to upload a Project State after each merged PR. If you already have both values, skip to [Intent Supervisor](#intent-supervisor).
 
 ### Slide Generator
 
-Production: <https://ai-in-the-loop-final.aronchiang.com/reports>
+1. Get your [Firebase credentials](https://firebase.google.com/docs/admin/setup).
+   1. Open your project in the [Firebase console](https://console.firebase.google.com/). If needed, [create the default database](https://firebase.google.com/docs/firestore/quickstart) under **Firestore Database → Create database**.
+   2. Go to **Project settings → Service accounts → Firebase Admin SDK**.
+   3. Click **Generate new private key → Generate key**. Save the downloaded JSON file outside your repository.
 
-To run it locally, you need Node.js 24.12 or later and the Firebase/Blob settings in the [setup guide](slide-generator/README.md#run-it-locally). Run npm inside `slide-generator/`; the repository root has no `package.json`.
+2. Generate an `INGEST_TOKEN` and save it securely. You'll use the same value in Vercel and GitHub Actions.
 
-```bash
-cd slide-generator
-npm ci
-cp .env.example .env.local   # first setup only; keep an existing .env.local
-npm run dev
-```
+   ```bash
+   openssl rand -hex 32
+   ```
 
-Then open <http://localhost:3000/api/health>. To check the whole flow, run `npm run test:api` in a second terminal, or follow [Try the main flow](slide-generator/README.md#try-the-main-flow).
+3. Go to [Vercel → New Project](https://vercel.com/new) and import this GitHub repository or your fork. Set the [Root Directory](https://vercel.com/docs/deployments/configure-a-build#root-directory) to `slide-generator` and select **Next.js** as the framework.
+
+4. Before clicking **Deploy**, expand **Environment Variables** and add these values for **Production**.
+
+   | Variable                                  | Value                                                                                                 |
+   | ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+   | `FIREBASE_PROJECT_ID`                     | `project_id` from the Firebase JSON file.                                                             |
+   | `FIREBASE_CLIENT_EMAIL`                   | `client_email` from the same file.                                                                    |
+   | `FIREBASE_PRIVATE_KEY`                    | The full `private_key` value, including the BEGIN and END lines, without the surrounding JSON quotes. |
+   | `INGEST_TOKEN`                            | The token you generated in step 2.                                                                    |
+   | `LLM_PROVIDER`                            | `google` or `anthropic`.                                                                              |
+   | `GOOGLE_API_KEY` and `GOOGLE_MODEL`       | Your Google API key and model ID if you selected `google`.                                            |
+   | `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` | Your Anthropic API key and model ID if you selected `anthropic`.                                      |
+
+5. Click **Deploy**, then connect a [private Vercel Blob store](https://vercel.com/docs/vercel-blob/using-blob-sdk).
+   1. In the Vercel project, go to **Storage → Create Storage → Blob**, choose **Private** and click **Create**. If you already have a private store, open its **Projects** tab and select **Connect to Project**.
+   2. Make sure the store is connected to **Production**. Vercel supplies the credentials through [OIDC](https://vercel.com/docs/vercel-blob/security).
+   3. Go to **Deployments**, open the **⋯** menu for the production deployment and select [**Redeploy**](https://vercel.com/docs/deployments/managing-deployments) to apply the new connection.
+
+6. Copy the production URL from your Vercel project. Append `/api/health` and open it in your browser. You should see `{"ok":true,"firestore":true}` if the app can reach Firestore.
+
+> [!NOTE]
+> If the health check URL is `https://your-app.vercel.app/api/health`, use `https://your-app.vercel.app` as `SLIDE_API_URL` in GitHub Actions.
+
+### Intent Supervisor
+
+1. From the root of the cloned project, set `repo` to the repository you want to review. Copy the configuration, workflows and scripts into it.
+
+   ```bash
+   repo=/path/to/your/repository
+   mkdir -p "$repo/.github/workflows" "$repo/scripts"
+   cp .github/intent-supervisor.json "$repo/.github/"
+   cp .github/workflows/{impact-router,project-state-uploader,significant-change-*}.yaml "$repo/.github/workflows/"
+   cp scripts/*.py "$repo/scripts/"
+   ```
+
+2. Open `.github/intent-supervisor.json` in your repository and update these settings.
+
+   | Setting                                             | What to enter                                                                                   |
+   | --------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+   | `project.id`                                        | A unique ID such as `demo-app`. Keep this ID when renaming the project to preserve its history. |
+   | `project.name`                                      | The name you want to see in the Slide Generator.                                                |
+   | `ai.provider`                                       | `google`, `openai` or `anthropic`.                                                              |
+   | `ai.models`                                         | A model ID your account can use, under the selected provider's name.                            |
+   | `default_owners`, `path_owners`, `dimension_owners` | Replace the example usernames and paths with your team's GitHub usernames and repository paths. |
+
+3. In the repository you want to review, go to **Settings → Secrets and variables → Actions**. Add your AI key and the two values from the [Slide Generator](#slide-generator) setup.
+
+   | Type     | Name                                                      | Value                                                                                               |
+   | -------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+   | Secret   | `GOOGLE_API_KEY`, `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` | Add only the key for the provider you selected.                                                     |
+   | Secret   | `INGEST_TOKEN`                                            | The same token used by your deployed Slide Generator.                                               |
+   | Variable | `SLIDE_API_URL`                                           | The deployed base URL, e.g. `https://your-app.vercel.app`. Leave off `/api` and the trailing slash. |
+
+4. Commit the copied files to `main`. Make sure `main` contains at least one nonempty Markdown file, such as `README.md`. Open a PR against `main` from a branch in the same repository.
+
+   Check the PR for the AI assessment and the `intent-supervisor/impact` status. By default, Level 4 changes request a review. Level 5 changes require an owner to approve the latest revision. To enforce this before merging, make `intent-supervisor/impact` a required status check on `main`.
+
+> [!NOTE]
+> If your default branch has a different name, update the `main` references in the copied workflows. PR analysis, review routing and uploads skip PRs from forks.
+
+5. Merge the PR. Go to **Actions → Project State Uploader** and check that the run for your PR succeeded. Download `project-state-pr-<number>` to inspect `snapshot.json`.
+
+   Open the Slide Generator at your production URL. Click **Project & range**, select your project and click **Load project**. Under **View state details**, open the merged PR to check that you can read the uploaded snapshot.
+
+For more details, see the [Intent Supervisor guide](docs/intent-supervisor.md) and the [Slide Generator API](slide-generator/API.md).
+
+### Local development with Docker
+
+Docker Compose runs the Next.js frontend and API together on port 3000. You can skip this section if you only use the deployed app.
+
+1. Install Docker with Docker Compose. From the root of the cloned project, create `slide-generator/.env.local` if it doesn't already exist.
+
+   ```bash
+   [ -f slide-generator/.env.local ] || cp slide-generator/.env.example slide-generator/.env.local
+   ```
+
+2. Fill in the Firebase, `INGEST_TOKEN` and AI settings in `slide-generator/.env.local` using the [Slide Generator](#slide-generator) table above. Keep `FIREBASE_PRIVATE_KEY` in double quotes on one line, including the `\n` sequences.
+
+> [!NOTE]
+> If you use the production Firestore database and Blob store, changes you make locally also appear on the deployed site.
+
+3. Get a [Blob read-write token](https://vercel.com/docs/vercel-blob/using-blob-sdk) for local development.
+   1. Open the Blob store's **Projects** tab and select **⋯ → Update Project Connection**.
+   2. Include **Development**, select **Add a read-write token env var to this connection** and save.
+   3. In the Vercel project's **Settings → Environment Variables**, copy the Development value of `BLOB_READ_WRITE_TOKEN` into `.env.local`.
+
+4. Start the development server from the repository root.
+
+   ```bash
+   docker compose up --build
+   ```
+
+   - Open <http://localhost:3000> to use the editor.
+   - Open <http://localhost:3000/api/health> to check Firestore.
+   - [Submit and read a sample snapshot](slide-generator/README.md#try-the-main-flow) to check Blob storage.
+
+   Press Ctrl+C to stop the server. If you change `.env.local`, run `docker compose up --build` again to load the new values.
+
+> [!NOTE]
+> To run the app directly with Node.js 24.12 or later, follow the [npm setup](slide-generator/README.md#run-it-locally).
 
 ## Documentation
 
