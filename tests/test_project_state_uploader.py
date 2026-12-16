@@ -1,7 +1,10 @@
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -15,9 +18,8 @@ except ImportError:  # Schema check is skipped when jsonschema is not installed.
     jsonschema = None
 
 API = "https://slide.example"
+PROJECT = {"id": "demo-app", "name": "Demo App"}
 ENV = {
-    "PROJECT_ID": "ai-in-the-loop-final",
-    "PROJECT_NAME": "Bridging Code and Intent",
     "SLIDE_API_URL": API,
     "EVENT_ID": "gh-run-555",
     "MERGE_SHA": "b" * 40,
@@ -30,6 +32,42 @@ ENV = {
 }
 
 
+class ProjectConfigTest(unittest.TestCase):
+    def setUp(self):
+        repo = tempfile.TemporaryDirectory()
+        self.addCleanup(repo.cleanup)
+        self.root = repo.name
+        self.config = Path(self.root) / ".github" / "intent-supervisor.json"
+        self.config.parent.mkdir()
+
+    @mock.patch.dict(os.environ, ENV, clear=True)
+    def test_dry_run_uses_project_from_selected_repository(self):
+        project = {"id": "other-app", "name": "Other App"}
+        config = {"project": project, "ai": {"provider": "google"}}
+        self.config.write_text(json.dumps(config), encoding="utf-8")
+        with (
+            mock.patch.object(uploader, "get_current_state", return_value=None) as get_state,
+            mock.patch.object(uploader, "merged_diff", return_value=""),
+            mock.patch.object(uploader, "collect_context", return_value="[]"),
+            mock.patch.object(uploader, "call_llm", return_value="# Other App") as llm,
+            redirect_stdout(StringIO()) as output,
+        ):
+            self.assertEqual(uploader.main(["--repo-path", self.root, "--dry-run"]), 0)
+        get_state.assert_called_once_with(API, project["id"])
+        self.assertEqual(json.loads(llm.call_args.args[3])["project_name"], project["name"])
+        snapshot = json.loads(output.getvalue())
+        self.assertEqual(snapshot["project_id"], project["id"])
+        self.assertEqual(snapshot["project_name"], project["name"])
+
+    def test_rejects_missing_or_invalid_project_fields(self):
+        for project in ({}, {"id": "demo"}, {"id": "bad/id", "name": "Demo"},
+                        {"id": "demo", "name": "  "}, {"id": "demo", "name": "x" * 201}):
+            with self.subTest(project=project):
+                self.config.write_text(json.dumps({"project": project}), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    uploader.load_project_config(self.root)
+
+
 class FakeApi:
     """Answers GET /state and POST /states from a scripted list of POST statuses."""
 
@@ -40,12 +78,12 @@ class FakeApi:
 
     def __call__(self, method, url, body=None, token=None):
         if method == "GET":
-            assert url == f"{API}/api/projects/ai-in-the-loop-final/state"
+            assert url == f"{API}/api/projects/{PROJECT['id']}/state"
             current = self.current_ids.pop(0)
             if current is None:
                 return 404, {"error": "project_not_found"}
             return 200, {"event_id": current, "content": f"# state {current}\n"}
-        assert url == f"{API}/api/projects/ai-in-the-loop-final/states"
+        assert url == f"{API}/api/projects/{PROJECT['id']}/states"
         assert token == "secret"
         self.posts.append(body)
         status = self.post_statuses.pop(0)
@@ -61,15 +99,17 @@ class SubmitTest(unittest.TestCase):
 
         def generate(previous_content):
             previous.append(previous_content)
-            return "# Bridging Code and Intent\n", "fake-model"
+            return f"# {PROJECT['name']}\n", "fake-model"
 
-        snapshot, body = uploader.submit(API, "secret", "ai-in-the-loop-final", generate,
+        snapshot, body = uploader.submit(API, "secret", PROJECT, generate,
                                          http=api, log=lambda *_: None)
         return snapshot, body, previous
 
     def test_first_snapshot_has_null_base(self):
         api = FakeApi([None], [201])
         snapshot, body, previous = self.run_submit(api)
+        self.assertEqual(api.posts[0]["project_id"], PROJECT["id"])
+        self.assertEqual(api.posts[0]["project_name"], PROJECT["name"])
         self.assertIsNone(snapshot["base_state_id"])
         self.assertEqual(previous, [None])
         self.assertEqual(body["state_id"], "gh-run-555")
@@ -110,7 +150,7 @@ class SubmitTest(unittest.TestCase):
         )
         schema.pop("$schema")  # Validate with the installed draft; keywords are compatible.
         for base in (None, "gh-run-1"):
-            snapshot = uploader.build_snapshot(base, "# State\n", "fake-model")
+            snapshot = uploader.build_snapshot(PROJECT, base, "# State\n", "fake-model")
             jsonschema.validate(snapshot, schema)
             self.assertEqual(snapshot["pull_request"]["number"], 30)
             self.assertEqual(snapshot["pull_request"]["title"], ENV["PR_TITLE"])
