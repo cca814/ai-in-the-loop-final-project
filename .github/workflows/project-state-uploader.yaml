@@ -11,9 +11,9 @@ on:
 permissions:
   contents: read
 
-# One submission per project at a time; queued runs read the newest base state.
+# Each repository uploads one project at a time.
 concurrency:
-  group: project-state-ai-in-the-loop-final
+  group: project-state-${{ github.repository }}
   cancel-in-progress: false
 
 jobs:
@@ -25,8 +25,6 @@ jobs:
     timeout-minutes: 20
 
     env:
-      PROJECT_ID: ai-in-the-loop-final
-      PROJECT_NAME: Bridging Code and Intent
       SLIDE_API_URL: ${{ vars.SLIDE_API_URL }}
       INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
       EVENT_ID: gh-run-${{ github.run_id }}

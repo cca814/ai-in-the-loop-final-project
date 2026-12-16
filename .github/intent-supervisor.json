@@ -1,4 +1,8 @@
 {
+  "project": {
+    "id": "ai-in-the-loop-final",
+    "name": "Bridging Code and Intent"
+  },
   "reviewer_min_level": 4,
   "block_min_level": 5,
   "review_inconclusive": true,

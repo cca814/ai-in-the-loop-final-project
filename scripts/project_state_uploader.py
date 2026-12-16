@@ -7,8 +7,8 @@ Flow (see slide-generator/API.md):
 3. POST /api/projects/{projectId}/states -> on 409 (another run moved the head),
    start again from step 1.
 
-Every input comes from environment variables so the workflow never writes PR text
-into a shell script.
+The repository's .github/intent-supervisor.json supplies the project ID and name.
+PR text comes from environment variables so the workflow never writes it into a shell script.
 """
 
 import argparse
@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 from urllib import request
@@ -35,8 +36,6 @@ MAX_DIFF_CHARS = 60000
 MAX_PR_BODY_CHARS = 8000
 MAX_CONTENT_CHARS = 200000  # Well under the API's 800 KB body limit.
 REQUIRED_ENV = [
-    "PROJECT_ID",
-    "PROJECT_NAME",
     "SLIDE_API_URL",
     "EVENT_ID",
     "MERGE_SHA",
@@ -75,6 +74,24 @@ components, tests, people or dates. Say "unknown" instead of guessing. Be concis
 def env(name, default=None):
     value = os.environ.get(name, "").strip()
     return value or default
+
+
+def load_project_config(repo_path="."):
+    path = Path(repo_path) / ".github" / "intent-supervisor.json"
+    config = json.loads(path.read_text(encoding="utf-8"))
+    project = config.get("project") if isinstance(config, dict) else None
+    if not isinstance(project, dict):
+        raise ValueError(f"{path}: project must be an object with id and name")
+    project_id = project.get("id")
+    name = project.get("name")
+    if not isinstance(project_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,62}", project_id.strip()):
+        raise ValueError(
+            f"{path}: project.id must contain 2 to 63 lowercase letters, digits or hyphens "
+            "and start with a letter or digit"
+        )
+    if not isinstance(name, str) or not 1 <= len(name.strip()) <= 200:
+        raise ValueError(f"{path}: project.name must be text between 1 and 200 characters")
+    return {"id": project_id.strip(), "name": name.strip()}
 
 
 def http_json(method, url, body=None, token=None):
@@ -194,7 +211,7 @@ def clean_markdown(text):
     return text + "\n"
 
 
-def build_snapshot(base_state_id, content, model=None, now=None):
+def build_snapshot(project, base_state_id, content, model=None, now=None):
     server_url = env("GITHUB_SERVER_URL", "https://github.com")
     repository = env("GITHUB_REPOSITORY")
     generator = {"name": GENERATOR_NAME, "version": GENERATOR_VERSION}
@@ -203,8 +220,8 @@ def build_snapshot(base_state_id, content, model=None, now=None):
     now = now or datetime.now(timezone.utc).astimezone()
     return {
         "event_id": env("EVENT_ID"),
-        "project_id": env("PROJECT_ID"),
-        "project_name": env("PROJECT_NAME"),
+        "project_id": project["id"],
+        "project_name": project["name"],
         "repository": {"full_name": repository, "url": f"{server_url}/{repository}"},
         "source_commit_sha": env("MERGE_SHA"),
         "base_state_id": base_state_id,
@@ -220,12 +237,12 @@ def build_snapshot(base_state_id, content, model=None, now=None):
     }
 
 
-def generate_content(provider, model, previous_content, repo_path):
+def generate_content(provider, model, previous_content, repo_path, project_name):
     merge_sha = env("MERGE_SHA")
     body = env("PR_BODY", "") or ""
     user_input = json.dumps(
         {
-            "project_name": env("PROJECT_NAME"),
+            "project_name": project_name,
             "previous_state": previous_content,
             "pull_request": {
                 "number": int(env("PR_NUMBER")),
@@ -241,17 +258,18 @@ def generate_content(provider, model, previous_content, repo_path):
     return clean_markdown(call_llm(provider, model, INSTRUCTIONS, user_input, resolve_timeout(repo_path)))
 
 
-def submit(api_url, token, project_id, generate, http=http_json, log=print):
+def submit(api_url, token, project, generate, http=http_json, log=print):
     """Fetch base, generate, POST; regenerate on 409. Returns the final response body.
 
     generate(previous_content) -> (content, model)
     """
+    project_id = project["id"]
     for attempt in range(1, MAX_ATTEMPTS + 1):
         current = get_current_state(api_url, project_id, http=http)
         base_id = current["event_id"] if current else None
         log(f"Attempt {attempt}: base_state_id={base_id}")
         content, model = generate(current["content"] if current else None)
-        snapshot = build_snapshot(base_id, content, model)
+        snapshot = build_snapshot(project, base_id, content, model)
         status, body = http(
             "POST", f"{api_url}/api/projects/{quote(project_id)}/states", snapshot, token
         )
@@ -278,6 +296,7 @@ def main(argv=None):
     parser.add_argument("--output", help="Also write the submitted snapshot JSON here")
     args = parser.parse_args(argv)
     try:
+        project = load_project_config(args.repo_path)
         args.provider = resolve_provider(args.provider, args.repo_path)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
@@ -291,19 +310,18 @@ def main(argv=None):
         return 2
 
     api_url = env("SLIDE_API_URL").rstrip("/")
-    project_id = env("PROJECT_ID")
     model = resolve_model(args.provider, args.model, args.repo_path)
 
     def generate(previous_content):
-        return generate_content(args.provider, model, previous_content, args.repo_path), model
+        return generate_content(args.provider, model, previous_content, args.repo_path, project["name"]), model
 
     if args.dry_run:
-        current = get_current_state(api_url, project_id)
+        current = get_current_state(api_url, project["id"])
         content, _ = generate(current["content"] if current else None)
-        snapshot = build_snapshot(current["event_id"] if current else None, content, model)
+        snapshot = build_snapshot(project, current["event_id"] if current else None, content, model)
         result = {"dry_run": True}
     else:
-        snapshot, result = submit(api_url, token, project_id, generate)
+        snapshot, result = submit(api_url, token, project, generate)
 
     text = json.dumps(snapshot, ensure_ascii=False, indent=2)
     if args.output:
