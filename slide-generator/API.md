@@ -28,7 +28,7 @@ The old `/api/reports/*` endpoints are removed. The web page uses the endpoints 
 
 ## Conventions
 
-- **Base URL:** `https://ai-in-the-loop-final.aronchiang.com` in production, `http://localhost:3000` in local development.
+- **Base URL:** `https://slide-generator-delta.vercel.app` in production, `http://localhost:3000` in local development.
 - **Format:** Requests and responses are JSON.
 - **Errors:** Every error response has an `error` code. Some also have `details`.
 

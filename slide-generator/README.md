@@ -4,8 +4,8 @@ The Slide Generator stores the Project States that the [Intent Supervisor](../do
 
 It is a Next.js app. Markdown and JSON files are kept in Vercel Blob, and everything else in Firestore. The API is described in [API.md](API.md).
 
-- **Production:** <https://ai-in-the-loop-final.aronchiang.com/>
-- **Health check:** <https://ai-in-the-loop-final.aronchiang.com/api/health> returns `{"ok":true,"firestore":true}` when the server can reach Firestore.
+- **Production:** <https://slide-generator-delta.vercel.app/>
+- **Health check:** <https://slide-generator-delta.vercel.app/api/health> returns `{"ok":true,"firestore":true}` when the server can reach Firestore.
 
 ## Run it locally
 
@@ -138,7 +138,7 @@ They look the same because [`lib/deck/layout.ts`](lib/deck/layout.ts) places eve
 
 Expected result: `fail 0` for both test commands. [TESTING.md](TESTING.md) lists what each test covers, the type check, the slide comparison and the manual checklist.
 
-To test the deployed site instead of a local server, run `BASE_URL=https://ai-in-the-loop-final.aronchiang.com npm run test:api`. This needs the production `INGEST_TOKEN` in `.env.local`.
+To test the deployed site instead of a local server, run `BASE_URL=https://slide-generator-delta.vercel.app npm run test:api`. This needs the production `INGEST_TOKEN` in `.env.local`.
 
 ### Other commands
 
