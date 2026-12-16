@@ -368,7 +368,7 @@ Not addressed here, and still to do: user tests (A2), the prompt test suite on t
 - `user-test/`: the time to write a progress update by hand and with the Slide Generator.
 - `prompt-tests/`: a new prompt test suite for the final version, for report generation, slide generation and Stage 1.
 
-**Outcome:** The consistency run is done: 31 of 35 PRs got the same reviewer decision twice, and no PR went from Yes to No. The labels, the user test and the prompt test run are still to do. `lib/ai/index.ts` now imports its modules with their `.ts` extension, so the prompt tests can use the app's own AI client outside Next.js.
+**Outcome:** The consistency run is done: 31 of 35 PRs got the same reviewer decision twice, and no PR went from Yes to No. All four of us labelled the 35 PRs. Against the majority answer (28 PRs; the 7 two-to-two splits are left out), the rerun asked for a reviewer on all 15 PRs that needed one, with 4 false alarms; the bot's own comments, from four setups, caught 11 of 15. The raters agreed with each other on 60% to 77% of PRs (Cohen's kappa 0.20 to 0.54). Prompt tests: 9 of 10 Slide Generator cases and 4 of 5 Stage 1 cases pass. The user test is still to do. `lib/ai/index.ts` now imports its modules with their `.ts` extension, so the prompt tests can use the app's own AI client outside Next.js.
 
 **Who:** Eddy, with Claude Code (Claude Opus 5.5).
 

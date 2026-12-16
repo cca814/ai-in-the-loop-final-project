@@ -17,7 +17,7 @@ Participant 2 starts with the Slide Generator, so the order does not favour one 
 
 1. **Before.** Ask their role and whether they have used GitHub PRs. Fill in the first columns of [record.csv](record.csv). Say: "We are testing the tool, not you. Think aloud; I will not help unless you are stuck for a minute."
 2. **By hand.** Open <https://github.com/cca814/ai-in-the-loop-final-project/pulls?q=is%3Amerged> and give them the range. Start a timer. Stop it when they say they are done, or at 15 minutes.
-3. **With the tool.** Open <https://ai-in-the-loop-final.aronchiang.com/>, load the project, and give them the range. Start a timer. They pick the range on the timeline, generate the report, and edit it into the update. Stop the timer the same way.
+3. **With the tool.** Open <https://slide-generator-delta.vercel.app/>, load the project, and give them the range. Start a timer. They pick the range on the timeline, generate the report, and edit it into the update. Stop the timer the same way.
    - Generating a report replaces the project's saved report on the shared site. Tell the team before the session.
    - The site has no State for #57, #58 and #65, so the tool's report cannot mention them. Count `prs_covered` against the full list anyway, and say so in the report: it is a real gap of the tool.
 4. **After each update.** Count it against the PR list:
