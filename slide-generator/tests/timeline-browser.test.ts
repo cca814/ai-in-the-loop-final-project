@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import type { WorkspaceState } from '../app/workspace-types.ts';
+import { errorMessages } from '../app/workspace-errors.ts';
 
 // Drives the web page in a real browser. Every API call and the /slides page are
 // intercepted, so this suite never reads Firebase or Blob and never calls a model.
@@ -349,7 +350,7 @@ describe('web page in a browser', { skip: !baseURL && 'set TIMELINE_TEST_URL to 
       await loadProject(page);
       server.failGenerate = true;
       await button(page, 'Generate Report').click();
-      await page.getByText('The server returned incomplete or inconsistent data. Your current content has been kept.', { exact: true }).waitFor();
+      await page.getByText(errorMessages.authentication_failed, { exact: true }).waitFor();
       assert.equal(await page.locator('#report-markdown').inputValue(), '# Saved report');
       assert.equal(server.generated.length, 0);
       assert.deepEqual(errors, []);
