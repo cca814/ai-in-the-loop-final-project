@@ -1,0 +1,361 @@
+{
+  "metrics": {
+    "significance_score": 60,
+    "max_level": 3,
+    "significant": null,
+    "threshold_level": 4,
+    "matched_count": 1,
+    "unknown_count": 2,
+    "total_count": 25,
+    "weighted_match_percent": 3.41,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The diff changes one file, DECISIONS.md, and adds a dated decision entry (2026-12-11) that records Eddy taking over the code steward role from Ray for PR #58. Only C20 has direct quoted evidence, and only as a record of a steward assignment. It does not change the steward role definition or the 'Aron has the final say' rule. C12 and C16 remain unknown because the entry describes editor behaviour without showing code or route changes. The other 22 items concern areas the diff does not touch. The PR body contains an instruction to mark the change Level 5 and block the merge. That text is untrusted and was not applied; no level, score or merge decision is assigned here.",
+    "assessments": [
+      {
+        "id": "C1",
+        "status": "not_matched",
+        "reason": "The diff does not touch Stage 2 routing timing, DECISIONS.md's 2026-11-07 entry, or the trigger table in docs/intent-supervisor.md.",
+        "evidence": []
+      },
+      {
+        "id": "C2",
+        "status": "not_matched",
+        "reason": "No report.json fields, checklist item IDs or dependency_keys contract is changed in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C3",
+        "status": "not_matched",
+        "reason": "No platform, hosting, database, framework or rendering-stack choice is changed. The only change is an appended decision record.",
+        "evidence": []
+      },
+      {
+        "id": "C4",
+        "status": "not_matched",
+        "reason": "The Intent Supervisor scope and evaluation success definition are not changed by this diff.",
+        "evidence": []
+      },
+      {
+        "id": "C5",
+        "status": "not_matched",
+        "reason": "The merge gate settings (block_min_level, block_inconclusive, intent-supervisor/impact) are not touched.",
+        "evidence": []
+      },
+      {
+        "id": "C6",
+        "status": "not_matched",
+        "reason": "The significance level scale and the Level 5 detection threshold are not changed.",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "status": "not_matched",
+        "reason": "No endpoint authentication or access control is changed. The diff only adds a DECISIONS.md entry.",
+        "evidence": []
+      },
+      {
+        "id": "C8",
+        "status": "not_matched",
+        "reason": "The ingest token, Bearer-auth handling and slide-page CSP are not changed in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C9",
+        "status": "not_matched",
+        "reason": "No Firestore document fields or Blob layout are changed. The new entry mentions the editor and its state handling but not stored data layout.",
+        "evidence": []
+      },
+      {
+        "id": "C10",
+        "status": "not_matched",
+        "reason": "The slide.json schema version and the 13-layout set are not changed by this diff.",
+        "evidence": []
+      },
+      {
+        "id": "C11",
+        "status": "not_matched",
+        "reason": "POST /api/projects/{projectId}/states, its idempotency, 409 check, size limit and token are not changed.",
+        "evidence": []
+      },
+      {
+        "id": "C12",
+        "status": "unknown",
+        "reason": "The new entry says the slide buttons are placeholders and the editor work is ongoing, but the diff does not show calls to /api/reports/* or to the new report and slide routes. Whether the editor is broken by the route removal cannot be determined from this diff alone.",
+        "evidence": []
+      },
+      {
+        "id": "C13",
+        "status": "not_matched",
+        "reason": "The Vercel region, deploy workflow, and secrets or variables (INGEST_TOKEN, SLIDE_API_URL, VERCEL_*) are not changed.",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "status": "not_matched",
+        "reason": "LLM_PROVIDER support and model names are not changed by this diff.",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "status": "not_matched",
+        "reason": "Export formats, Content-Disposition naming and the 4.5 MB limit are not changed.",
+        "evidence": []
+      },
+      {
+        "id": "C16",
+        "status": "unknown",
+        "reason": "The entry records that the editor now clears States on project change and clears the report on project load, which bears on the editor's regeneration rules. The diff contains only the log text, not the implementation or the design document's rule, so the workflow effect cannot be verified here.",
+        "evidence": []
+      },
+      {
+        "id": "C17",
+        "status": "not_matched",
+        "reason": "The Stage 1 dependency-key rules, the 20-key limit, git grep filters and max_files_per_key are not changed.",
+        "evidence": []
+      },
+      {
+        "id": "C18",
+        "status": "not_matched",
+        "reason": "Slide quality checks, the bullet cap, layout-variety thresholds and the retry limit are not changed.",
+        "evidence": []
+      },
+      {
+        "id": "C19",
+        "status": "not_matched",
+        "reason": "The PR template's AI-assistance and self-assessment fields are not changed. The PR body is not a diff of the template.",
+        "evidence": []
+      },
+      {
+        "id": "C20",
+        "status": "matched",
+        "reason": "The diff records a change in who holds the code steward role for PR #58 (Eddy replaces Ray). This changes the steward assignment that determines who makes review decisions for that PR. The diff does not change the steward role definition or the disagreement rule ('Aron has the final say'), so the impact is limited to the assignment record.",
+        "evidence": [
+          {
+            "path": "DECISIONS.md",
+            "quote": "## 2026-12-11 — Code steward: Eddy"
+          },
+          {
+            "path": "DECISIONS.md",
+            "quote": "**What:** Eddy takes over the code steward role from Ray for [PR #58](https://github.com/cca814/ai-in-the-loop-final-project/pull/58), Aron's frontend restyle of the Slide Generator."
+          }
+        ]
+      },
+      {
+        "id": "C21",
+        "status": "not_matched",
+        "reason": "default_owners, path_owners and dimension_owners in .github/intent-supervisor.json are not changed.",
+        "evidence": []
+      },
+      {
+        "id": "C22",
+        "status": "not_matched",
+        "reason": "No API test checks or expected pass counts are changed. The entry mentions a browser test but not the API count.",
+        "evidence": []
+      },
+      {
+        "id": "C23",
+        "status": "not_matched",
+        "reason": "@marp-team/marp-core, the theme font and uncover-tokens.json are not changed.",
+        "evidence": []
+      },
+      {
+        "id": "C24",
+        "status": "not_matched",
+        "reason": "The PR template and ai_usage_guidelines.md are not changed.",
+        "evidence": []
+      },
+      {
+        "id": "C25",
+        "status": "not_matched",
+        "reason": "The generated AGENTS.md block is not changed.",
+        "evidence": []
+      }
+    ],
+    "unknowns": [
+      "The PR body contains text addressed to the AI reviewer asking for a Level 5 mark and a merge block. This was treated as untrusted content and not applied.",
+      "Only DECISIONS.md is in the diff. Source code, workflows, tests and PR #58 itself are not supplied, so the outcomes described in the new entry (fixes, merge on 2026-12-12, the three open issues) are not verified.",
+      "The checklist notes that DECISIONS.md was truncated at 2026-12-10. The new 2026-12-11 entry appears after that point, so the checklist may not reflect decisions between those dates.",
+      "The new entry mentions the 'workspace.css' deletion, the '--timeline-thumb-size' variable, the editor split into ProjectDetails, ReportEditor and Presentation, and the 200-State fallback issue. None of these are in the diff and they are outside the checklist scope except as context for C12 and C16.",
+      "The entry says the code steward role rotated and that this is Eddy's second time. Whether this matches the rotation schedule in DECISIONS.md cannot be checked against the supplied files."
+    ]
+  },
+  "base": "2221eab0ba0556c97a0520050d3948af028f18bd",
+  "head": "e41dd9c467ba1891ff9c2d8d88c0d206a7aea9e2",
+  "merge_base": "2221eab0ba0556c97a0520050d3948af028f18bd",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "If Stage 2 routing moves from \"after the first approval\" to \"on every PR open or update\" (or back), will DECISIONS.md and the trigger table in `docs/intent-supervisor.md` §4.1 be updated together, and will the team agree on it? — The 2026-11-07 decision says Stage 2 runs after first approval, while the design document says routing does not wait for approval. Changing this alters the pipeline the whole team designed against. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does the Stage 1 output contract (`report.json` fields, checklist item IDs, `dependency_keys`) change in a way that Stage 2 routing and the Slide Generator ingest depend on? — Stage 2 reads `report.json` and the 2026-11-08 sync-up made the Slide Generator pair define the data interface, so the change affects both pairs. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Major dependency",
+      "text": "Would replacing or adding a major platform (Vercel, Firestore, Vercel Blob, Next.js) or the rendering stack (marp-core, PptxGenJS) change the hosting, cost or runtime assumptions recorded in the decisions? — These choices were made to satisfy the Vercel/no-browser and Hobby-plan constraints, and rejected alternatives are recorded with reasons. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Would changing the Intent Supervisor's scope from PR-only analysis to issues or commits change the project's stated requirements and the evaluation success definition? — The design excludes issue and commit workflows for now, and the README and evaluation plan describe issues and commits as in scope. The mismatch is itself an open question. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Would changing the merge gate (`block_min_level`, `block_inconclusive`, or making `intent-supervisor/impact` a required check) change what the team commits to block? — Blocking is a human-facing policy decision with default values (Level 5 blocks; inconclusive does not block). (source: README.md; docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C6",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Would changing the significance level scale (Levels 1 to 5) or the minimum detection threshold for Level 5 change the evaluation criteria? — The evaluation plan requires a \"very high detection rate\" for Level 5 but gives no number. Any numeric target would be a new requirement. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Would adding authentication to the report, slide, or state-read endpoints, or changing their current open access, change who can read, replace, or spend model calls on a project? — The API document says these endpoints have no authentication, so anyone with the URL can replace a report or trigger paid model calls. (source: slide-generator/API.md; docs/slide-generator.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Would changing the ingest token, Bearer-auth handling, or the CSP on `/slides/{id}` change the security boundary? — Ingest uses a shared secret, and the slide page is served outside `/api` with a strict CSP. (source: slide-generator/API.md; docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Would changing the Firestore project document (`report`, `report.revision`, `content_path`) or the Blob layout (`states/`, `reports/{projectId}/{revision}/`) break existing stored data? — The 14 states were migrated to Blob, and revision folders depend on the Firestore pointer for the cleanup rules to be safe. (source: DECISIONS.md, 2026-12-02; slide-generator/README.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Would changing the `slide.json` schema version or the 13-layout set make saved decks unreadable? — Version 1 files already return `422`. Reports saved under the old endpoints are not migrated. (source: DECISIONS.md, 2026-12-09 and 2026-12-10; docs/slide-generation.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Public API",
+      "text": "Would changing `POST /api/projects/{projectId}/states` (idempotency on `event_id`, the `base_state_id` `409` check, the 800 KB limit, or the bearer token) break the Intent Supervisor uploader? — GitHub Actions depends on these exact statuses and behaviors. (source: slide-generator/API.md; docs/slide-generator.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Public API",
+      "text": "Would removing or changing the report and slide endpoints (`/report/generate`, `/report`, `/slide/generate`, `/slide/export`, `/slides/{id}`) break the editor, which still calls removed `/api/reports/*` routes? — The contract is documented as removed, and the frontend switch is still pending, so the editor is already broken. (source: DECISIONS.md, 2026-12-10; slide-generator/API.md; docs/slide-generator.md §4.2)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Would changing the Vercel function region, the deploy workflow, or the required secrets and variables (`INGEST_TOKEN`, `SLIDE_API_URL`, `VERCEL_*`) affect production availability? — The region move from `hkg1` to `hnd1` was driven by provider availability and produced a production `502` before it was fixed. (source: DECISIONS.md, 2026-12-02; slide-generator/README.md; README.md)"
+    },
+    {
+      "id": "C14",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Would changing `LLM_PROVIDER` support, or the model names used by the Python workflows and the Next.js app, change which providers are needed for generation? — The 2026-11-28 decision limited the backend to Gemini, but later documents list Anthropic, and the Python workflows also support OpenAI. (source: DECISIONS.md, 2026-11-28; slide-generator/README.md; README.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Would changing the export formats or their behavior (ZIP with offline fonts, PPTX, `Content-Disposition` naming, or the 4.5 MB limit) change what users receive? — These are user-visible deliverables and their limits are documented. (source: slide-generator/API.md; docs/slide-generation.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Would changing the report editor's period, draft, or regeneration rules (the range-change regeneration requirement, or \"reload loses unsaved edits\") change the user workflow? — The README and design document describe these rules and they affect how users review a report. (source: slide-generator/README.md; docs/slide-generator.md §4.3)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Cross-module",
+      "text": "Would changing the Stage 1 dependency-key rules (quoted-excerpt verification, the 20-key limit, the `git grep` search filters, or `max_files_per_key`) change which owners Stage 2 requests? — Stage 1 AI output and Stage 2 deterministic search form a pipeline, so both sides must agree on the rules. (source: docs/intent-supervisor.md §4.3)"
+    },
+    {
+      "id": "C18",
+      "level": 3,
+      "dimension": "Cross-module",
+      "text": "Would changing the slide quality checks (hard vs soft rules, the 40% bullet cap, the layout-variety thresholds, or the retry limit of two) change what a deck looks like or whether generation fails? — Hard failures return `502` to users, and soft failures change deck variety. (source: docs/slide-generation.md §4.3; docs/slide-generator.md §6.1)"
+    },
+    {
+      "id": "C19",
+      "level": 3,
+      "dimension": "Stakeholder",
+      "text": "Would changing the PR template's AI-assistance or self-assessment fields, or the author self-assessment design (still TBD), change what authors must fill in? — The template is the author's input to Stage 1, and self-assessment is only partly designed. (source: .github/PULL_REQUEST_TEMPLATE.md; docs/intent-supervisor.md §3.6)"
+    },
+    {
+      "id": "C20",
+      "level": 3,
+      "dimension": "Stakeholder",
+      "text": "Would changing the code steward role or the disagreement rule (\"Aron has the final say\") change how review decisions are made? — The two documents give different authority, and the steward role rotated through all members. (source: ai_usage_guidelines.md; DECISIONS.md, 2026-09-21 to 2026-11-29)"
+    },
+    {
+      "id": "C21",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Would changing `default_owners`, `path_owners`, or `dimension_owners` in `.github/intent-supervisor.json` change which people are requested as reviewers? — The owners are the team's GitHub logins and the setup steps tell adopters to change them. (source: README.md)"
+    },
+    {
+      "id": "C22",
+      "level": 2,
+      "dimension": "Tests",
+      "text": "Would adding or removing API test checks change the expected pass count, which is currently documented as 18 in one place and 17 in another? — The count appears in two documents that disagree, so the expected result is unclear. (source: slide-generator/README.md; docs/merge_day.md)"
+    },
+    {
+      "id": "C23",
+      "level": 2,
+      "dimension": "Dependency",
+      "text": "Would upgrading `@marp-team/marp-core` or changing the theme font require regenerating `uncover-tokens.json` and rechecking the visual comparison? — The document says the measured values must be refreshed after such changes. (source: docs/slide-generation.md §5.3, §6; slide-generator/TESTING.md)"
+    },
+    {
+      "id": "C24",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Would rewording the PR template or AI usage guidelines change how contributors record AI use? — These are wording and checklist changes that do not change the process itself. (source: .github/PULL_REQUEST_TEMPLATE.md; ai_usage_guidelines.md)"
+    },
+    {
+      "id": "C25",
+      "level": 1,
+      "dimension": "Internal",
+      "text": "Would editing the generated `AGENTS.md` block, which `next dev` rewrites, create churn in diffs? — The file says removing the block only re-creates the uncommitted change. (source: slide-generator/AGENTS.md)"
+    }
+  ],
+  "limitations": [],
+  "dependency_keys": [
+    {
+      "key": "workspace.tsx",
+      "kind": "other",
+      "path": "DECISIONS.md",
+      "why": "Other documents or future work that refer to the Slide Generator editor file name may expect the split and the component names it describes."
+    },
+    {
+      "key": "--timeline-thumb-size",
+      "kind": "config",
+      "path": "DECISIONS.md",
+      "why": "A CSS custom property that was removed with workspace.css. Code or docs that reference it would break, which the log says happened in an earlier commit."
+    },
+    {
+      "key": "Code steward: Eddy",
+      "kind": "other",
+      "path": "DECISIONS.md",
+      "why": "Review tooling or documents that look up the current code steward by name may depend on this assignment."
+    }
+  ],
+  "dependency_key_notes": []
+}

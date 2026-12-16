@@ -17,7 +17,7 @@ This folder measures Stage 1 of the Intent Supervisor against the first criterio
 
 ## How to label (about 30 minutes)
 
-One person is enough; two or more give a stronger result, and `analyze.py` then also reports how often you agree.
+Each of the four of us labels alone, in our own sheet; `analyze.py` takes the majority answer as the human answer and also reports how often we agree. If someone cannot finish, leave their sheet blank: the script skips it.
 
 1. Open your own sheet, `labels/<your name>.csv`. Do not open anyone else's sheet, `data/` or `results.md` until you have finished.
 2. For each PR, open the `files_url` link and read the diff and the description. **Do not read the github-actions "Significant Change Report" comment**: it shows the AI's answer.
@@ -57,7 +57,7 @@ The results in `data/rerun_results.csv` and `data/reruns/` were made at effort `
 
 - The AI results come from four setups: before 2026-11-30 the provider is unknown (the workflow used whichever API key was set), then Claude Haiku 5.5, Gemini 3.5 Flash-Lite, Gemini 4 Hydrogen and Claude Haiku 5.5 again. `analyze.py` lists them in section 5.
 - The checklist is regenerated each time main changes, so PRs were judged against checklists of 9 to 27 items.
-- The raters are the authors of these PRs, not outside reviewers, and each author knows their own PRs.
+- The raters are the authors of these PRs, not outside reviewers, and each author knows their own PRs. With four raters a PR can split two to two; `analyze.py` leaves those out and lists them.
 - A yes or no label cannot show whether the AI's Level is right, only whether a reviewer was needed.
 - The original results come from one assessment per head commit; only the rerun shows whether the AI gives the same answer twice.
 - The rerun judges every PR against today's checklist, which knows decisions made after the older PRs were opened.

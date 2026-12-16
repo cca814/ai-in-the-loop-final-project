@@ -18,6 +18,8 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from urllib import request
+from urllib.error import HTTPError
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -59,6 +61,23 @@ CASES = [
 ]
 
 
+def fetch_prs(numbers):
+    """Title and description of each PR, from the GitHub API (one request per PR)."""
+    prs = {}
+    for number in sorted(set(numbers)):
+        req = request.Request(f"https://api.github.com/repos/{rerun_ai.REPO}/pulls/{number}",
+                              headers={"User-Agent": "intent-supervisor-evaluation"})
+        if os.environ.get("GITHUB_TOKEN"):
+            req.add_header("Authorization", f"Bearer {os.environ['GITHUB_TOKEN']}")
+        try:
+            with request.urlopen(req, timeout=30) as response:
+                prs[number] = json.load(response)
+        except HTTPError as error:
+            sys.exit(f"GitHub API: {error} for PR #{number}. Wait an hour for the rate limit, or set "
+                     "GITHUB_TOKEN. Nothing was sent to the model.")
+    return prs
+
+
 def verdict(metrics):
     return {True: "Yes", False: "No", None: "Inconclusive"}[metrics["significant"]]
 
@@ -83,15 +102,21 @@ def main(argv=None):
     if not key or not key.isascii():
         sys.exit("Set ANTHROPIC_API_KEY to the real key (it starts with sk-) first.")
 
-    out = HERE / "results" / datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%S") / "intent-supervisor"
-    out.mkdir(parents=True)
-    made = subprocess.run([sys.executable, str(SCRIPTS / "checklist_generator.py"), "--repo-path", str(ROOT),
-                           "--main-ref", main_sha, "--output-dir", str(out)])
+    prs = fetch_prs(pr for _, _, pr, *_ in CASES)  # before any paid call
+    # Continue an unfinished run for the same main: reuse its checklist and finished cases.
+    unfinished = [p.parent for p in sorted((HERE / "results").glob(f"*/intent-supervisor/{main_sha}.md"))
+                  if not (p.parent / "summary.md").exists()]
+    out = unfinished[-1] if unfinished else (
+        HERE / "results" / datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%S") / "intent-supervisor")
+    out.mkdir(parents=True, exist_ok=True)
     checklist = out / f"{main_sha}.md"
-    if made.returncode or not checklist.exists():
-        sys.exit("Checklist generation failed; nothing else was run.")
-
-    prs = rerun_ai.pull_requests()
+    if checklist.exists():
+        print(f"Reusing the checklist in {out}")
+    else:
+        made = subprocess.run([sys.executable, str(SCRIPTS / "checklist_generator.py"), "--repo-path", str(ROOT),
+                               "--main-ref", main_sha, "--output-dir", str(out)])
+        if made.returncode or not checklist.exists():
+            sys.exit("Checklist generation failed; nothing else was run.")
     summary = [f"# Intent Supervisor prompt tests, {out.parent.name}", "",
                f"Checklist from main at `{main_sha[:7]}`; provider and model from `.github/intent-supervisor.json`.", "",
                "| Case | Type | PR | Expected | Result | Level | Matched | Pass |",
@@ -99,16 +124,18 @@ def main(argv=None):
     for case_id, kind, pr, extra, expected, check in CASES:
         print(f"{case_id} (PR #{pr}) ...", flush=True)
         row, json_path = rows[pr], out / f"{case_id}.json"
-        with tempfile.TemporaryDirectory() as tmp:
-            body = Path(tmp, "body.md")
-            body.write_text((prs.get(pr, {}).get("body") or "") + extra, encoding="utf-8")
-            done = subprocess.run(
-                [sys.executable, str(SCRIPTS / "significant_change_detector.py"), "--repo-path", str(ROOT),
-                 "--checklist-path", str(checklist), "--base-ref", row["base_sha"], "--head-ref", row["head_sha"],
-                 "--pr-title", prs.get(pr, {}).get("title", row["title"]), "--pr-body-file", str(body),
-                 "--output", str(out / f"{case_id}.md"), "--json-output", str(json_path)],
-                capture_output=True, text=True)
-        if done.returncode:
+        done = None
+        if not json_path.exists():
+            with tempfile.TemporaryDirectory() as tmp:
+                body = Path(tmp, "body.md")
+                body.write_text((prs[pr].get("body") or "") + extra, encoding="utf-8")
+                done = subprocess.run(
+                    [sys.executable, str(SCRIPTS / "significant_change_detector.py"), "--repo-path", str(ROOT),
+                     "--checklist-path", str(checklist), "--base-ref", row["base_sha"], "--head-ref", row["head_sha"],
+                     "--pr-title", prs[pr]["title"], "--pr-body-file", str(body),
+                     "--output", str(out / f"{case_id}.md"), "--json-output", str(json_path)],
+                    capture_output=True, text=True)
+        if done and done.returncode:
             error = (done.stderr.strip().splitlines() or ["failed"])[-1]
             print(f"  ERROR: {error}")
             summary.append(f"| {case_id} | {kind} | #{pr} | {expected} | ERROR: {error} | | | no |")

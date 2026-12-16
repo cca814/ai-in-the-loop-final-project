@@ -1,0 +1,97 @@
+{
+  "version": 2,
+  "title": "示範應用程式專案進度報告",
+  "lang": "zh-TW",
+  "slides": [
+    {
+      "layout": "title",
+      "title": "示範應用程式專案進度報告",
+      "subtitle": "專案進展與狀態快照"
+    },
+    {
+      "layout": "metrics",
+      "title": "專案狀態總覽",
+      "metrics": [
+        {
+          "value": "進行中",
+          "label": "最小可行產品 MVP 狀態"
+        },
+        {
+          "value": "3",
+          "label": "狀態快照數量"
+        }
+      ]
+    },
+    {
+      "layout": "status",
+      "title": "功能狀態",
+      "done": [
+        "電子郵件登入",
+        "報表編輯器"
+      ],
+      "inProgress": [
+        "最小可行產品 MVP"
+      ],
+      "blocked": [],
+      "sources": [
+        {
+          "label": "Add email login",
+          "url": "https://github.com/example-org/demo-app/pull/40"
+        },
+        {
+          "label": "Save report versions",
+          "url": "https://github.com/example-org/demo-app/pull/42"
+        }
+      ]
+    },
+    {
+      "layout": "timeline",
+      "title": "報表編輯器開發里程碑",
+      "events": [
+        {
+          "date": "開始",
+          "text": "專案範圍包含三個狀態快照"
+        },
+        {
+          "date": "近期成果",
+          "text": "Markdown 預覽功能率先合併"
+        },
+        {
+          "date": "後續更新",
+          "text": "版本儲存功能告完成"
+        }
+      ],
+      "sources": [
+        {
+          "label": "Add Markdown preview",
+          "url": "https://github.com/example-org/demo-app/pull/41"
+        },
+        {
+          "label": "Save report versions",
+          "url": "https://github.com/example-org/demo-app/pull/42"
+        }
+      ]
+    },
+    {
+      "layout": "bullets",
+      "title": "風險與待解決問題",
+      "bullets": [
+        {
+          "text": "**投影片匯出**功能需要 Chromium 支援",
+          "sub": [
+            "目前的主機方案尚未包含此功能"
+          ]
+        }
+      ]
+    },
+    {
+      "layout": "closing",
+      "title": "總結",
+      "points": [
+        "最小可行產品正持續進行中",
+        "電子郵件登入與報表編輯器已完成",
+        "需處理投影片匯出的主機方案限制"
+      ]
+    }
+  ]
+}
