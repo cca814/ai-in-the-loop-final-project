@@ -86,6 +86,8 @@ The rules are in `.github/intent-supervisor.json`. The router script and this fi
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
+| `project.id` | | The project the uploader sends States to: 2 to 63 lowercase letters, digits or hyphens. Keep it when renaming the project, or its history starts again |
+| `project.name` | | The name shown in the Slide Generator |
 | `reviewer_min_level` | 4 | Owners are requested when the highest matched level is at least this |
 | `block_min_level` | 5 | The merge is held when the highest matched level is at least this |
 | `review_inconclusive` | true | Request owners when Stage 1 is inconclusive |
@@ -124,7 +126,7 @@ Dependent owners are not requested, and their approval does not release the merg
 
 ## 7. Project State uploader
 
-When a PR is merged into `main`, `scripts/project_state_uploader.py` reads the latest Project State from the Slide Generator, asks the model to update it with the merged PR, and sends the result with `POST /api/projects/{projectId}/states`. If the Slide Generator answers `409` because another State arrived first, the uploader reads the new latest State and tries again, up to three attempts. The snapshot is saved as a run artifact only when the upload succeeds. The upload format is in the [Slide Generator API](../slide-generator/API.md).
+When a PR is merged into `main`, `scripts/project_state_uploader.py` reads `project.id` and `project.name` from `.github/intent-supervisor.json`, reads the latest Project State from the Slide Generator, asks the model to update it with the merged PR, and sends the result with `POST /api/projects/{projectId}/states`. If the Slide Generator answers `409` because another State arrived first, the uploader reads the new latest State and tries again, up to three attempts. The snapshot is saved as a run artifact only when the upload succeeds. The upload format is in the [Slide Generator API](../slide-generator/API.md).
 
 ## 8. When the AI fails, is slow, or is not configured
 
@@ -162,7 +164,7 @@ The scripts and tests use only the Python standard library; the workflows use Py
 python3 -m unittest discover -s tests
 ```
 
-The tests need `git` on the `PATH` and no API key. Expected result: 53 tests, `OK`. No workflow runs them; run them before opening a PR that changes `scripts/`.
+The tests need `git` on the `PATH` and no API key. Expected result: 55 tests, `OK`. No workflow runs them; run them before opening a PR that changes `scripts/`.
 
 ## 10. Known limits
 
