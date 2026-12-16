@@ -74,6 +74,8 @@ Open <http://localhost:3000/api/health>. It should show `{"ok":true,"firestore":
 
 To use Docker instead of a local Node.js, run `docker compose up` from the repository root. It uses the same `slide-generator/.env.local` and serves the app at <http://localhost:3000/>.
 
+`npm run dev` adds a block of instructions for AI coding tools to `slide-generator/AGENTS.md`. Do not commit it; undo it with `git checkout -- slide-generator/AGENTS.md`.
+
 After you change `.env.local` or any file in `schemas/`, stop the server with Ctrl+C and start it again.
 
 ### 6. Add example Project States

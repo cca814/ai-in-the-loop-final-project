@@ -201,7 +201,7 @@ We also listed candidate features to consider after the core pipeline works:
 
 **Who:** Aron, reviewed by Eddy.
 
-**Why:** For development, as #56 says. TODO(Aron): add the reason and any alternative you rejected.
+**Why:** We adopted Docker Compose to encapsulate the frontend build and runtime environment within a container, avoiding polluting the host system with global packages or configuration changes. It also establishes a single declarative foundation that makes integrating future backend services seamless while maintaining environment parity across machines.
 
 ## 2026-12-09 — One set of provider names, Gemini during development
 
@@ -272,7 +272,7 @@ We also listed candidate features to consider after the core pipeline works:
 
 **Who:** Aron, reviewed by Eddy.
 
-**Why:** To give each part of the page its own component and handlers, and one styling system, as #58 describes. TODO(Aron): add what made the split and Tailwind worth it, and what you rejected.
+**Why:** Originally, all state was kept in a single file, which made the codebase difficult to debug and maintain. We refactored the UI into modular components to colocate local state and follow React's best practices for separation of concerns. Additionally, because Tailwind CSS was previously only applied to parts of the project, we migrated the remaining styles to establish a unified styling approach.
 
 ## 2026-12-14 — The newest 200 States instead of the oldest
 
@@ -292,7 +292,7 @@ We also listed candidate features to consider after the core pipeline works:
 
 **Who:** Brian, reviewed by Aron.
 
-**Why:** For #66: a local run returned `finishReason: MAX_TOKENS`, because thinking used 6,228 of the 8,192 output tokens, and an earlier run ran out of the 120-second timeout. TODO(Brian): add why #64 changed the model, and what else was considered.
+**Why:** For #66: a local run returned `finishReason: MAX_TOKENS`, because thinking used 6,228 of the 8,192 output tokens, and an earlier run ran out of the 120-second timeout. For #64: the output and judgments of the older `gemini-3.5-flash-lite` were not as good as we expected, so we tried the newer `gemini-4-hydrogen` to improve them.
 
 ## 2026-12-14 — Editor connected to the report and slide API
 
@@ -330,7 +330,7 @@ Not addressed here, and still to do: user tests (A2), the prompt test suite on t
 
 **Who:** Eddy, reviewed by Aron.
 
-**Why:** TODO(Eddy): add why we moved from Gemini 4 Hydrogen to Claude, and what else was considered.
+**Why:** The course gives us a Claude API key, so the Intent Supervisor no longer costs the team money on Claude, and we judged Claude to be the stronger model.
 
 ## 2026-12-15 — Claude at medium effort, with one 65,536-token output cap
 
