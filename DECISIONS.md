@@ -182,3 +182,11 @@ We also listed candidate features to consider after the core pipeline works:
 **Who:** Eddy and Aron.
 
 **Why:** Every member serves as code steward at least twice, and this is Eddy's second time.
+
+## 2026-12-16 — Code steward: Ray
+
+**What:** Ray takes over the code steward role from Eddy.
+
+**Who:** Ray and Eddy.
+
+**Why:** Every member serves as code steward at least twice, and this is Ray's second time.
