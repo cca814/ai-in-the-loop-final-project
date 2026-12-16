@@ -20,7 +20,7 @@ server environment from [README.md](README.md#run-it-locally).
 
 Coverage:
 
-- **API client** (`tests/api-client.test.ts`, 17 tests): project and State validation, inclusive ranges, read concurrency, failures in a later batch, cancellation, the shared read deadline and the UTF-8 input limit.
+- **API client** (`tests/api-client.test.ts`, 20 tests): project and State validation, error codes sent by the server, a truncated history that keeps the newest States, inclusive ranges, read concurrency, failures in a later batch, cancellation, the shared read deadline and the UTF-8 input limit.
 - **Slides** (`tests/deck.test.ts`, 19 tests):
   - the schema accepts the example and rejects broken decks;
   - `schemas/slide.schema.json` matches `lib/deck/schema.ts`;
