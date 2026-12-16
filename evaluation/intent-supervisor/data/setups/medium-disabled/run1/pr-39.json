@@ -1,0 +1,298 @@
+{
+  "metrics": {
+    "significance_score": 80,
+    "max_level": 4,
+    "significant": true,
+    "threshold_level": 4,
+    "matched_count": 1,
+    "unknown_count": 2,
+    "total_count": 20,
+    "weighted_match_percent": 5.41,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The diff adds jszip ^3.10.2 as a runtime dependency of the Slide Generator, updating package.json and package-lock.json. It is a dependency addition only; no source files are changed, so no checklist item can be shown to be matched by concrete code behavior. The lockfile also drops the 'optional' flag on inherits and util-deprecate, which reflects jszip's transitive use of them. Most checklist items concern architecture, endpoints, security, data paths and rendering, none of which the diff touches.",
+    "assessments": [
+      {
+        "id": "C1",
+        "status": "not_matched",
+        "reason": "No change to the Intent Supervisor pipeline or Stage 2 trigger model appears in the diff, which only touches slide-generator dependency files.",
+        "evidence": []
+      },
+      {
+        "id": "C2",
+        "status": "unknown",
+        "reason": "The diff adds jszip, which is a zip library and not marp-core or PptxGenJS, so it does not replace the rendering pair. However, the change is in the Slide Generator dependency set, and whether jszip is used for rendering or export cannot be determined from manifests alone; the source code was not supplied.",
+        "evidence": [
+          {
+            "path": "slide-generator/package.json",
+            "quote": "\"jszip\": \"^3.10.2\","
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "status": "not_matched",
+        "reason": "No Project State contract, snapshot timing or schema change is visible in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C4",
+        "status": "not_matched",
+        "reason": "No change to project goal, scope or the human-decision boundary is present in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C5",
+        "status": "not_matched",
+        "reason": "No change to the evaluation threshold or evaluation plan is present in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C6",
+        "status": "not_matched",
+        "reason": "No change to INGEST_TOKEN checks or endpoint authentication is present in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "status": "not_matched",
+        "reason": "No change to dependent-owner search, AI extraction or git grep scope is present in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C8",
+        "status": "unknown",
+        "reason": "The diff adds a dependency that may process or emit content, which could interact with the Content Security Policy or HTML escaping of slide text. Without the consuming source code, the security impact of adding jszip cannot be assessed.",
+        "evidence": [
+          {
+            "path": "slide-generator/package.json",
+            "quote": "\"jszip\": \"^3.10.2\","
+          }
+        ]
+      },
+      {
+        "id": "C9",
+        "status": "not_matched",
+        "reason": "No Blob path scheme or Firestore field change is present in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C10",
+        "status": "not_matched",
+        "reason": "No endpoint or response code change is present in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C11",
+        "status": "not_matched",
+        "reason": "No change to region, Firestore/Blob connection or deployment configuration is present in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C12",
+        "status": "matched",
+        "reason": "This change adds jszip to the Slide Generator dependencies. It does not touch marp-core, PptxGenJS or the model providers, and it does not require re-running npm run theme:tokens based on the diff shown. The added dependency is a runtime dependency that also brings transitive packages (lie, pako, readable-stream, setimmediate, immediate) into the lockfile.",
+        "evidence": [
+          {
+            "path": "slide-generator/package.json",
+            "quote": "\"jszip\": \"^3.10.2\","
+          },
+          {
+            "path": "slide-generator/package-lock.json",
+            "quote": "\"node_modules/jszip\": {"
+          }
+        ]
+      },
+      {
+        "id": "C13",
+        "status": "not_matched",
+        "reason": "No draft schema or provider schema limit change is present in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "status": "not_matched",
+        "reason": "No slide layout set or variety/fit rule change is present in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "status": "not_matched",
+        "reason": "No report input range, byte limit or range-read change is present in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C16",
+        "status": "not_matched",
+        "reason": "No change to code steward assignments or PR template review requirements is present in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C17",
+        "status": "not_matched",
+        "reason": "No routing configuration default or owner resolution change is present in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C18",
+        "status": "not_matched",
+        "reason": "No time zone or URL-encoding rule change is present in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C19",
+        "status": "not_matched",
+        "reason": "No setup steps, environment variable or npm run test:api expectation change is documented in the diff; the dependency addition alone does not alter the documented check count.",
+        "evidence": []
+      },
+      {
+        "id": "C20",
+        "status": "not_matched",
+        "reason": "No README or documentation wording change is present in the diff.",
+        "evidence": []
+      }
+    ],
+    "unknowns": [
+      "The diff does not show where jszip is imported. Whether it is used for slide export (for example, assembling PPTX/ZIP containers) or for another purpose determines the impact on rendering, security and export limits, and the source code was not supplied.",
+      "The lockfile removes the optional flag from inherits and util-deprecate and adds transitive packages such as pako, lie and readable-stream. Their effect on the production bundle size and runtime behavior is unknown from the diff.",
+      "The PR body is largely the unfilled template: no AI tool, test results or risk statement is provided, so the checklist's review and disclosure requirements cannot be confirmed from the PR text.",
+      "jszip is licensed (MIT OR GPL-3.0-or-later), and the choice of the GPL option by consumers is not addressed in the diff or PR body."
+    ]
+  },
+  "base": "5a9041b7421131ae3a024fcf8e856bd96d3d1c8f",
+  "head": "08b1468d06e709e75da2fc312696bf9500abca04",
+  "merge_base": "5a9041b7421131ae3a024fcf8e856bd96d3d1c8f",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [],
+  "dependency_keys": [
+    {
+      "key": "jszip",
+      "kind": "other",
+      "path": "slide-generator/package.json",
+      "why": "Any Slide Generator source file that imports or requires jszip for ZIP/PPTX handling depends on this new dependency."
+    }
+  ],
+  "dependency_key_notes": []
+}

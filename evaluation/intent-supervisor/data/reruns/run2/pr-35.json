@@ -1,0 +1,309 @@
+{
+  "metrics": {
+    "significance_score": 0,
+    "max_level": 0,
+    "significant": false,
+    "threshold_level": 4,
+    "matched_count": 0,
+    "unknown_count": 0,
+    "total_count": 20,
+    "weighted_match_percent": 0.0,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The diff only appends four dated records to DECISIONS.md (walking skeleton, steward handover, and merge day). It changes no code, schema, endpoint, configuration, workflow, or template. Every checklist item concerns a behavior or contract change that this diff does not make, so all items are not_matched. The records do describe existing endpoints and test results, but they report them and do not alter them. The PR body's claims about tests and the AI-disclosure checkbox are unverified.",
+    "assessments": [
+      {
+        "id": "C1",
+        "status": "not_matched",
+        "reason": "No pipeline or Stage 2 trigger change. The added entries only record the walking skeleton reviewer step (#30) as already built, which is a historical record rather than a change to the two-stage design.",
+        "evidence": []
+      },
+      {
+        "id": "C2",
+        "status": "not_matched",
+        "reason": "No rendering change. The diff does not touch marp-core, PptxGenJS, or the server-side rendering path, and it does not mention them.",
+        "evidence": []
+      },
+      {
+        "id": "C3",
+        "status": "not_matched",
+        "reason": "No Project State contract change in the diff. The merge-day entry describes uploader snapshots as existing behavior (\"a snapshot is uploaded when a PR is merged\"), but the uploader and schema code are not in this diff.",
+        "evidence": []
+      },
+      {
+        "id": "C4",
+        "status": "not_matched",
+        "reason": "No change to goal or scope. The records do not alter PR-only analysis, the no-automatic-merge rule, or the human decision boundary.",
+        "evidence": []
+      },
+      {
+        "id": "C5",
+        "status": "not_matched",
+        "reason": "No change to the evaluation threshold or level scale. evaluation_plan.md is not in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C6",
+        "status": "not_matched",
+        "reason": "No change to INGEST_TOKEN checks or to authentication on report, slide, or export endpoints. The record only notes that Slidev exports return 403 on Vercel, which is a description, not a change to access control.",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "status": "not_matched",
+        "reason": "No change to dependent-owner search, git grep scope, or AI extraction validation.",
+        "evidence": []
+      },
+      {
+        "id": "C8",
+        "status": "not_matched",
+        "reason": "No change to CSP, the Marp allowlist, or HTML escaping of slide text.",
+        "evidence": []
+      },
+      {
+        "id": "C9",
+        "status": "not_matched",
+        "reason": "No change to Blob paths, content_path, or report fields. The diff does not mention states/ or reports/ paths.",
+        "evidence": []
+      },
+      {
+        "id": "C10",
+        "status": "not_matched",
+        "reason": "No change to the endpoint set or response codes. The records mention GET /state and GET /api/projects/ai-in-the-loop-final/state as working behavior, but the route code is not in this diff. The editor route removal is not addressed.",
+        "evidence": [
+          {
+            "path": "DECISIONS.md",
+            "quote": "**Outcome (2026-11-29):** Merged #29, #31, #32 and #33 during the session, after #27, #30 and #28 earlier that day. Closed #25, because #29 and #33 replace it. No conflicts, because every branch was rebased onto main before merging. Fresh-clone test by Eddy: worked. main is green: the deploy and Project State Uploader runs passed, and npm run test:api passed 17/17 against production. The uploader stored a Project State after each of #31, #32 and #33, each built on the one before, and the report page reads the latest one with `GET /api/projects/ai-in-the-loop-final/state`. Slidev exports run only on a local server; Vercel returns 403 for them by design. Left for after CP2: issues #21, #23 and #24."
+          }
+        ]
+      },
+      {
+        "id": "C11",
+        "status": "not_matched",
+        "reason": "No change to the Vercel region, Firestore or Blob connection, workflow secrets, or triggers. The merge-day entry reports that deploy runs passed, which is a record of past results.",
+        "evidence": []
+      },
+      {
+        "id": "C12",
+        "status": "not_matched",
+        "reason": "No change to marp-core, PptxGenJS, or provider model dependencies, and no theme:tokens rerun is recorded as a change.",
+        "evidence": []
+      },
+      {
+        "id": "C13",
+        "status": "not_matched",
+        "reason": "No change to draft or provider schema limits.",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "status": "not_matched",
+        "reason": "No change to the slide layout set or to variety and fit rules.",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "status": "not_matched",
+        "reason": "No change to the report input range or the 1,000,000-byte limit.",
+        "evidence": []
+      },
+      {
+        "id": "C16",
+        "status": "not_matched",
+        "reason": "The diff records a one-time handover of the code steward role to Ray for merge day. It does not change the steward role definition or PR template review requirements, which are not in the diff.",
+        "evidence": [
+          {
+            "path": "DECISIONS.md",
+            "quote": "**What:** Ray takes over the code steward role from Brian for merge day."
+          }
+        ]
+      },
+      {
+        "id": "C17",
+        "status": "not_matched",
+        "reason": "No change to routing defaults (reviewer_min_level, block_min_level, inconclusive handling) or owner resolution.",
+        "evidence": []
+      },
+      {
+        "id": "C18",
+        "status": "not_matched",
+        "reason": "No change to time zone or URL-encoding rules for query parameters or snapshot timestamps.",
+        "evidence": []
+      },
+      {
+        "id": "C19",
+        "status": "not_matched",
+        "reason": "No change to local setup steps or environment variables. The record reports npm run test:api passed 17/17, which conflicts with the 18-check expectation in the checklist, but the diff does not change the documented expectation.",
+        "evidence": []
+      },
+      {
+        "id": "C20",
+        "status": "not_matched",
+        "reason": "No change to README quick start or file references. README.md is not in the diff.",
+        "evidence": []
+      }
+    ],
+    "unknowns": [
+      "Test count conflict: the record reports npm run test:api at 17/17 against production, while the checklist cites 18 checks in slide-generator/README.md and the 17/18 discrepancy is unresolved in the checklist. This diff does not settle which count is current.",
+      "The PR body says 'Applied the supplied entries and corrected the Vercel limitation wording', but the diff contains only additions to DECISIONS.md and no visible wording correction to a prior entry. The correction cannot be verified from this diff.",
+      "The PR body's claim that 'git diff --cached --check passed' and the fresh-clone and production test results in the merge-day entry are unverified in this review. No tests were run.",
+      "The AI disclosure checkbox 'I read every line of this change myself' is unchecked in the PR body, and the tool name 'GPT-6.1 Sol' cannot be verified from the supplied materials. Governance expectations for AI-generated changes apply.",
+      "The referenced worksheets (docs/walking_skeleton.md, docs/merge_day.md) and PR numbers (#25, #27 to #33) are not in the supplied diff, so the records cannot be cross-checked.",
+      "The merge-day plan says 'No conflicts are expected' and the outcome says 'No conflicts'. These are narrative claims only."
+    ]
+  },
+  "base": "4686732753958e1f577ad201ac078ef8819e9737",
+  "head": "ac977bd2f52119220a5b3c7ab915a51d85d663da",
+  "merge_base": "4686732753958e1f577ad201ac078ef8819e9737",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [],
+  "dependency_keys": [
+    {
+      "key": "GET /state",
+      "kind": "route",
+      "path": "DECISIONS.md",
+      "why": "Clients and docs that call or describe the Project State read endpoint may rely on this route name."
+    },
+    {
+      "key": "/api/projects/ai-in-the-loop-final/state",
+      "kind": "route",
+      "path": "DECISIONS.md",
+      "why": "The report page and any API consumers may depend on this path for reading the latest Project State."
+    },
+    {
+      "key": "docs/merge_day.md",
+      "kind": "other",
+      "path": "DECISIONS.md",
+      "why": "Other documentation and the checklist reference this worksheet as the merge-day record."
+    },
+    {
+      "key": "docs/walking_skeleton.md",
+      "kind": "other",
+      "path": "DECISIONS.md",
+      "why": "Other documentation may reference this worksheet as the walking skeleton record."
+    }
+  ],
+  "dependency_key_notes": []
+}

@@ -1,0 +1,332 @@
+{
+  "metrics": {
+    "significance_score": 60,
+    "max_level": 3,
+    "significant": null,
+    "threshold_level": 4,
+    "matched_count": 3,
+    "unknown_count": 1,
+    "total_count": 20,
+    "weighted_match_percent": 8.11,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The diff is documentation only: a new worksheet, a rewritten slide-generator README, a new README overview and quick start, and one DECISIONS.md entry recording a code steward change. No source code, routes, workflows, schemas, dependencies, or PR template changed, so most checklist items are not matched. Matches are C16 (steward role recorded as changed), C19 (local setup and test steps rewritten), and C20 (README quick start added). The README text also describes endpoints, the INGEST_TOKEN flow, and deployment secrets whose implementation was not in the diff, so those are flagged as unknown or noted in unknowns.",
+    "assessments": [
+      {
+        "id": "C1",
+        "status": "not_matched",
+        "reason": "No change to the Intent Supervisor pipeline or Stage 2 trigger appears in the diff. The worksheet's 'Add a reviewer automatically' goal is a planning task, not an implemented change to the design.",
+        "evidence": []
+      },
+      {
+        "id": "C2",
+        "status": "not_matched",
+        "reason": "No rendering code or Marp/PptxGenJS dependency change is in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C3",
+        "status": "not_matched",
+        "reason": "The Project State contract is not changed in the diff. The slide-generator README describes existing snapshot submission and 409 behaviour, but this is documentation of current behaviour, not a change to the contract.",
+        "evidence": []
+      },
+      {
+        "id": "C4",
+        "status": "not_matched",
+        "reason": "The stated goal and scope are not altered. The README overview restates the existing purpose without changing boundaries.",
+        "evidence": []
+      },
+      {
+        "id": "C5",
+        "status": "not_matched",
+        "reason": "No evaluation threshold or evaluation_plan.md change is in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C6",
+        "status": "not_matched",
+        "reason": "The INGEST_TOKEN bearer check is not changed in the diff. The README adds setup and curl usage of the token, which documents the existing check without altering it or adding authentication to read endpoints.",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "status": "not_matched",
+        "reason": "No change to dependent-owner search, git grep scope, or AI extraction validation appears in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C8",
+        "status": "not_matched",
+        "reason": "No Content Security Policy, Marp allowlist, or HTML escaping change appears in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C9",
+        "status": "not_matched",
+        "reason": "The Blob path scheme and Firestore content_path/report fields are not referenced or changed in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C10",
+        "status": "unknown",
+        "reason": "No route or handler change is in the diff. The README now documents POST and GET for /states, /state, and /reports, plus a 409 response, but the diff contains no code showing whether these match the implementation. Its claim about 'duplicate' responses cannot be verified from the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C11",
+        "status": "not_matched",
+        "reason": "The Vercel region, Firestore or Blob connection, and the workflow file are not changed. The README describes the deploy workflow and its secrets, but the workflow YAML is not in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C12",
+        "status": "not_matched",
+        "reason": "No package.json or dependency change is in the diff. The README adds a Node.js 22 requirement, but does not change marp-core, PptxGenJS, or model versions or the theme:tokens step.",
+        "evidence": []
+      },
+      {
+        "id": "C13",
+        "status": "not_matched",
+        "reason": "No draft schema or provider schema limit change is in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "status": "not_matched",
+        "reason": "No slide layout set or variety/fit rule change is in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "status": "not_matched",
+        "reason": "The report input range and 1,000,000-byte limit are not mentioned or changed in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C16",
+        "status": "matched",
+        "reason": "The DECISIONS.md entry records a change of code steward from Eddy to Brian after PR #27. This changes who performs the steward review role that the PR template and governance rules rely on. The PR template itself is not changed.",
+        "evidence": [
+          {
+            "path": "DECISIONS.md",
+            "quote": "**What:** Brian takes over the code steward role from Eddy after PR #27."
+          }
+        ]
+      },
+      {
+        "id": "C17",
+        "status": "not_matched",
+        "reason": "The routing configuration defaults and owner resolution are not changed in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C18",
+        "status": "not_matched",
+        "reason": "No time zone or URL-encoding rule change is in the diff. The worksheet quotes a steward question about UTC and +08:00, but this is a recorded comment, not an implemented change.",
+        "evidence": []
+      },
+      {
+        "id": "C19",
+        "status": "matched",
+        "reason": "The slide-generator README rewrites the local setup steps: Node.js 22, the copy of .env.example to .env.local, the required Firebase and INGEST_TOKEN values, and the npm run test:api step. This changes what contributors must do. The README says 17 checks, while the checklist baseline expects 18, so the expected count is inconsistent with the checklist.",
+        "evidence": [
+          {
+            "path": "slide-generator/README.md",
+            "quote": "cp .env.example .env.local"
+          },
+          {
+            "path": "slide-generator/README.md",
+            "quote": "[`scripts/api-test.mjs`](scripts/api-test.mjs) runs 17 checks through the whole flow: submitting snapshots (including a resubmission, an out-of-order snapshot and invalid ones), listing and reading them, and saving, listing, overwriting and opening a report."
+          }
+        ]
+      },
+      {
+        "id": "C20",
+        "status": "matched",
+        "reason": "The root README gains a components table, a new 'Quick start: Slide Generator' section, and a documentation list. This changes the README quick start wording and file references, with no code behaviour change.",
+        "evidence": [
+          {
+            "path": "README.md",
+            "quote": "## Quick start: Slide Generator"
+          }
+        ]
+      }
+    ],
+    "unknowns": [
+      "The worksheet docs/walking_skeleton.md records team discussion, a route plan, and a planned reviewer step. These describe intent and session results, not implemented behaviour, and the diff contains no code for them.",
+      "The README describes the deploy workflow, its secrets, and the /api/health call. The workflow YAML is not in the diff, so these claims cannot be verified.",
+      "The PR body says npm run test:api is added in #28 and that #25 and #29 also modify these READMEs. Those PRs are outside this diff, so the dependency and conflict risk cannot be assessed here.",
+      "The API test count is 17 in the diff, but the checklist baseline (C19) and the earlier unknowns record 18 in slide-generator/README.md. The current count in scripts/api-test.mjs is not in the diff.",
+      "The slide-generator README's claimed endpoint behaviour (duplicate, 409, GET /states order) and the /reports API are documented here, but the route implementations are not in the diff.",
+      "The worksheet's steward comment about UTC timestamps is a recorded question, not a change. Whether the API timestamp rule changes later is outside this diff.",
+      "The new README links to ai_usage_guidelines.md and schemas/README.md; their existence in the repo is not verified in the diff.",
+      "The DECISIONS.md diff adds a steward entry without a trailing newline, and the README claims for Firestore data sharing with production are not verified against code."
+    ]
+  },
+  "base": "eeed98fd270d0eb21d1ce40d54664f305e869025",
+  "head": "39c69648a909afab9224c5db60b0b352ff8f93c2",
+  "merge_base": "eeed98fd270d0eb21d1ce40d54664f305e869025",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [],
+  "dependency_keys": [
+    {
+      "key": "npm run test:api",
+      "kind": "config",
+      "path": "slide-generator/README.md",
+      "why": "Contributors and CI scripts rely on this command, and the PR body says it is added in #28, so the README depends on that PR merging first."
+    },
+    {
+      "key": "INGEST_TOKEN",
+      "kind": "config",
+      "path": "slide-generator/README.md",
+      "why": "Local setup and the Intent Supervisor's snapshot submission both depend on this environment variable and its bearer check."
+    },
+    {
+      "key": "/states",
+      "kind": "route",
+      "path": "slide-generator/README.md",
+      "why": "The documented snapshot submission route is used by the Intent Supervisor and by tests, so any change to it affects them."
+    },
+    {
+      "key": "/reports",
+      "kind": "route",
+      "path": "slide-generator/README.md",
+      "why": "The documented report save route is used by the editor and by the API tests, so any change to it affects them."
+    },
+    {
+      "key": "/state",
+      "kind": "route",
+      "path": "slide-generator/README.md",
+      "why": "The documented latest-state read route is used by the report page and the Slide Generator, so changes to it affect those consumers."
+    },
+    {
+      "key": "Brian takes over the code steward role",
+      "kind": "other",
+      "path": "DECISIONS.md",
+      "why": "Team members and the PR review process rely on this steward assignment to know who reviews changes next."
+    }
+  ],
+  "dependency_key_notes": []
+}

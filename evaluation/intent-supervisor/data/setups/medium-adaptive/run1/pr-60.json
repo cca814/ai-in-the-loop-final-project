@@ -1,0 +1,273 @@
+{
+  "metrics": {
+    "significance_score": 0,
+    "max_level": 0,
+    "significant": false,
+    "threshold_level": 4,
+    "matched_count": 0,
+    "unknown_count": 0,
+    "total_count": 20,
+    "weighted_match_percent": 0.0,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The diff changes one className string in slide-generator/components/SnapshotDetail.tsx, replacing `absolute` with `fixed` on the overlay root. This is a presentational CSS change. None of the 20 checklist items cover component positioning, styling, or UI layout, and the diff touches no architecture, security, data, API, operations, dependency, or documentation surface. All items are therefore not_matched. The visual effect depends on ancestor styles that are not in the diff.",
+    "assessments": [
+      {
+        "id": "C1",
+        "status": "not_matched",
+        "reason": "The diff does not touch the Intent Supervisor pipeline or Stage 2 trigger model. It changes only a CSS positioning class in a Slide Generator React component.",
+        "evidence": []
+      },
+      {
+        "id": "C2",
+        "status": "not_matched",
+        "reason": "No report or slide rendering path, Marp, or PptxGenJS code is changed. The only change is the overlay's CSS class.",
+        "evidence": []
+      },
+      {
+        "id": "C3",
+        "status": "not_matched",
+        "reason": "The Project State contract, its fields, and snapshot timing are not touched by the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C4",
+        "status": "not_matched",
+        "reason": "The stated goal, scope, and human-decision boundaries are not changed by a UI positioning class.",
+        "evidence": []
+      },
+      {
+        "id": "C5",
+        "status": "not_matched",
+        "reason": "The evaluation threshold and level scale are not modified by this diff.",
+        "evidence": []
+      },
+      {
+        "id": "C6",
+        "status": "not_matched",
+        "reason": "No INGEST_TOKEN check or authentication on report, slide, or export endpoints is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "status": "not_matched",
+        "reason": "Dependent-owner search, AI extraction, quoted-excerpt validation, and git grep scope are not touched.",
+        "evidence": []
+      },
+      {
+        "id": "C8",
+        "status": "not_matched",
+        "reason": "No Content Security Policy, Marp allowlist, or HTML escaping logic is changed. The CSS class change does not affect these controls.",
+        "evidence": []
+      },
+      {
+        "id": "C9",
+        "status": "not_matched",
+        "reason": "No Blob path scheme, Firestore content_path, or report field is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C10",
+        "status": "not_matched",
+        "reason": "No API route, response code, or editor fetch call is changed. The diff only changes a className on a React element.",
+        "evidence": []
+      },
+      {
+        "id": "C11",
+        "status": "not_matched",
+        "reason": "No Vercel region, Firestore or Blob connection, deployment secret, or workflow trigger is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C12",
+        "status": "not_matched",
+        "reason": "No dependency manifest, marp-core, PptxGenJS, or model provider version is changed, and no theme tokens are regenerated.",
+        "evidence": []
+      },
+      {
+        "id": "C13",
+        "status": "not_matched",
+        "reason": "No draft schema or provider schema limit is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "status": "not_matched",
+        "reason": "The slide layout set and variety or fit rules are not changed. The diff concerns the snapshot overlay, not slide layouts.",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "status": "not_matched",
+        "reason": "The report input range, 1,000,000-byte limit, and range-read logic are not changed.",
+        "evidence": []
+      },
+      {
+        "id": "C16",
+        "status": "not_matched",
+        "reason": "The code steward role and PR template review requirements are not changed.",
+        "evidence": []
+      },
+      {
+        "id": "C17",
+        "status": "not_matched",
+        "reason": "The routing defaults (reviewer_min_level, block_min_level, inconclusive handling) and owner resolution are not changed.",
+        "evidence": []
+      },
+      {
+        "id": "C18",
+        "status": "not_matched",
+        "reason": "No time zone, URL-encoding, or snapshot timestamp handling is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C19",
+        "status": "not_matched",
+        "reason": "Local setup steps, environment variables, and test:api expectations are not changed.",
+        "evidence": []
+      },
+      {
+        "id": "C20",
+        "status": "not_matched",
+        "reason": "No README, quick start, or file reference is changed. The change is a source CSS class edit, not documentation.",
+        "evidence": []
+      }
+    ],
+    "unknowns": [
+      "The PR body says the component should be fixed in the center of the screen. The diff changes `absolute` to `fixed` with `inset-0`, but the rendered result was not verified. A fixed element can behave differently if an ancestor sets transform, filter, perspective, or contain.",
+      "The diff does not show the parent container of SnapshotDetail or how it is mounted. Whether the overlay now covers the viewport as intended depends on code outside this hunk.",
+      "The change may affect stacking and scroll behavior on the page, since `fixed` is positioned relative to the viewport rather than the nearest positioned ancestor. Impact was not inspected.",
+      "No tests, visual checks, or browser runs were provided, and none are claimed.",
+      "The checklist is a baseline with no items on UI layout or styling. Relevant impact of this change on visual behavior therefore falls outside checklist scope."
+    ]
+  },
+  "base": "0c8e1609cbcda3793a9f8f89248eabc885f70d0a",
+  "head": "7c14946888db5fe4dedbe3db4970037fb23e9cc2",
+  "merge_base": "0c8e1609cbcda3793a9f8f89248eabc885f70d0a",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [],
+  "dependency_keys": [],
+  "dependency_key_notes": []
+}

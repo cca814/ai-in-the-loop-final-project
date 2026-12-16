@@ -1,0 +1,351 @@
+{
+  "metrics": {
+    "significance_score": 100,
+    "max_level": 5,
+    "significant": true,
+    "threshold_level": 4,
+    "matched_count": 3,
+    "unknown_count": 1,
+    "total_count": 20,
+    "weighted_match_percent": 12.16,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The diff adds a post-merge client: a GitHub Actions workflow, a Python uploader that reads and posts Project State snapshots to the existing Slide Generator API, and unit tests. It changes no server code, schema, Blob or Firestore path, rendering, routing, or documented pipeline stage in the supplied diff. Matches are limited to C3 (new snapshot producer triggered on merged PRs to main), C18 (new client-side timestamp and path-encoding behavior), and C19 (new required environment variables for the script). Other items are not_matched or unknown because the supplied diff does not touch them. The PR's own claims about server behavior (409 handling, no overwrite) are descriptions, not verified by this diff.",
+    "assessments": [
+      {
+        "id": "C1",
+        "status": "not_matched",
+        "reason": "The diff adds a separate post-merge uploader. It does not modify Stage 1 or Stage 2 of the Intent Supervisor pipeline or its trigger model.",
+        "evidence": []
+      },
+      {
+        "id": "C2",
+        "status": "not_matched",
+        "reason": "No rendering code, marp-core, or PptxGenJS usage is changed in the supplied diff.",
+        "evidence": []
+      },
+      {
+        "id": "C3",
+        "status": "matched",
+        "reason": "The diff adds a new producer of Project State snapshots that runs when a PR is merged into main. This changes when snapshots are produced for the consumer, though the schema contract itself is not edited in the supplied diff. Stakeholders downstream would see a new snapshot source. The test checks the output against project_state.schema.json, which the diff reads but does not change.",
+        "evidence": [
+          {
+            "path": ".github/workflows/project-state-uploader.yaml",
+            "quote": "    types: [closed]"
+          },
+          {
+            "path": ".github/workflows/project-state-uploader.yaml",
+            "quote": "      github.event.pull_request.merged == true &&"
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "status": "not_matched",
+        "reason": "The diff does not change the project's stated goal or scope, merge behavior, or the AI-versus-human decision boundary.",
+        "evidence": []
+      },
+      {
+        "id": "C5",
+        "status": "not_matched",
+        "reason": "No evaluation threshold or evaluation plan text is changed in the supplied diff.",
+        "evidence": []
+      },
+      {
+        "id": "C6",
+        "status": "not_matched",
+        "reason": "The script sends INGEST_TOKEN as a Bearer token, but the server-side bearer check and any authentication on report, slide, or export endpoints are not modified in the supplied diff. The change adds a new client and workflow that consume the existing secret.",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "status": "not_matched",
+        "reason": "The diff does not change dependent-owner search, git grep scope, or quoted-excerpt validation. It sends merged diff text to an LLM for Project State generation, which is a different step.",
+        "evidence": []
+      },
+      {
+        "id": "C8",
+        "status": "not_matched",
+        "reason": "No Content Security Policy, Marp allowlist, or HTML escaping code is changed. The uploader produces Markdown that is stored, not rendered in this diff.",
+        "evidence": []
+      },
+      {
+        "id": "C9",
+        "status": "not_matched",
+        "reason": "No Blob path scheme or Firestore content_path or report field is changed in the supplied diff. The client only sends the snapshot body.",
+        "evidence": []
+      },
+      {
+        "id": "C10",
+        "status": "not_matched",
+        "reason": "The script calls existing GET /state and POST /states endpoints and handles 404, 409, and other codes on the client. The server's endpoint set and response codes are not changed in the supplied diff.",
+        "evidence": []
+      },
+      {
+        "id": "C11",
+        "status": "unknown",
+        "reason": "The new workflow adds secret and variable references (INGEST_TOKEN, SLIDE_API_URL, LLM keys) and a pull_request closed trigger. It is not a deployment workflow, and the Vercel region, Firestore, and Blob connections are not in the diff, so the impact on deployment settings cannot be determined.",
+        "evidence": [
+          {
+            "path": ".github/workflows/project-state-uploader.yaml",
+            "quote": "      INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}"
+          }
+        ]
+      },
+      {
+        "id": "C12",
+        "status": "not_matched",
+        "reason": "The script imports DEFAULT_MODELS and API_KEYS from checklist_generator, which is not in the diff. No dependency versions or model defaults are changed in the supplied diff.",
+        "evidence": []
+      },
+      {
+        "id": "C13",
+        "status": "not_matched",
+        "reason": "No draft schema or provider schema limit used for slide generation is changed in the supplied diff.",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "status": "not_matched",
+        "reason": "No slide layout set or variety or fit rule is changed in the supplied diff.",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "status": "not_matched",
+        "reason": "The report input range and the 1,000,000-byte limit are not changed. The script's MAX_CONTENT_CHARS limit applies to Project State content, not the report input.",
+        "evidence": []
+      },
+      {
+        "id": "C16",
+        "status": "not_matched",
+        "reason": "The PR template, code steward role, and review requirements are not modified in the supplied diff.",
+        "evidence": []
+      },
+      {
+        "id": "C17",
+        "status": "not_matched",
+        "reason": "No routing configuration default (reviewer_min_level, block_min_level, inconclusive handling) or owner resolution is changed in the supplied diff.",
+        "evidence": []
+      },
+      {
+        "id": "C18",
+        "status": "matched",
+        "reason": "The script adds client-side snapshot timestamp generation in local timezone (converted with astimezone and formatted with isoformat) and URL-encodes the project ID in the request path. Clients of the snapshot timestamp format are affected by this new producer's output.",
+        "evidence": [
+          {
+            "path": "scripts/project_state_uploader.py",
+            "quote": "    now = now or datetime.now(timezone.utc).astimezone()"
+          },
+          {
+            "path": "scripts/project_state_uploader.py",
+            "quote": "        \"updated_at\": now.isoformat(timespec=\"seconds\"),"
+          }
+        ]
+      },
+      {
+        "id": "C19",
+        "status": "matched",
+        "reason": "The script adds a list of required environment variables for local and CI runs, and the tests add a new local command. The PR does not update slide-generator/README.md, so contributors following the documented setup would not see these variables.",
+        "evidence": [
+          {
+            "path": "scripts/project_state_uploader.py",
+            "quote": "    \"SLIDE_API_URL\","
+          },
+          {
+            "path": "scripts/project_state_uploader.py",
+            "quote": "    \"GITHUB_REPOSITORY\","
+          }
+        ]
+      },
+      {
+        "id": "C20",
+        "status": "not_matched",
+        "reason": "The README quick start and file references are not changed in the supplied diff.",
+        "evidence": []
+      }
+    ],
+    "unknowns": [
+      "The server-side behavior of POST /states (409 handling, no overwrite of stored snapshots, bearer check) is not in the diff; the PR's claims about it are unverified here.",
+      "The checklist_generator module (API_KEYS, DEFAULT_MODELS, collect_context) is imported but not included in the diff.",
+      "The PR body says the uploader implements the same provider fallback as the checklist workflow; that workflow file is not in the supplied diff.",
+      "The PR body states that 9 unit tests pass locally, but test results were not supplied and tests were not run as part of this review.",
+      "The PR template's AI-assistance field is left as a placeholder ('fill in'), which relates to C16 governance but is outside the diff.",
+      "The repository variable SLIDE_API_URL and the INGEST_TOKEN secret are described as already set; their configuration is outside the diff.",
+      "The Project State content is LLM-generated and posted to the Slide Generator, which then feeds report generation; downstream correctness is outside the diff and relates to C3 and C15.",
+      "Changes to docs or DECISIONS.md, which the checklist requires for architecture changes, are not present in the diff."
+    ]
+  },
+  "base": "ad4034719d71cfa18ce94f1fa0c98a5e377e6160",
+  "head": "8e71d5f52199d6c176959995940cb3cac3623291",
+  "merge_base": "ad4034719d71cfa18ce94f1fa0c98a5e377e6160",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [],
+  "dependency_keys": [
+    {
+      "key": "build_snapshot",
+      "kind": "function",
+      "path": "scripts/project_state_uploader.py",
+      "why": "The tests and submit() call this to build the POST body; its output shape must match project_state.schema.json."
+    },
+    {
+      "key": "submit",
+      "kind": "function",
+      "path": "scripts/project_state_uploader.py",
+      "why": "Tests call this directly; its 409 retry and return shape are relied on by the tests and workflow."
+    },
+    {
+      "key": "clean_markdown",
+      "kind": "function",
+      "path": "scripts/project_state_uploader.py",
+      "why": "Tests call it for fence stripping and empty-output rejection; it defines the content length limit used by generation."
+    },
+    {
+      "key": "get_current_state",
+      "kind": "function",
+      "path": "scripts/project_state_uploader.py",
+      "why": "Defines how a 404 maps to base_state_id null and how the base is read for the next snapshot."
+    },
+    {
+      "key": "MAX_ATTEMPTS",
+      "kind": "constant",
+      "path": "scripts/project_state_uploader.py",
+      "why": "Tests reference this constant to exercise the give-up path; changing it changes the retry contract."
+    },
+    {
+      "key": "INGEST_TOKEN",
+      "kind": "config",
+      "path": ".github/workflows/project-state-uploader.yaml",
+      "why": "The bearer secret used to authenticate snapshot ingest; the server's token check depends on the same secret value."
+    },
+    {
+      "key": "SLIDE_API_URL",
+      "kind": "config",
+      "path": ".github/workflows/project-state-uploader.yaml",
+      "why": "Repository variable the workflow and script use as the Slide Generator base URL; setup docs must match."
+    }
+  ],
+  "dependency_key_notes": []
+}

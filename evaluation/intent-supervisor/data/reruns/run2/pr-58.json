@@ -1,0 +1,356 @@
+{
+  "metrics": {
+    "significance_score": 60,
+    "max_level": 3,
+    "significant": null,
+    "threshold_level": 4,
+    "matched_count": 2,
+    "unknown_count": 2,
+    "total_count": 20,
+    "weighted_match_percent": 6.76,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The diff is a frontend refactor. It splits the workspace into ProjectDetails, ReportEditor and Presentation components, migrates styling to Tailwind, and deletes the old CSS and the state-details/state-timeline files. No server routes, storage paths, auth, rendering libraries, package manifests or docs change. Three frontend behavior changes need attention. First, the Presentation tab is a stub: it sleeps 5 seconds and always shows an unavailable error, and the workspace no longer calls generateSlides or exportSlides. Second, in ProjectDetails, a truncated history (`history_truncated`) now throws `invalid_response`, which contradicts the code comment that says an incomplete history must not block the workflow. Third, the brief length check now uses the trimmed length. Timestamp display in SnapshotDetail also changed. Most checklist items concern backend, data or governance areas that this diff does not touch.",
+    "assessments": [
+      {
+        "id": "C1",
+        "status": "not_matched",
+        "reason": "No Intent Supervisor workflow, Stage 1/Stage 2 logic or trigger file is changed. The diff only touches slide-generator frontend files.",
+        "evidence": []
+      },
+      {
+        "id": "C2",
+        "status": "unknown",
+        "reason": "No Marp or PptxGenJS code or server rendering path is changed. However, the UI slide-generation and export flow is replaced by a placeholder that sleeps 5 seconds and always reports unavailable. Whether the rendering pair is still intended cannot be determined from this diff.",
+        "evidence": [
+          {
+            "path": "slide-generator/components/Presentation.tsx",
+            "quote": "  const handleGenerateSlides = async () => {"
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "status": "not_matched",
+        "reason": "The Project State schema, type definitions and ingest logic are not changed. The new SnapshotDetail and ProjectDetails only read existing fields such as content, updated_at and pull_request.",
+        "evidence": []
+      },
+      {
+        "id": "C4",
+        "status": "not_matched",
+        "reason": "No change to PR-only scope, merge behavior or the AI-assessment versus human-decision boundary is visible in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C5",
+        "status": "not_matched",
+        "reason": "No evaluation or detection-threshold file is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C6",
+        "status": "not_matched",
+        "reason": "No INGEST_TOKEN check or endpoint authentication is changed. The diff contains no server-side code.",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "status": "not_matched",
+        "reason": "No dependent-owner search, git grep scope or diff-excerpt validation is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C8",
+        "status": "not_matched",
+        "reason": "No CSP, Marp allowlist or slide HTML escaping is changed. The markdown preview keeps the existing skipHtml setting, and the custom component overrides do not change that option.",
+        "evidence": [
+          {
+            "path": "slide-generator/components/markdown-editor.tsx",
+            "quote": "              skipHtml"
+          }
+        ]
+      },
+      {
+        "id": "C9",
+        "status": "not_matched",
+        "reason": "No Blob path scheme, content_path or report field is changed in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C10",
+        "status": "unknown",
+        "reason": "The API routes are not changed in this diff. The client, however, no longer calls generateSlides or exportSlides, which removes parts of the frontend's use of the endpoint set. Whether the server routes still exist or are used elsewhere is not shown.",
+        "evidence": [
+          {
+            "path": "slide-generator/components/workspace.tsx",
+            "quote": "      const result = await actions.generateSlides({ report, automaticEffects });"
+          },
+          {
+            "path": "slide-generator/components/workspace.tsx",
+            "quote": "      await actions.exportSlides({ markdown: slides.markdown, kind });"
+          }
+        ]
+      },
+      {
+        "id": "C11",
+        "status": "not_matched",
+        "reason": "No Vercel region, Firestore or Blob connection, or deployment workflow file is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C12",
+        "status": "not_matched",
+        "reason": "No package.json or lockfile is in the diff, so marp-core, PptxGenJS and provider model dependencies are not changed. Tailwind is used through CSS imports, and its package changes are not shown.",
+        "evidence": []
+      },
+      {
+        "id": "C13",
+        "status": "not_matched",
+        "reason": "No draft schema or provider schema limit is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "status": "not_matched",
+        "reason": "No slide layout set or variety/fit rule is changed. The Presentation component is a placeholder with no layout logic.",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "status": "matched",
+        "reason": "The brief length check changes from raw value length to trimmed length. The maxLength limit is removed, so the 4000-character cap now depends on trimming. Users who type whitespace may be blocked, and the stored brief may differ from the displayed count. The range reads still happen in the browser, as before.",
+        "evidence": [
+          {
+            "path": "slide-generator/components/ProjectDetails.tsx",
+            "quote": "                if (e.target.value.trim().length <= 4000) {"
+          }
+        ]
+      },
+      {
+        "id": "C16",
+        "status": "not_matched",
+        "reason": "No steward assignment, PR template or review requirement file is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C17",
+        "status": "not_matched",
+        "reason": "No routing configuration or owner-resolution code is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C18",
+        "status": "matched",
+        "reason": "Snapshot timestamp display in SnapshotDetail changes from locale formatting to a raw string slice. The original time-zone handling is lost in this view. The StateTimeline tooltip still uses toLocaleString. No URL-encoding rule is changed.",
+        "evidence": [
+          {
+            "path": "slide-generator/components/SnapshotDetail.tsx",
+            "quote": "              {snapshot.updated_at.slice(0, 16).replace(\"T\", \" \")}"
+          }
+        ]
+      },
+      {
+        "id": "C19",
+        "status": "not_matched",
+        "reason": "No README, environment variable or test:api script is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C20",
+        "status": "not_matched",
+        "reason": "No README is changed. The diff touches UI code and styles, not README quick start text.",
+        "evidence": []
+      }
+    ],
+    "unknowns": [
+      "ProjectDetails treats `history_truncated` as null and then throws `invalid_response`. The comment says the latest-State workflow must not be disabled, so this may block projects with more than the history limit. The old code loaded the latest State separately, and that call is now removed.",
+      "The Presentation tab is a placeholder that always fails after 5 seconds. Slide generation and export are no longer reachable from the UI in this diff.",
+      "Removing the `loadState` call changes how the latest State is obtained. The latest State now comes from the history list only, and that dependency is not documented.",
+      "Case-sensitive file naming: `state-timeline.tsx` is deleted and `StateTimeline.tsx` is added, and `state-details.tsx` is deleted while `SnapshotDetail.tsx` is added. On a case-insensitive filesystem such as default macOS, this can cause checkout or merge conflicts.",
+      "`globals.css` changes the page background from #ffffff to #f0f0ed and adds `--color-primary` and `--color-stroke` theme tokens. Visual impact across the app is outside checklist scope.",
+      "`typography.css` defines new font and text-size tokens. Some values are duplicated, and the author says this was reorganized. Usage elsewhere is not shown.",
+      "`ReportEditor` and `ProjectDetails` import `@/lib/reports/prompt` and `@/app/workspace-errors`. These modules are not in the diff, so their contents cannot be verified.",
+      "The removed `HISTORY_LIMIT` import from `../lib/state-rules` no longer appears in the workspace. Its use in the new code is not visible.",
+      "The MarkdownEditor no longer accepts `disabled`, and the textarea is no longer disabled during pending work. ReportEditor passes no disabled prop. Behavior during report generation is therefore changed.",
+      "Beyond the checklist, there are no test files, no lint or type-check evidence, and no screenshots in the diff. Binary SVG assets were included as text and were not otherwise assessed."
+    ]
+  },
+  "base": "e8dea1102c04a4d50a65ad85d3bf37dff42edc5d",
+  "head": "8247231ebb46c6aacd97dee15876642ba1075a3c",
+  "merge_base": "e8dea1102c04a4d50a65ad85d3bf37dff42edc5d",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [],
+  "dependency_keys": [
+    {
+      "key": "StateTimeline",
+      "kind": "function",
+      "path": "slide-generator/components/ProjectDetails.tsx",
+      "why": "Default export is imported here; the old state-timeline.tsx path is removed, so other imports of it break."
+    },
+    {
+      "key": "Presentation",
+      "kind": "function",
+      "path": "slide-generator/components/workspace.tsx",
+      "why": "The workspace imports this placeholder component for the presentation tab."
+    },
+    {
+      "key": "ProjectDetails",
+      "kind": "function",
+      "path": "slide-generator/components/ProjectDetails.tsx",
+      "why": "Workspace props contract (hasDraft, busyRef, setReport) is shared with the workspace."
+    },
+    {
+      "key": "defaultBrief",
+      "kind": "constant",
+      "path": "slide-generator/components/ProjectDetails.tsx",
+      "why": "The default brief now comes from the prompt module instead of a local constant."
+    },
+    {
+      "key": "history_truncated",
+      "kind": "other",
+      "path": "slide-generator/components/ProjectDetails.tsx",
+      "why": "Error code from the API client; the handling here is changed and may throw."
+    },
+    {
+      "key": "generateSlides",
+      "kind": "function",
+      "path": "slide-generator/components/workspace.tsx",
+      "why": "Client action no longer called from the workspace; other callers or the action definition may still reference it."
+    },
+    {
+      "key": "exportSlides",
+      "kind": "function",
+      "path": "slide-generator/components/workspace.tsx",
+      "why": "Client export action no longer called from the workspace."
+    },
+    {
+      "key": "--color-primary",
+      "kind": "other",
+      "path": "slide-generator/app/globals.css",
+      "why": "New Tailwind theme token used by the migrated components via text-primary."
+    }
+  ],
+  "dependency_key_notes": []
+}

@@ -91,6 +91,10 @@ Expect a few percent per slide. Most of it is a shift of a pixel or two, plus Li
 
 After changing [`lib/deck/theme.ts`](lib/deck/theme.ts) or upgrading `@marp-team/marp-core`, run `npm run theme:tokens` to measure the theme again for the PPTX.
 
+## Prompt tests
+
+`npm run prompt:test` sends the report and slide prompts a fixed set of typical, edge and adversarial inputs, with the model in `.env.local`, and checks what it can automatically. It calls the paid model, about 15 times. The cases, the pass criteria and the results are in [evaluation/prompt-tests](../evaluation/prompt-tests/README.md).
+
 ## Manual acceptance
 
 Follow the [web page walkthrough](README.md#use-the-web-page) with the example States. Generating a report or slides calls the model. Verify these outcomes as you go.

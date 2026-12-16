@@ -1,0 +1,445 @@
+{
+  "metrics": {
+    "significance_score": 80,
+    "max_level": 4,
+    "significant": true,
+    "threshold_level": 4,
+    "matched_count": 5,
+    "unknown_count": 1,
+    "total_count": 20,
+    "weighted_match_percent": 25.68,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The diff replaces Slidev with marp-core and PptxGenJS, drawn from one slide.json, and removes model.ts (v1 schema). Several checklist items are touched: the rendering pair and its dependency versions (C2, C12), web-page security and HTML escaping (C8), the layout set and variety rules (C14), the slide schema limits (C13), and the render route's response (C10). Other items (intent pipeline, Project State, Blob/Firestore, auth, routing, templates) show no changes in the supplied diff. The diff was truncated after package-lock.json, so package.json, the test script changes, and lib/slides/draft.ts were not visible.",
+    "assessments": [
+      {
+        "id": "C1",
+        "status": "not_matched",
+        "reason": "No supplied diff hunk touches the Intent Supervisor pipeline, Stage 2 trigger, or routing. The changes are confined to the slide-generator and DECISIONS.md/docs for slide generation.",
+        "evidence": []
+      },
+      {
+        "id": "C2",
+        "status": "not_matched",
+        "reason": "The rendering pair is kept (Marp for web slides, PptxGenJS for PPTX), and both run without a browser. Playwright appears only as a dev dependency in the lock file, for local scripts. Removing Slidev, which needed Chromium at run time, moves away from a server-side browser rather than back onto one. The decision is recorded in DECISIONS.md.",
+        "evidence": [
+          {
+            "path": "slide-generator/lib/deck/marp.ts",
+            "quote": "import { Marp } from \"@marp-team/marp-core\";"
+          },
+          {
+            "path": "slide-generator/lib/deck/pptx.ts",
+            "quote": "import PptxGenJS from \"pptxgenjs\";"
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "status": "not_matched",
+        "reason": "No change to the Project State contract, its fields, or snapshot timing is visible. lib/report.ts changes only the type import path.",
+        "evidence": []
+      },
+      {
+        "id": "C4",
+        "status": "not_matched",
+        "reason": "No change to the stated goal, scope, or human-decision boundaries in the supplied diff. The DECISIONS.md entry concerns slide rendering only.",
+        "evidence": []
+      },
+      {
+        "id": "C5",
+        "status": "not_matched",
+        "reason": "evaluation_plan.md is not in the changed files, and no threshold change appears in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C6",
+        "status": "not_matched",
+        "reason": "No INGEST_TOKEN check is changed and no authentication is added. The render route only changes how the schema is validated. The new web-page and download helpers are not yet exposed by routes in this PR, and the description says the routes come in PR 2.",
+        "evidence": [
+          {
+            "path": "slide-generator/app/api/reports/render/route.ts",
+            "quote": "import { deckProblems, type Deck } from \"@/lib/deck/schema\";"
+          }
+        ]
+      },
+      {
+        "id": "C7",
+        "status": "not_matched",
+        "reason": "No change to dependent-owner search, git grep scope, or AI extraction in the supplied diff.",
+        "evidence": []
+      },
+      {
+        "id": "C8",
+        "status": "matched",
+        "reason": "The web page gets a new Content-Security-Policy that allows only inline script and style and fonts from the site, and Marp receives an HTML allowlist. Slide text is escaped before being written as HTML. Stakeholder note: the policy permits 'unsafe-inline' for script, so it relies on escaping for protection, and the policy is only applied when the page is served by a later PR.",
+        "evidence": [
+          {
+            "path": "slide-generator/lib/deck/files.ts",
+            "quote": "  \"script-src 'unsafe-inline'\","
+          },
+          {
+            "path": "slide-generator/lib/deck/marp.ts",
+            "quote": "const ALLOWED_HTML = {"
+          },
+          {
+            "path": "slide-generator/lib/deck/text.ts",
+            "quote": "export function escapeHtml(value: string): string {"
+          }
+        ]
+      },
+      {
+        "id": "C9",
+        "status": "not_matched",
+        "reason": "No Blob path scheme or Firestore content_path/report field changes appear in the diff. The route reads the saved slide but does not change paths or field names.",
+        "evidence": []
+      },
+      {
+        "id": "C10",
+        "status": "matched",
+        "reason": "The render route keeps its 422 invalid_slides response but now reports the first schema problem from deckProblems instead of the old isDeck check. Saved v1 decks are therefore rejected as before, but the message text changes. A new 413 export_too_large response is defined in a helper, but no route uses it yet.",
+        "evidence": [
+          {
+            "path": "slide-generator/app/api/reports/render/route.ts",
+            "quote": "    return Response.json({ error: \"invalid_slides\", message: problem }, { status: 422 });"
+          },
+          {
+            "path": "slide-generator/lib/deck/files.ts",
+            "quote": "  if (file.length > MAX_RESPONSE_BYTES) return Response.json({ error: \"export_too_large\" }, { status: 413 });"
+          }
+        ]
+      },
+      {
+        "id": "C11",
+        "status": "not_matched",
+        "reason": "No change to the Vercel region, Firestore or Blob connection, or deployment workflow. The .gitignore edit only adds local output folders.",
+        "evidence": []
+      },
+      {
+        "id": "C12",
+        "status": "matched",
+        "reason": "marp-core 4.4.0 is added as a runtime dependency, and Playwright, pixelmatch and pngjs are added as dev dependencies. uncover-tokens.json records marpCore 4.4.0 and is generated by theme:tokens. Renderer output depends on this version. The docs say to re-run theme:tokens after an upgrade, and the PR says it reproduces the file. The package.json hunk is not visible.",
+        "evidence": [
+          {
+            "path": "slide-generator/package-lock.json",
+            "quote": "        \"@marp-team/marp-core\": \"^4.4.0\","
+          },
+          {
+            "path": "slide-generator/lib/deck/uncover-tokens.json",
+            "quote": "  \"marpCore\": \"4.4.0\","
+          }
+        ]
+      },
+      {
+        "id": "C13",
+        "status": "matched",
+        "reason": "The new Zod schema sets the limits the model must follow: 1 to 40 slides, per-layout text lengths, and at most 3 sources per slide. These limits drive constrained decoding and what the model may emit. The looser draft schema in lib/slides/draft.ts is referenced but not in the diff, so sync with it cannot be confirmed.",
+        "evidence": [
+          {
+            "path": "slide-generator/lib/deck/schema.ts",
+            "quote": "const sources = list(Source, 0, 3).optional().describe(\"Links from the report that support this slide.\");"
+          }
+        ]
+      },
+      {
+        "id": "C14",
+        "status": "matched",
+        "reason": "The layout set changes to 13 layouts with new use, avoid, and limit text. The variety rules (max 2 of the same layout in a row, bullets at most 40%, at least 4 distinct layouts from 6 slides) are defined and enforced in checks.ts. The prompt, schema, and examples depend on this list.",
+        "evidence": [
+          {
+            "path": "slide-generator/lib/deck/layouts.ts",
+            "quote": "  maxSameInARow: 2,"
+          },
+          {
+            "path": "slide-generator/lib/deck/checks.ts",
+            "quote": "  const distinct = new Set(layouts).size;"
+          }
+        ]
+      },
+      {
+        "id": "C15",
+        "status": "not_matched",
+        "reason": "The 1,000,000-byte report input limit and range reads are not changed. lib/report.ts changes only the Deck type import.",
+        "evidence": [
+          {
+            "path": "slide-generator/lib/report.ts",
+            "quote": "import type { Deck } from \"@/lib/deck/schema\";"
+          }
+        ]
+      },
+      {
+        "id": "C16",
+        "status": "not_matched",
+        "reason": "No change to code steward assignments or the PR template. The DECISIONS.md entry names a \"Who\" but does not change review rules.",
+        "evidence": []
+      },
+      {
+        "id": "C17",
+        "status": "not_matched",
+        "reason": "No change to routing defaults (reviewer_min_level, block_min_level) or owner resolution in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C18",
+        "status": "not_matched",
+        "reason": "No change to time zone handling, query-parameter rules, or snapshot timestamps. contentDisposition percent-encodes download filenames, which is not query-parameter or timestamp handling.",
+        "evidence": []
+      },
+      {
+        "id": "C19",
+        "status": "unknown",
+        "reason": "The diff shows a changed test:api script file (api-test.mjs), a package.json change with new scripts, and a Node 22.18+ requirement in the PR description. The package.json hunk and the api-test.mjs content are not visible, so changes to environment variables or the 18-check expectation cannot be verified. The PR says test:api was not run.",
+        "evidence": []
+      },
+      {
+        "id": "C20",
+        "status": "not_matched",
+        "reason": "README.md is not in the changed files, so the quick start is unchanged.",
+        "evidence": []
+      }
+    ],
+    "unknowns": [
+      "The diff is truncated after package-lock.json. Unseen files include package.json, slide-generator/tests/api-test.mjs, slide-generator/schemas/README.md, slide-generator/schemas/examples/slide.json, slide-generator/schemas/slide.schema.json, the scripts/*.ts files, and tests/deck.test.ts.",
+      "lib/slides/draft.ts is referenced in schema.ts but is not in the changed files list, so the draft schema sync (C13) cannot be checked.",
+      "Slidev removal, the web route, speaker notes and the portable folder are removed. Their removal affects users, but it is outside the supplied checklist items except through the renderer pair (C2).",
+      "theme.ts and layout.ts change the visual output of every slide. This is outside the checklist, but it is visible to users.",
+      "zip.ts loads Noto Sans TC from node_modules at run time, and next.config.ts must list those files for tracing. The config change is not visible.",
+      "Stakeholder note: the decision in DECISIONS.md lists \"Who: Brian\", while the PR author is Eddy. Governance checks (C16) were not changed by this diff.",
+      "The render route response messages change for invalid v1 decks, which may affect clients that match on message text.",
+      "The web page CSP allows 'unsafe-inline' scripts; its protection depends on escaping, which is outside this diff's visible tests."
+    ]
+  },
+  "base": "0c8e1609cbcda3793a9f8f89248eabc885f70d0a",
+  "head": "853a75ab464ac71e9b72c52d2be8cf5835f7da00",
+  "merge_base": "e8dea1102c04a4d50a65ad85d3bf37dff42edc5d",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [
+    "PR diff truncated; scores reflect only observed changes."
+  ],
+  "dependency_keys": [
+    {
+      "key": "deckToPptx",
+      "kind": "function",
+      "path": "slide-generator/lib/deck/pptx.ts",
+      "why": "The render route and later the export route call deckToPptx with a validated Deck."
+    },
+    {
+      "key": "isDeck",
+      "kind": "function",
+      "path": "slide-generator/lib/deck/model.ts",
+      "why": "Removed; the old render route and any other importer of lib/deck/model.ts would break."
+    },
+    {
+      "key": "deckProblem",
+      "kind": "function",
+      "path": "slide-generator/lib/deck/model.ts",
+      "why": "Removed; the render route previously imported it for 422 messages."
+    },
+    {
+      "key": "deckProblems",
+      "kind": "function",
+      "path": "slide-generator/lib/deck/schema.ts",
+      "why": "New replacement used by the render route, checks.ts and the export path to validate decks."
+    },
+    {
+      "key": "Deck",
+      "kind": "type",
+      "path": "slide-generator/lib/deck/schema.ts",
+      "why": "The v2 type replaces the v1 Deck type from model.ts; lib/report.ts and routes import it."
+    },
+    {
+      "key": "THEME",
+      "kind": "constant",
+      "path": "slide-generator/lib/deck/theme.ts",
+      "why": "Removed; the old PPTX renderer and any other importer of the v1 THEME constant break."
+    },
+    {
+      "key": "THEME_CSS",
+      "kind": "constant",
+      "path": "slide-generator/lib/deck/theme.ts",
+      "why": "Used by marp.ts to load the Marp theme; other renderers may depend on its name."
+    },
+    {
+      "key": "deckResponse",
+      "kind": "function",
+      "path": "slide-generator/lib/deck/files.ts",
+      "why": "PR 2 export route is planned to call this for the PPTX and ZIP responses."
+    },
+    {
+      "key": "webPageResponse",
+      "kind": "function",
+      "path": "slide-generator/lib/deck/files.ts",
+      "why": "PR 2 /slides/{id} route is planned to serve the web page with its CSP header."
+    },
+    {
+      "key": "MAX_RESPONSE_BYTES",
+      "kind": "constant",
+      "path": "slide-generator/lib/deck/files.ts",
+      "why": "Sets the 4.5 MB export limit that a route returns as 413."
+    },
+    {
+      "key": "deckIssues",
+      "kind": "function",
+      "path": "slide-generator/lib/deck/checks.ts",
+      "why": "Hard and soft checks used by the generation flow to decide whether a model deck is accepted."
+    },
+    {
+      "key": "LAYOUTS",
+      "kind": "constant",
+      "path": "slide-generator/lib/deck/layouts.ts",
+      "why": "The layout list used by schema descriptions, the prompt, docs and tests."
+    },
+    {
+      "key": "DECK_RULES",
+      "kind": "constant",
+      "path": "slide-generator/lib/deck/layouts.ts",
+      "why": "Variety limits stated in the prompt and enforced by checks.ts."
+    },
+    {
+      "key": "layoutSlide",
+      "kind": "function",
+      "path": "slide-generator/lib/deck/layout.ts",
+      "why": "Shared arrangement used by both marp.ts and pptx.ts, and by checks.ts for overflow."
+    },
+    {
+      "key": "renderDeck",
+      "kind": "function",
+      "path": "slide-generator/lib/deck/marp.ts",
+      "why": "Used by zip.ts to produce the Marp HTML and CSS for web slides and the ZIP."
+    },
+    {
+      "key": "escapeHtml",
+      "kind": "function",
+      "path": "slide-generator/lib/deck/text.ts",
+      "why": "Escapes model-written slide text; other callers must use it so untrusted text stays escaped."
+    },
+    {
+      "key": "FONT_FAMILY",
+      "kind": "constant",
+      "path": "slide-generator/lib/deck/fonts.ts",
+      "why": "Named by the PPTX and the web theme; a change alters measured text width and font fallback."
+    }
+  ],
+  "dependency_key_notes": []
+}

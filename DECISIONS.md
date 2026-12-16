@@ -360,6 +360,20 @@ Not addressed here, and still to do: user tests (A2), the prompt test suite on t
 
 **Why:** Every member serves as code steward at least twice, and this is Ray's second time.
 
+## 2026-12-16 — How we evaluate the final version
+
+**What:** Added `evaluation/` with three parts, one per question in the CP3 evaluation section:
+
+- `intent-supervisor/`: Stage 1's detection rate against human labels, and its consistency when it judges the same PR twice.
+- `user-test/`: the time to write a progress update by hand and with the Slide Generator.
+- `prompt-tests/`: a new prompt test suite for the final version, for report generation, slide generation and Stage 1.
+
+**Outcome:** The consistency run is done: 31 of 35 PRs got the same reviewer decision twice, and no PR went from Yes to No. The labels, the user test and the prompt test run are still to do. `lib/ai/index.ts` now imports its modules with their `.ts` extension, so the prompt tests can use the app's own AI client outside Next.js.
+
+**Who:** Eddy, with Claude Code (Claude Opus 5.5).
+
+**Why:** These follow the two criteria in [evaluation_plan.md](evaluation_plan.md): detecting significant changes, and the time to report progress. Each person labels a PR only `yes` or `no` (needs a reviewer), not a Level from 1 to 5. That is the decision the workflow acts on, and it takes about 30 minutes for 35 PRs. Rejected: four people labelling a Level each, which would show whether the AI's Level is right but would take each of us far longer. The CP2 prompt test suite tested the `report-agent` that #62 removed, so it was rewritten for the code on `main`.
+
 ## 2026-12-17 — Code steward: Aron
 
 **What:** Aron reviewed four Slide Generator pull requests covering API tests, dependency management, the report editor and slide delivery.

@@ -1,0 +1,400 @@
+{
+  "metrics": {
+    "significance_score": 100,
+    "max_level": 5,
+    "significant": true,
+    "threshold_level": 4,
+    "matched_count": 5,
+    "unknown_count": 0,
+    "total_count": 20,
+    "weighted_match_percent": 25.68,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The diff moves Project State content and report files from Firestore strings to private Vercel Blob files, with Firestore keeping only paths. The Project State request and response shapes are unchanged. The Reports API is a breaking change: it now takes `{ name, report, slide }` and drops `type`, the type-mismatch check, and inline content. Checklist items on the Project State contract, the Blob path scheme, Firestore fields, the endpoint set and response codes, the Blob connection, and the API test count and local setup are matched by quoted diff evidence. Items on the pipeline, rendering, auth, security, routing, dependencies and layouts show no change in this diff. Several impacts are outside the checklist and are listed under unknowns.",
+    "assessments": [
+      {
+        "id": "C1",
+        "status": "not_matched",
+        "reason": "No changed file touches the Intent Supervisor pipeline, Stage 2 trigger, or routing model. The changed files are slide-generator code and documentation.",
+        "evidence": []
+      },
+      {
+        "id": "C2",
+        "status": "not_matched",
+        "reason": "No rendering code, Marp/PptxGenJS dependency, or browser-rendering path is changed. The only change in app/page.tsx removes an unused Metadata import.",
+        "evidence": [
+          {
+            "path": "slide-generator/app/page.tsx",
+            "quote": "-import type { Metadata } from 'next';"
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "status": "matched",
+        "reason": "The stored Project State contract changes. Firestore now keeps content_path instead of the Markdown, and the server writes the Markdown to Blob before the state record. The GET responses still return content, so the external shape is unchanged. Consumers of the stored record are affected, and the snapshot also gets an early duplicate return before the transaction. Downstream readers of raw Firestore documents would see content_path instead of content.",
+        "evidence": [
+          {
+            "path": "slide-generator/app/api/projects/[projectId]/states/route.ts",
+            "quote": "      content_path: contentPath,"
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "status": "not_matched",
+        "reason": "No change to PR-only analysis, merge behavior, or the human decision boundary appears in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C5",
+        "status": "not_matched",
+        "reason": "evaluation_plan.md and the evidence threshold are not changed in this diff.",
+        "evidence": []
+      },
+      {
+        "id": "C6",
+        "status": "not_matched",
+        "reason": "The INGEST_TOKEN check is not in any hunk. The reports and report-slide endpoints stay unauthenticated, as the docs say. The new early duplicate return in POST /states is placed after the project lookup, so its order relative to the token check cannot be confirmed from the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "status": "not_matched",
+        "reason": "The dependent-owner search, git grep scope, and quoted-excerpt validation are not touched.",
+        "evidence": []
+      },
+      {
+        "id": "C8",
+        "status": "not_matched",
+        "reason": "No Content Security Policy, Marp allowlist, or HTML escaping change appears in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C9",
+        "status": "matched",
+        "reason": "The Blob path scheme is new in code: states/{projectId}/{eventId}.md and reports/{projectId}/{reportId}/report.md and slide.json. The Firestore report record changes from type and content to report_path and slide_path. Existing reports with type and content fields in Firestore would no longer match the reader, which is a compatibility risk. The DECISIONS.md text says saved version 1 slide.json files are rejected with 422, but no 422 code path is visible in this diff.",
+        "evidence": [
+          {
+            "path": "slide-generator/lib/content-store.ts",
+            "quote": "export function stateContentPath(projectId: string, eventId: string): string {"
+          },
+          {
+            "path": "slide-generator/lib/content-store.ts",
+            "quote": "export function reportFilePaths(projectId: string, reportId: string) {"
+          },
+          {
+            "path": "slide-generator/app/api/projects/[projectId]/reports/route.ts",
+            "quote": "    report_path: paths.report,"
+          }
+        ]
+      },
+      {
+        "id": "C10",
+        "status": "matched",
+        "reason": "The reports endpoints change. The request body is now name, report and slide, with the type field removed. The PUT type_mismatch 400 response is removed, and a 500 content_not_found response is added for GET and for the state routes. Clients that send type or content, or that expect type_mismatch, will break. The diff does not show the editor UI being updated to the new body.",
+        "evidence": [
+          {
+            "path": "slide-generator/app/api/projects/[projectId]/reports/[reportId]/route.ts",
+            "quote": "      return { status: 400, body: { error: \"type_mismatch\", type: reportSnap.get(\"type\") } };"
+          }
+        ]
+      },
+      {
+        "id": "C11",
+        "status": "matched",
+        "reason": "The Blob connection is part of this change. The env example adds BLOB_READ_WRITE_TOKEN for local use, and the README says the deployed store is connected through BLOB_STORE_ID with OIDC. The Hong Kong to Tokyo function-region move is described in DECISIONS.md, but no vercel.json or workflow file change is in the diff, so the region change is documentation only here.",
+        "evidence": [
+          {
+            "path": "slide-generator/.env.example",
+            "quote": "BLOB_READ_WRITE_TOKEN=your-local-blob-read-write-token"
+          },
+          {
+            "path": "slide-generator/README.md",
+            "quote": "- The Blob store `slide-generator-blob` is connected to the Vercel project, which sets `BLOB_STORE_ID`. Deployed functions reach it with Vercel's OIDC token, so production does not need `BLOB_READ_WRITE_TOKEN`."
+          }
+        ]
+      },
+      {
+        "id": "C12",
+        "status": "not_matched",
+        "reason": "@vercel/blob is added to package.json and package-lock.json. marp-core, PptxGenJS, and the Gemini or Claude provider models are not changed, and theme:tokens is not re-run in the diff.",
+        "evidence": [
+          {
+            "path": "slide-generator/package.json",
+            "quote": "    \"@vercel/blob\": \"^2.9.0\","
+          }
+        ]
+      },
+      {
+        "id": "C13",
+        "status": "not_matched",
+        "reason": "The draft schema and provider schema limits for slide generation are not changed. slide.json is only checked as a JSON object on the server.",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "status": "not_matched",
+        "reason": "No slide layout set or variety or fit-check rule is changed in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "status": "not_matched",
+        "reason": "The 800 KB report body limit (MAX_BYTES) is unchanged, and no range-read logic is touched. The report input shape changes, but that is a Level 4 contract change, not a change to the byte limit.",
+        "evidence": [
+          {
+            "path": "slide-generator/lib/report.ts",
+            "quote": "const MAX_BYTES = 800 * 1024;"
+          }
+        ]
+      },
+      {
+        "id": "C16",
+        "status": "not_matched",
+        "reason": "The code steward role and the PR template are not changed in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C17",
+        "status": "not_matched",
+        "reason": "The routing defaults and owner resolution in the Intent Supervisor are not changed.",
+        "evidence": []
+      },
+      {
+        "id": "C18",
+        "status": "not_matched",
+        "reason": "No time zone rule, URL-encoding rule, or query parameter rule is changed. The timestamp format is the same toISOString() used before.",
+        "evidence": []
+      },
+      {
+        "id": "C19",
+        "status": "matched",
+        "reason": "The local setup changes: BLOB_READ_WRITE_TOKEN is now required in .env.local, and the API test count changes from 17 to 18 checks. Contributors using the README steps will need the new token and will see different expected output.",
+        "evidence": [
+          {
+            "path": "slide-generator/README.md",
+            "quote": "| `BLOB_READ_WRITE_TOKEN` | From the Firebase maintainer. Gives access to the Vercel Blob store that holds the Markdown and JSON files. |"
+          },
+          {
+            "path": "slide-generator/README.md",
+            "quote": "[`tests/api-test.mjs`](tests/api-test.mjs) runs 18 checks through the whole flow: submitting snapshots (including a resubmission, an out-of-order snapshot and invalid ones), listing and reading them, and saving, listing, overwriting and opening a report. Each run uses a new project, `api-test-<time>`, and deletes it from Firestore and its files from Blob when it finishes. Expected result: `pass 18`, `fail 0`."
+          }
+        ]
+      },
+      {
+        "id": "C20",
+        "status": "not_matched",
+        "reason": "The root README.md is not in the changed files. The slide-generator/README.md edits change setup and commands, which is outside this item's scope and does not match its wording-only definition.",
+        "evidence": []
+      }
+    ],
+    "unknowns": [
+      "Changes to the POST /states duplicate path: a repeated event_id now returns early before the transaction, so the earlier 409 behavior for a different body under the same event_id may have changed. The new code is in the diff, but the old transaction branch is not fully visible.",
+      "The description says saved version 1 slide.json files are rejected with 422, but no 422 code path appears in the diff.",
+      "The description says a state uploaded by old code returns 500 content_not_found, and a failed POST /states can leave an orphaned Blob file on 409. The second behavior is not visible in the diff.",
+      "Vercel function region change to hnd1 is recorded in DECISIONS.md, but no vercel.json or workflow change is shown.",
+      "The editor page (app/connected-workspace) is not in the diff, so whether it calls the new report body shape cannot be verified.",
+      "The PR description says tests/render.test.mjs fails locally because dependencies are missing. The test file is not in the diff, so the claim is unverified here.",
+      "Concurrent saves of the same report can mix report.md and slide.json from different tabs, as the PR description states. This is a known gap, not checked in code.",
+      "The schema for slide.json is not provided. slide-generator/schemas/README.md is listed as changed but its diff is not shown beyond the content description.",
+      "The package-lock.json diff removes the optional and dev flags on several packages, including async-retry, retry and cross-spawn. This affects installed dependency trees and is outside checklist scope."
+    ]
+  },
+  "base": "ae6c5d9bb7a23c4b993d29000bd4b1254fe0a6da",
+  "head": "1f1be450217d32b68ecb2dbda314ce263cb11ad1",
+  "merge_base": "ae6c5d9bb7a23c4b993d29000bd4b1254fe0a6da",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [],
+  "dependency_keys": [
+    {
+      "key": "writeBlob",
+      "kind": "function",
+      "path": "slide-generator/lib/content-store.ts",
+      "why": "Route handlers for states and reports call it, and any other caller depends on its overwrite behavior."
+    },
+    {
+      "key": "readBlob",
+      "kind": "function",
+      "path": "slide-generator/lib/content-store.ts",
+      "why": "Report and state readers depend on its null return for a missing file."
+    },
+    {
+      "key": "stateResponse",
+      "kind": "function",
+      "path": "slide-generator/lib/content-store.ts",
+      "why": "Both state GET routes use it, and it sets the 500 content_not_found behavior."
+    },
+    {
+      "key": "stateContentPath",
+      "kind": "function",
+      "path": "slide-generator/lib/content-store.ts",
+      "why": "Defines the Blob path scheme for state files that existing data and migration scripts depend on."
+    },
+    {
+      "key": "reportFilePaths",
+      "kind": "function",
+      "path": "slide-generator/lib/content-store.ts",
+      "why": "Defines the report and slide file paths used by create, update and read."
+    },
+    {
+      "key": "content_path",
+      "kind": "schema_field",
+      "path": "slide-generator/app/api/projects/[projectId]/states/route.ts",
+      "why": "Firestore state documents now carry this field, and other readers of raw Firestore data depend on it."
+    },
+    {
+      "key": "report_path",
+      "kind": "schema_field",
+      "path": "slide-generator/app/api/projects/[projectId]/reports/route.ts",
+      "why": "Firestore report documents now store this path, and any reader of the record depends on it."
+    },
+    {
+      "key": "ReportInput",
+      "kind": "type",
+      "path": "slide-generator/lib/report.ts",
+      "why": "Callers of the reports API and any code that builds report bodies depend on the new shape."
+    },
+    {
+      "key": "type_mismatch",
+      "kind": "other",
+      "path": "slide-generator/app/api/projects/[projectId]/reports/[reportId]/route.ts",
+      "why": "Clients that handled this 400 response for PUT no longer receive it."
+    },
+    {
+      "key": "BLOB_READ_WRITE_TOKEN",
+      "kind": "config",
+      "path": "slide-generator/.env.example",
+      "why": "Local development and the API test cleanup depend on this variable."
+    },
+    {
+      "key": "BLOB_STORE_ID",
+      "kind": "config",
+      "path": "slide-generator/README.md",
+      "why": "Production Blob access depends on the store connection and this variable being set."
+    }
+  ],
+  "dependency_key_notes": []
+}

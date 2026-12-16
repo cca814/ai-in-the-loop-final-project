@@ -1,0 +1,398 @@
+{
+  "metrics": {
+    "significance_score": 80,
+    "max_level": 4,
+    "significant": true,
+    "threshold_level": 4,
+    "matched_count": 4,
+    "unknown_count": 1,
+    "total_count": 20,
+    "weighted_match_percent": 13.51,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The diff is a Slide Generator change: a client-side State timeline, range-based report input, browser-side range reads with a 1,000,000-byte cap, and an export of the history limit into shared constants. Matched items are limited to the editor's switch to the states list and detail endpoints (C10), the browser-side range reads and input cap (C15), setup/README wording (C19, C20). No Intent Supervisor pipeline, workflow, schema, Blob path, auth, region, dependency manifest or PR template file appears in the diff, so the remaining items are not matched. The docs claim removal of slide-export/ and report-agent/ and a render API, but no such files appear in the supplied diff, so the rendering-pair item (C2) cannot be assessed.",
+    "assessments": [
+      {
+        "id": "C1",
+        "status": "not_matched",
+        "reason": "No Intent Supervisor pipeline, Stage 1/Stage 2 logic, or trigger model file is in the diff. Changes are confined to slide-generator/ and README/docs for the Slide Generator.",
+        "evidence": []
+      },
+      {
+        "id": "C2",
+        "status": "unknown",
+        "reason": "The docs changes say the legacy slide-export and report-agent packages were removed and that /api/reports/render renders PPTX, but the supplied diff does not include those package deletions or any Marp/PptxGenJS file. The rendering pair and server-side browser use cannot be confirmed from this diff. The connected workspace still calls legacy export routes.",
+        "evidence": []
+      },
+      {
+        "id": "C3",
+        "status": "not_matched",
+        "reason": "lib/project-state.ts only re-exports PROJECT_ID from a new shared module. The ProjectState schema and snapshot production are not changed in the diff, and the history route only changes the limit constant.",
+        "evidence": []
+      },
+      {
+        "id": "C4",
+        "status": "not_matched",
+        "reason": "No Intent Supervisor boundaries (PR-only analysis, no auto-merge, human decisions) are changed in the diff. The Slide Generator purpose text was narrowed in docs/slide-generator.md, which is outside this checklist item and noted in unknowns.",
+        "evidence": []
+      },
+      {
+        "id": "C5",
+        "status": "not_matched",
+        "reason": "No evaluation plan or level-threshold document is in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C6",
+        "status": "not_matched",
+        "reason": "The diff does not touch the INGEST_TOKEN bearer check. The report and state endpoints gain no authentication. The new client reads call existing GET state routes that remain unauthenticated, which is a pre-existing condition not changed here.",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "status": "not_matched",
+        "reason": "No dependent-owner search, git grep scope, or AI extraction code is in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C8",
+        "status": "not_matched",
+        "reason": "No CSP, Marp allowlist, or slide HTML escaping change appears. The new State detail view renders stored content as React text inside a pre element, which is not slide text.",
+        "evidence": []
+      },
+      {
+        "id": "C9",
+        "status": "not_matched",
+        "reason": "The states route still uses the existing stateContentPath and writeBlob calls in the supplied hunks. The diff does not change Blob path scheme or Firestore content_path/report fields.",
+        "evidence": []
+      },
+      {
+        "id": "C10",
+        "status": "matched",
+        "reason": "The editor now calls GET /api/projects/{id}/states for the history list and /api/projects/{id}/states/{eventId} for each selected State, which changes frontend use of existing endpoints. The server response codes and endpoint set are not changed in the supplied hunks, but the frontend and API usage are coupled. The legacy /api/reports/* calls remain in connected-workspace.tsx.",
+        "evidence": [
+          {
+            "path": "slide-generator/app/api-client.ts",
+            "quote": "  const path = '/api/projects/' + encodeURIComponent(projectId) + '/states';"
+          }
+        ]
+      },
+      {
+        "id": "C11",
+        "status": "not_matched",
+        "reason": "No Vercel region, Firestore/Blob connection config, or deployment workflow file is changed in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C12",
+        "status": "not_matched",
+        "reason": "No package.json, lockfile, or theme token file is in the diff. Playwright Core is documented as installed outside the repository and is not a project dependency change.",
+        "evidence": []
+      },
+      {
+        "id": "C13",
+        "status": "not_matched",
+        "reason": "No draft schema or provider schema limit is changed in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "status": "not_matched",
+        "reason": "No slide layout set or variety/fit check logic is in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "status": "matched",
+        "reason": "The report input now uses a 1,000,000 UTF-8 byte limit enforced in the browser, and report states are read as a range in the browser through loadRangeStates. The previous single-state input was replaced by the selected range (states: range), which changes what the model sees. The limit is a client-side check, and the supplied diff does not show any server-side validation change.",
+        "evidence": [
+          {
+            "path": "slide-generator/lib/json-utils.ts",
+            "quote": "export const MAX_REPORT_INPUT_BYTES = 1_000_000;"
+          },
+          {
+            "path": "slide-generator/app/api-client.ts",
+            "quote": "export async function loadRangeStates(projectId: string, snapshots: unknown, fetchImpl: ApiFetch = fetch): Promise<WorkspaceState[]> {"
+          }
+        ]
+      },
+      {
+        "id": "C16",
+        "status": "not_matched",
+        "reason": "The PR template and code steward assignments are not in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C17",
+        "status": "not_matched",
+        "reason": "No routing configuration or owner resolution code is in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C18",
+        "status": "not_matched",
+        "reason": "The diff adds encodeURIComponent to path segments for event IDs in the new detail read, but does not change query parameter rules or snapshot timestamp handling. Display formatting uses browser locale and is not a documented caller contract.",
+        "evidence": []
+      },
+      {
+        "id": "C19",
+        "status": "matched",
+        "reason": "The slide-generator README setup steps changed: the copy of .env.local is now conditional, the npm ci --prefix slide-export step was removed, and the AI provider settings table was rewritten. The test:api expectations (18 checks) are not changed in the supplied diff, and TESTING.md changes the unit test count to 22 and the browser suite to an optional one.",
+        "evidence": [
+          {
+            "path": "slide-generator/README.md",
+            "quote": "From the repository root (skip the copy if `.env.local` already exists):"
+          }
+        ]
+      },
+      {
+        "id": "C20",
+        "status": "matched",
+        "reason": "The root README quick start was reworded to clarify the Firebase/Blob settings and that npm runs inside slide-generator/. No code behavior changes in the diff. The report workflow link text also changed.",
+        "evidence": [
+          {
+            "path": "README.md",
+            "quote": "To run it locally, you need Node.js 24.12 or later and the Firebase/Blob settings in the [setup guide](slide-generator/README.md#run-it-locally). Run npm inside `slide-generator/`; the repository root has no `package.json`."
+          }
+        ]
+      }
+    ],
+    "unknowns": [
+      "The docs describe removal of slide-export/ and report-agent/, a 501 response for legacy slide routes, and a /api/reports/render route, but none of those files appear in the supplied diff. Their state cannot be verified here.",
+      "docs/slide-generator.md narrows the Slide Generator purpose (presentation rendering is 'being replaced separately'). This is a scope change for the Slide Generator, not for Intent Supervisor goals in C4.",
+      "The new GET routes expose full State content for each selected State and are unauthenticated. The diff does not change authentication, so the exposure pattern is pre-existing, but the client now fetches it in bulk.",
+      "The 1,000,000-byte report input cap is enforced in the browser (checkReportInputSize in connected-workspace and loadRangeStates). Server-side validation in /api/reports/generate is not in the diff, so a direct API caller is not limited by this change.",
+      "TESTING.md now says the default suite has 22 unit tests, while the older text said 52 and the PR body says 17. The count discrepancy is not resolved in the diff.",
+      "The removed tests/api-client.test.mjs and fixtures/states.mjs were replaced by TypeScript tests. The browser timeline test requires an external Playwright Core installation and Windows/Edge; other platforms are unverified.",
+      "Legacy connected-workspace calls to /api/reports/slides, /web, /export, and /portable remain in the diff; the docs say these return 501, so their current behavior is not verified by the diff.",
+      "The 'Refresh projects' and timeline behavior depends on history metadata that is validated in listProjectStates; a truncated history disables the range and only the latest State is used, which changes what the model receives for large projects.",
+      "The ApiError-based error handling was moved to ReportError in app/workspace-errors.ts; the old WorkspaceActionError and WorkspaceErrorCode exports were removed from workspace-types.ts, which may affect any other importers not in the diff."
+    ]
+  },
+  "base": "6bfa7e41d22d9f4435408a8d060944b513e648c6",
+  "head": "79a7f3c4767e962ee9d23297b2fa823fcfdfd9e7",
+  "merge_base": "6bfa7e41d22d9f4435408a8d060944b513e648c6",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [],
+  "dependency_keys": [
+    {
+      "key": "loadRangeStates",
+      "kind": "function",
+      "path": "slide-generator/app/api-client.ts",
+      "why": "components/state-details.tsx and the workspace action wiring call this to load the range; a signature change breaks those callers."
+    },
+    {
+      "key": "listProjectStates",
+      "kind": "function",
+      "path": "slide-generator/app/api-client.ts",
+      "why": "The workspace load path and the action map depend on this history reader and its truncation error."
+    },
+    {
+      "key": "WorkspaceActionError",
+      "kind": "class",
+      "path": "slide-generator/app/workspace-types.ts",
+      "why": "This class was removed and replaced by ReportError; any remaining importer will fail to compile."
+    },
+    {
+      "key": "WorkspaceErrorCode",
+      "kind": "type",
+      "path": "slide-generator/app/workspace-types.ts",
+      "why": "This exported type was removed; error-code consumers must now import ReportErrorCode from workspace-errors."
+    },
+    {
+      "key": "ReportError",
+      "kind": "class",
+      "path": "slide-generator/app/workspace-errors.ts",
+      "why": "The new shared error class is imported by the API adapter, workspace, and connected workspace; its code set is the contract for user messages."
+    },
+    {
+      "key": "ApiError",
+      "kind": "class",
+      "path": "slide-generator/app/api-client.mjs",
+      "why": "The old .mjs client class was deleted; anything still importing ApiError from api-client.mjs will fail."
+    },
+    {
+      "key": "HISTORY_LIMIT",
+      "kind": "constant",
+      "path": "slide-generator/lib/state-rules.ts",
+      "why": "The history API route and the browser both use this limit, which also determines the truncated flag and the timeline fallback."
+    },
+    {
+      "key": "EVENT_ID",
+      "kind": "constant",
+      "path": "slide-generator/lib/state-rules.ts",
+      "why": "The state detail route and the browser snapshot validator both import this pattern; changing it changes accepted event IDs."
+    },
+    {
+      "key": "MAX_REPORT_INPUT_BYTES",
+      "kind": "constant",
+      "path": "slide-generator/lib/json-utils.ts",
+      "why": "The report input cap is enforced in both range loading and the generate action; changing it alters what the model receives."
+    },
+    {
+      "key": "checkReportInputSize",
+      "kind": "function",
+      "path": "slide-generator/lib/json-utils.ts",
+      "why": "The range loader and the generate action call this helper for the size guard; its return contract is used by callers to throw ReportError."
+    },
+    {
+      "key": "STATE_READ_CONCURRENCY",
+      "kind": "constant",
+      "path": "slide-generator/app/api-client.ts",
+      "why": "Tests import this constant to assert batch size and peak concurrency; changing it changes read behavior and the test expectations."
+    },
+    {
+      "key": "STATE_RANGE_TIMEOUT_MS",
+      "kind": "constant",
+      "path": "slide-generator/app/api-client.ts",
+      "why": "Tests assert the shared 290-second range deadline, and the range loader uses it for the full range."
+    },
+    {
+      "key": "WorkspaceSnapshot",
+      "kind": "type",
+      "path": "slide-generator/app/workspace-types.ts",
+      "why": "The timeline, details component, and action types all use this metadata shape; field changes break those components."
+    },
+    {
+      "key": "listStates",
+      "kind": "function",
+      "path": "slide-generator/app/workspace-types.ts",
+      "why": "The connected workspace must provide this new action; any other WorkspaceActions implementation must add it."
+    },
+    {
+      "key": "PROJECT_ID",
+      "kind": "constant",
+      "path": "slide-generator/lib/project-state.ts",
+      "why": "Other server modules import PROJECT_ID from project-state; it is now a re-export from the shared rules module."
+    },
+    {
+      "key": "/states",
+      "kind": "route",
+      "path": "slide-generator/app/api-client.ts",
+      "why": "The browser now calls this history route; the server route path and truncation response must stay compatible."
+    }
+  ],
+  "dependency_key_notes": []
+}

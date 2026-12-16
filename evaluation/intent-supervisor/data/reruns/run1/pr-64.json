@@ -1,0 +1,291 @@
+{
+  "metrics": {
+    "significance_score": 80,
+    "max_level": 4,
+    "significant": true,
+    "threshold_level": 4,
+    "matched_count": 1,
+    "unknown_count": 1,
+    "total_count": 20,
+    "weighted_match_percent": 5.41,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The diff is a one-line change in .github/intent-supervisor.json that replaces the Google model identifier from gemini-3.5-flash-lite to gemini-4-hydrogen. It matches C12, which covers upgrading the Gemini provider model. The other checklist items concern architecture, security, storage, routing defaults, rendering, and the Slide Generator, and the diff does not touch them. C13 is unknown because a different model may change provider schema limits, and the diff does not show that. The PR description says CI could break, and its test and prompt-suite checkboxes are unchecked, so no test run is evidenced.",
+    "assessments": [
+      {
+        "id": "C1",
+        "status": "not_matched",
+        "reason": "The diff only changes the Google model name in the Intent Supervisor config. It does not change the two-stage pipeline or the Stage 2 trigger model.",
+        "evidence": []
+      },
+      {
+        "id": "C2",
+        "status": "not_matched",
+        "reason": "The diff does not touch report or slide rendering, Marp, or PptxGenJS.",
+        "evidence": []
+      },
+      {
+        "id": "C3",
+        "status": "not_matched",
+        "reason": "The diff does not alter the Project State contract or snapshot timing.",
+        "evidence": []
+      },
+      {
+        "id": "C4",
+        "status": "not_matched",
+        "reason": "The diff does not change the stated goal, scope, or human decision boundaries.",
+        "evidence": []
+      },
+      {
+        "id": "C5",
+        "status": "not_matched",
+        "reason": "The diff does not change the evidence threshold or evaluation plan.",
+        "evidence": []
+      },
+      {
+        "id": "C6",
+        "status": "not_matched",
+        "reason": "The diff does not touch INGEST_TOKEN checks or endpoint authentication.",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "status": "not_matched",
+        "reason": "The diff changes only the model identifier. It does not change dependent-owner search, quoted-excerpt validation, or git grep scope.",
+        "evidence": []
+      },
+      {
+        "id": "C8",
+        "status": "not_matched",
+        "reason": "The diff does not touch CSP, the Marp allowlist, or HTML escaping.",
+        "evidence": []
+      },
+      {
+        "id": "C9",
+        "status": "not_matched",
+        "reason": "The diff does not change Blob paths or Firestore fields.",
+        "evidence": []
+      },
+      {
+        "id": "C10",
+        "status": "not_matched",
+        "reason": "The diff does not change endpoints or response codes.",
+        "evidence": []
+      },
+      {
+        "id": "C11",
+        "status": "not_matched",
+        "reason": "The diff does not change the Vercel region, storage connections, or deployment workflow secrets and triggers.",
+        "evidence": []
+      },
+      {
+        "id": "C12",
+        "status": "matched",
+        "reason": "The diff upgrades the Gemini provider model from gemini-3.5-flash-lite to gemini-4-hydrogen in the Intent Supervisor configuration. This affects every AI call that uses the google provider. The diff does not change marp-core, PptxGenJS, the Claude model, or the npm run theme:tokens step, and the PR does not show that the rerun or a prompt suite was performed.",
+        "evidence": [
+          {
+            "path": ".github/intent-supervisor.json",
+            "quote": "      \"google\": \"gemini-4-hydrogen\","
+          }
+        ]
+      },
+      {
+        "id": "C13",
+        "status": "unknown",
+        "reason": "The diff changes the model used for the Intent Supervisor. It does not change slide draft or provider schema limits. A different model may change structured output behavior, but the diff does not show that impact.",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "status": "not_matched",
+        "reason": "The diff does not change slide layouts or variety and fit checks.",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "status": "not_matched",
+        "reason": "The diff does not change report input range limits or byte limits.",
+        "evidence": []
+      },
+      {
+        "id": "C16",
+        "status": "not_matched",
+        "reason": "The diff does not change code steward roles or PR template review requirements.",
+        "evidence": []
+      },
+      {
+        "id": "C17",
+        "status": "not_matched",
+        "reason": "The diff does not change routing defaults such as reviewer_min_level, block_min_level, or owner resolution.",
+        "evidence": []
+      },
+      {
+        "id": "C18",
+        "status": "not_matched",
+        "reason": "The diff does not change time zone, URL encoding, or timestamp rules.",
+        "evidence": []
+      },
+      {
+        "id": "C19",
+        "status": "not_matched",
+        "reason": "The diff does not change setup steps, environment variables, or test:api expectations.",
+        "evidence": []
+      },
+      {
+        "id": "C20",
+        "status": "not_matched",
+        "reason": "The diff changes configuration, not README wording or file references.",
+        "evidence": []
+      }
+    ],
+    "unknowns": [
+      "The diff does not show whether gemini-4-hydrogen exists, is available to this project's API key, or behaves as the previous model did. The PR description says it is possible to break the CI flow, but gives no details.",
+      "The PR's test checkbox is unchecked and no prompt-suite before and after results are included, so the impact on output quality is unverified.",
+      "The Intent Supervisor workflow code that reads this configuration was not supplied, so it is unknown whether any other setting depends on the previous model's behavior.",
+      "The checklist covers the provider model in general. The diff changes only the Google entry, not the OpenAI or Anthropic entries.",
+      "The PR description is titled 'Change from 3.5 flash-lite into 4 hydrogen' and says 'AI assistance: None', but the reviewer checkbox states the author read every line. These claims are not verified by the diff."
+    ]
+  },
+  "base": "1fe88cb52ca9a755d41ea847a42bd04c54b2a7a9",
+  "head": "9a3d9898ce12a1cc76e51b94992173e0fd58c350",
+  "merge_base": "1fe88cb52ca9a755d41ea847a42bd04c54b2a7a9",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [],
+  "dependency_keys": [
+    {
+      "key": "gemini-4-hydrogen",
+      "kind": "config",
+      "path": ".github/intent-supervisor.json",
+      "why": "The Intent Supervisor workflow and scripts that read the google model setting will use this new model identifier for Stage 1 and Stage 2 AI calls."
+    },
+    {
+      "key": "gemini-3.5-flash-lite",
+      "kind": "config",
+      "path": ".github/intent-supervisor.json",
+      "why": "Any tooling, docs, or tests that still reference the previous model identifier may now be out of date."
+    }
+  ],
+  "dependency_key_notes": []
+}

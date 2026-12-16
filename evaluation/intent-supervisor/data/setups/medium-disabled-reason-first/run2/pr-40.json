@@ -1,0 +1,305 @@
+{
+  "metrics": {
+    "significance_score": 40,
+    "max_level": 2,
+    "significant": null,
+    "threshold_level": 4,
+    "matched_count": 1,
+    "unknown_count": 2,
+    "total_count": 20,
+    "weighted_match_percent": 2.7,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The PR adds three environment variable entries (LLM_PROVIDER, GEMINI_API_KEY, GEMINI_MODEL) to slide-generator/.env.example. It is a documentation-only template change with no code, schema, endpoint, or behavior change. Only checklist items about configuration/operations setup are plausibly touched; the diff does not show any architecture, security, data, or public behavior change. The provider and model variables relate to the checklist's note about provider model usage (C12), but no dependency was added or upgraded in the diff, and whether the app actually reads these variables is not visible in the diff.",
+    "assessments": [
+      {
+        "id": "C1",
+        "reason": "The diff does not touch the Intent Supervisor pipeline or Stage 2 trigger.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C2",
+        "reason": "No rendering code or Marp/PptxGenJS change is present; only an env template changed.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C3",
+        "reason": "No Project State contract change in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C4",
+        "reason": "No stated goal or scope change visible in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C5",
+        "reason": "No evidence threshold change in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C6",
+        "reason": "INGEST_TOKEN is unchanged in the diff; no auth logic changed.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "reason": "No change to dependent-owner search or diff-content handling.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C8",
+        "reason": "No CSP, Marp allowlist, or escaping change in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C9",
+        "reason": "No Blob path scheme or Firestore field change in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C10",
+        "reason": "No endpoint or response code change in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C11",
+        "reason": "The diff adds an env var template with a Gemini key and model; it does not change the Vercel region, Firestore/Blob connection, or deployment workflow. Operationally the added variables may matter to deployers, but that is documentation of configuration rather than a deployment change.",
+        "status": "unknown",
+        "evidence": [
+          {
+            "path": "slide-generator/.env.example",
+            "quote": "LLM_PROVIDER=gemini"
+          }
+        ]
+      },
+      {
+        "id": "C12",
+        "reason": "The diff adds GEMINI_MODEL and GEMINI_API_KEY placeholders, which relate to the provider model configuration, but it does not add, remove, or upgrade marp-core, PptxGenJS, or any package, and does not show whether the code reads these values.",
+        "status": "unknown",
+        "evidence": [
+          {
+            "path": "slide-generator/.env.example",
+            "quote": "GEMINI_MODEL=your-available-model-id"
+          }
+        ]
+      },
+      {
+        "id": "C13",
+        "reason": "No draft schema or provider schema limit change in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "reason": "No slide layout set or variety/fit rule change.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "reason": "No report input range or 1,000,000-byte limit change.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C16",
+        "reason": "No steward role or PR template change in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C17",
+        "reason": "No routing configuration default change in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C18",
+        "reason": "No time zone or URL-encoding rule change.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C19",
+        "reason": "The diff adds three env entries to .env.example, which changes documented local setup for contributors (required environment variables). This matches the setup-steps item, though the README's test-count expectation is not affected.",
+        "status": "matched",
+        "evidence": [
+          {
+            "path": "slide-generator/.env.example",
+            "quote": "LLM_PROVIDER=gemini"
+          }
+        ]
+      },
+      {
+        "id": "C20",
+        "reason": "The diff is not a README wording change; it adds env template entries rather than documentation maintenance.",
+        "status": "not_matched",
+        "evidence": []
+      }
+    ],
+    "unknowns": [
+      "The diff alone does not show whether application code reads LLM_PROVIDER, GEMINI_API_KEY, or GEMINI_MODEL; the consuming code was not supplied.",
+      "The .env.example file ends without a trailing newline, a minor formatting note outside checklist scope.",
+      "The PR body says 'Add three enties' with a typo and 'Tool and model: none'; the description is a claim and not verified by the diff."
+    ]
+  },
+  "base": "5a9041b7421131ae3a024fcf8e856bd96d3d1c8f",
+  "head": "d6023961c092c3b2ea5b2fe5086817ddaedc99f6",
+  "merge_base": "5a9041b7421131ae3a024fcf8e856bd96d3d1c8f",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [],
+  "dependency_keys": [
+    {
+      "key": "LLM_PROVIDER",
+      "kind": "config",
+      "path": "slide-generator/.env.example",
+      "why": "Application code and deployers that set the provider selection rely on this variable name."
+    },
+    {
+      "key": "GEMINI_API_KEY",
+      "kind": "config",
+      "path": "slide-generator/.env.example",
+      "why": "Code that loads the Gemini client and local/CI setup rely on this variable name."
+    },
+    {
+      "key": "GEMINI_MODEL",
+      "kind": "config",
+      "path": "slide-generator/.env.example",
+      "why": "Model selection code and deployment configuration rely on this variable name."
+    }
+  ],
+  "dependency_key_notes": []
+}

@@ -1,0 +1,7 @@
+participant,role,used_prs_before,order,method,range,minutes,prs_covered,errors,confidence,notes
+P1,,,1,manual,A,,,,,
+P1,,,2,tool,B,,,,,
+P2,,,1,tool,A,,,,,
+P2,,,2,manual,B,,,,,
+P3,,,1,manual,A,,,,,
+P3,,,2,tool,B,,,,,
