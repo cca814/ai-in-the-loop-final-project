@@ -12,6 +12,21 @@ export const STATE_READ_CONCURRENCY = 4;
 // Apply the existing request deadline to the entire range, not to each batch.
 export const STATE_RANGE_TIMEOUT_MS = 290_000;
 
+// Error codes the API returns that the page has a message for. Any other failure
+// is reported by its status, never as a problem with the data.
+const SERVER_ERRORS = ['not_configured', 'invalid_model_output', 'invalid_report', 'invalid_request',
+  'request_too_large', 'invalid_slides', 'render_not_configured', 'render_busy', 'render_failed', 'rate_limited',
+  'authentication_failed', 'billing_error', 'permission_denied', 'report_changed'] as const;
+
+export async function responseError(response: Response): Promise<ReportError> {
+  let detail: unknown;
+  try { detail = await response.json(); } catch { /* Never display arbitrary server text. */ }
+  const serverCode = isRecord(detail) ? detail.error : undefined;
+  const code = SERVER_ERRORS.find(code => code === serverCode)
+    ?? (response.status === 429 ? 'rate_limited' : response.status === 404 ? 'not_found' : 'unavailable');
+  return new ReportError(code);
+}
+
 export async function apiRequest(path: string, options: RequestInit = {}, fetchImpl: ApiFetch = fetch): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 290_000);
@@ -20,16 +35,7 @@ export async function apiRequest(path: string, options: RequestInit = {}, fetchI
     : controller.signal;
   try {
     const response = await fetchImpl(path, { ...options, cache: 'no-store', signal });
-    if (!response.ok) {
-      let detail: unknown;
-      try { detail = await response.json(); } catch { /* Never display arbitrary server text. */ }
-      const known = ['not_configured', 'invalid_model_output', 'invalid_report', 'invalid_request', 'request_too_large',
-        'invalid_slides', 'render_not_configured', 'render_busy', 'render_failed'] as const;
-      const serverCode = isRecord(detail) ? detail.error : undefined;
-      const code = known.find(code => code === serverCode)
-        ?? (response.status === 429 ? 'rate_limited' : response.status === 404 ? 'not_found' : 'unavailable');
-      throw new ReportError(code);
-    }
+    if (!response.ok) throw await responseError(response);
     // Read under the same deadline; a server may send headers then stall.
     const reader = response.body?.getReader();
     const chunks = [];
@@ -182,7 +188,7 @@ export async function generateReport(
   );
 
   if (!response.ok) {
-    throw new ReportError("invalid_response");
+    throw await responseError(response);
   }
 
   const result = await response.json();
@@ -231,7 +237,7 @@ export async function updateReport(project_id: string, report: string) {
   );
 
   if (!response.ok) {
-    throw new ReportError("invalid_response");
+    throw await responseError(response);
   }
 
   return;
@@ -248,7 +254,7 @@ export async function generateSlide(project_id: string) {
   );
 
   if (!response.ok) {
-    throw new ReportError("invalid_response");
+    throw await responseError(response);
   }
 
   return;

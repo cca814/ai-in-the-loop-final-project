@@ -7,6 +7,7 @@ import portableIcon from "@/app/assets/portable.svg";
 import Image from "next/image";
 import { useProjectContext } from "@/app/contexts/projectContext";
 import { downloadSlide, generateSlide } from "@/app/api-client";
+import { ReportError, errorMessages } from "@/app/workspace-errors";
 
 interface PresentationProps {
   handleBack: () => void;
@@ -27,6 +28,7 @@ export default function Presentation({ handleBack }: PresentationProps) {
       setGenerateSlideError("Please choose a project first.");
       return;
     }
+    setGenerateSlideError("");
     setIsGeneratingSlide(true);
     setProject((prev) => {
       if (!prev) return prev;
@@ -45,9 +47,11 @@ export default function Presentation({ handleBack }: PresentationProps) {
           slideUrl: `/slides/${encodeURIComponent(prev.projectId)}`,
         };
       });
-    } catch {
+    } catch (error) {
       setGenerateSlideError(
-        "Generate slide is currently unavailable. Please try it later.",
+        error instanceof ReportError
+          ? errorMessages[error.code]
+          : "Generate slide is currently unavailable. Please try it later.",
       );
     } finally {
       setIsGeneratingSlide(false);
@@ -74,7 +78,7 @@ export default function Presentation({ handleBack }: PresentationProps) {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
       setExportError(
-        error instanceof Error ? error.message : "Failed to export slides.",
+        error instanceof ReportError ? errorMessages[error.code] : "Failed to export slides.",
       );
     } finally {
       setIsExporting(false);

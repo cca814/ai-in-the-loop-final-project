@@ -5,6 +5,7 @@ import downloadIcon from "@/app/assets/download.svg";
 import { useProjectContext } from "@/app/contexts/projectContext";
 import { useState } from "react";
 import { updateReport } from "@/app/api-client";
+import { ReportError, errorMessages } from "@/app/workspace-errors";
 
 interface ReportEditorProps {
   report: string | null;
@@ -67,8 +68,8 @@ export default function ReportEditor({
       onContinueToPresentation();
     } catch (error) {
       setSaveReportError(
-        error instanceof Error
-          ? error.message
+        error instanceof ReportError
+          ? errorMessages[error.code]
           : "Fail to save report, please try again.",
       );
     } finally {
