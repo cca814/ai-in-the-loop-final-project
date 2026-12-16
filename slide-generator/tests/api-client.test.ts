@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { listProjects, loadProjectState, listProjectStates, loadRangeStates, apiJson,
+  generateReport, generateSlide, updateReport,
   STATE_READ_CONCURRENCY,
   STATE_RANGE_TIMEOUT_MS } from '../app/api-client.ts';
 import { checkReportInputSize, MAX_REPORT_INPUT_BYTES } from '../lib/json-utils.ts';
@@ -86,6 +87,29 @@ test('raw API error bodies and malformed JSON are not exposed', async () => {
   await assert.rejects(apiJson('/api/projects', {}, async () => Response.json({ error: 'not_configured' }, { status: 500 })),
     error => error instanceof ReportError && error.code === 'not_configured');
   await assert.rejects(apiJson('/api/projects', {}, async () => new Response('invalid JSON')), error => error instanceof ReportError && error.code === 'invalid_response');
+});
+
+test('report and slide calls show the error code the server sent, not a data problem', async context => {
+  const answer = (body: string | object, status: number) => context.mock.method(globalThis, 'fetch',
+    async () => typeof body === 'string' ? new Response(body, { status }) : Response.json(body, { status }));
+  const rejectsWith = (call: Promise<unknown>, code: string) =>
+    assert.rejects(call, error => error instanceof ReportError && error.code === code);
+  const report = () => generateReport('demo-app', 'brief', 'gh-run-1', 'gh-run-2');
+
+  for (const code of ['authentication_failed', 'billing_error', 'permission_denied', 'not_configured']) {
+    answer({ error: code }, 500);
+    await rejectsWith(report(), code);
+  }
+  answer({ error: 'rate_limited' }, 429);
+  await rejectsWith(report(), 'rate_limited');
+  answer('private stack', 500);
+  await rejectsWith(report(), 'unavailable');
+  answer({ error: 'invalid_report', details: ['report must be non-empty text'] }, 400);
+  await rejectsWith(updateReport('demo-app', 'text'), 'invalid_report');
+  answer({ error: 'invalid_model_output', details: [] }, 502);
+  await rejectsWith(generateSlide('demo-app'), 'invalid_model_output');
+  answer({ error: 'report_changed' }, 409);
+  await rejectsWith(generateSlide('demo-app'), 'report_changed');
 });
 
 const snapshotOf = ({ event_id, updated_at, source_commit_sha, pull_request }: WorkspaceSnapshot) =>

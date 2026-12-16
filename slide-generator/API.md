@@ -264,7 +264,7 @@ Response `200`:
 | `404` | `{ "error": "project_not_found" }` or `{ "error": "state_not_found" }`: the project or one of the two snapshots does not exist. |
 | `413` | `{ "error": "too_many_states" }` or `{ "error": "request_too_large" }`: the range has more than 200 snapshots or 1,000,000 bytes. Choose a shorter range. |
 | `429` | `{ "error": "rate_limited" }` |
-| `500` | `{ "error": "content_not_found" }`, `{ "error": "not_configured" }` or another model provider error code. |
+| `500` | `{ "error": "content_not_found" }`, `{ "error": "not_configured" }`, or a model provider error: `authentication_failed`, `billing_error` or `permission_denied`. |
 
 ### `GET /api/projects/{projectId}/report`
 
@@ -316,7 +316,7 @@ The model first plans the deck, choosing a layout for each slide, then writes it
 | `404` | `{ "error": "project_not_found" }` or `{ "error": "report_not_found" }`: generate a report first. |
 | `409` | `{ "error": "report_changed" }`: the report was replaced while the slides were being made. Nothing was saved; generate again. |
 | `429` | `{ "error": "rate_limited" }` |
-| `500` | `{ "error": "content_not_found" }`, `{ "error": "not_configured" }` or another model provider error code. |
+| `500` | `{ "error": "content_not_found" }`, `{ "error": "not_configured" }`, or a model provider error: `authentication_failed`, `billing_error` or `permission_denied`. |
 | `502` | `{ "error": "invalid_model_output", "details": [ ... ] }`: the slides still had hard problems after the retries. |
 
 This can take a minute or more: it makes at least two model calls.
@@ -356,12 +356,18 @@ The saved slides as a page to open in the browser, such as in a new tab. It is n
 
 ### `GET /api/health`
 
-Checks that the server can reach Firestore.
+Checks that the server can reach Firestore by writing and reading the document `_health/ping`.
 
 Response `200`:
 
 ```json
 { "ok": true, "firestore": true }
+```
+
+Response `503` when the Firebase values are missing or wrong, or Firestore cannot be reached. The server log says why, for example "Failed to parse private key".
+
+```json
+{ "ok": false, "firestore": false, "error": "firestore_unavailable" }
 ```
 
 ---
