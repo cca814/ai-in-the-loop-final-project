@@ -1,24 +1,47 @@
 # Slide Generator
 
-Report editor: [setup and workflow](#report-workflow).
+The Slide Generator stores the Project States that the [Intent Supervisor](../docs/intent-supervisor.md) submits after each merged PR. In its web page, a user picks a range of States, generates a progress report with AI, edits it, and turns it into slides to view in the browser or download as offline web slides or a PowerPoint file. Each project keeps one saved report and the slides made from it.
 
-The Slide Generator stores the Project State snapshots that the Intent Supervisor submits after each merged PR, and one saved report per project, a `report.md` with the `slide.json` made from it. It turns the report into slides that can be viewed in the browser or downloaded as offline web slides or a PowerPoint file. The Markdown and JSON files are kept in Vercel Blob and the other data in Firestore, served by a Next.js API described in [API.md](API.md).
+It is a Next.js app. Markdown and JSON files are kept in Vercel Blob, and everything else in Firestore. The API is described in [API.md](API.md).
 
-- **Production:** <https://ai-in-the-loop-final.aronchiang.com/reports>
-- **Health check:** <https://ai-in-the-loop-final.aronchiang.com/api/health> returns `{"ok":true,"firestore":true}` when the server can reach Firestore.
+- **Production:** <https://slide-generator-delta.vercel.app/>
+- **Health check:** <https://slide-generator-delta.vercel.app/api/health> returns `{"ok":true,"firestore":true}` when the server can reach Firestore.
 
 ## Run it locally
 
-### Before you start
+Run every npm command inside `slide-generator/`; the repository root has no `package.json`.
 
-- Node.js 24.12 or later, with npm.
-- The three Firebase values and the Blob token for `.env.local`. Ask the Firebase maintainer for them in a private message. Never commit them, or paste them into an issue, a PR or a group chat.
+### What you need
 
-Local development connects to **the same Firestore database and Blob store as production**. Anything you write locally also appears on the deployed site, so use the example project `demo-app` for tests.
+- **Node.js 24** with npm. The deploy workflow builds with Node.js 22, which also works.
+- **A Firebase project** with Firestore, for the records (step 1). The free Spark plan is enough.
+- **A Vercel Blob store** with private access, for the files (step 2). The free Hobby plan is enough.
+- **An API key** for Gemini or Claude, to generate reports and slides (step 3).
 
-### Steps
+Steps 1 and 2 give you your own empty database and store, so nothing you do touches the team's production data. Team members can instead use the production values from the repository owner; anything written with them appears on the deployed site, so use the example project `demo-app` for tests.
 
-From the repository root (skip the copy if `.env.local` already exists):
+### 1. Create the Firebase project
+
+1. In the [Firebase console](https://console.firebase.google.com/), click **Create a project** and follow the steps. Google Analytics is not needed.
+2. Open **Build → Firestore Database → Create database**. Choose any location and **production mode**. The app reaches Firestore with a service account, which the security rules do not restrict, and it needs no indexes.
+3. Open **Project settings → Service accounts → Generate new private key**. A JSON file is downloaded. Keep it outside the repository and never commit it. You need three of its values: `project_id`, `client_email` and `private_key`.
+
+### 2. Create the Blob store
+
+1. Sign in to [Vercel](https://vercel.com/) and open **Storage → Create → Blob**.
+2. Choose **Private** access and create the store. The app reads and writes private files only.
+3. In the store's **.env.local** tab, copy `BLOB_READ_WRITE_TOKEN`.
+
+### 3. Get an AI key
+
+Use one of:
+
+- **Gemini:** create a key in [Google AI Studio](https://aistudio.google.com/apikey), and choose a model your key can use, such as `gemini-4-hydrogen`.
+- **Claude:** create a key in the [Claude Console](https://console.anthropic.com/), and choose a model such as `claude-haiku-5-5`.
+
+Report and slide generation call the model and cost money on a paid key. Nothing else does.
+
+### 4. Install and configure
 
 ```bash
 cd slide-generator
@@ -30,27 +53,34 @@ Open `.env.local` and fill in:
 
 | Variable | Value |
 | --- | --- |
-| `FIREBASE_PROJECT_ID` | From the Firebase maintainer |
-| `FIREBASE_CLIENT_EMAIL` | From the Firebase maintainer |
-| `FIREBASE_PRIVATE_KEY` | From the Firebase maintainer. Keep the surrounding double quotes and the `\n` sequences on one line. |
-| `BLOB_READ_WRITE_TOKEN` | From the Firebase maintainer. Gives access to the Vercel Blob store that holds the Markdown and JSON files. |
-| `INGEST_TOKEN` | Any long random string for local use, for example the output of `openssl rand -hex 32` |
+| `FIREBASE_PROJECT_ID` | `project_id` from the service account file |
+| `FIREBASE_CLIENT_EMAIL` | `client_email` from the service account file |
+| `FIREBASE_PRIVATE_KEY` | `private_key` from the service account file. Keep it on one line in double quotes, with the `\n` sequences as they are. |
+| `BLOB_READ_WRITE_TOKEN` | The token from step 2 |
+| `INGEST_TOKEN` | Any long random string, for example the output of `openssl rand -hex 32`. Callers that submit Project States must send it. |
+| `LLM_PROVIDER` | `google` (the default) or `anthropic` |
+| `GOOGLE_API_KEY`, `GOOGLE_MODEL` | For `google`: the key and model from step 3 |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | For `anthropic`: the key and model from step 3 |
 
-Start the server:
+`.env.local` is ignored by git. Never commit it, and never paste its values into an issue, a PR or a chat.
+
+### 5. Start the server
 
 ```bash
 npm run dev
 ```
 
-Open <http://localhost:3000/api/health>. It should show `{"ok":true,"firestore":true}`. If it shows an error, check the three Firebase values. This checks Firestore only; loading State content also needs the Blob settings above.
+Open <http://localhost:3000/api/health>. It should show `{"ok":true,"firestore":true}`. If it shows an error, check the three Firebase values. This checks Firestore only.
+
+To use Docker instead of a local Node.js, run `docker compose up` from the repository root. It uses the same `slide-generator/.env.local` and serves the app at <http://localhost:3000/>.
+
+`npm run dev` adds a block of instructions for AI coding tools to `slide-generator/AGENTS.md`. Do not commit it; undo it with `git checkout -- slide-generator/AGENTS.md`.
 
 After you change `.env.local` or any file in `schemas/`, stop the server with Ctrl+C and start it again.
 
-### Try the main flow
+### 6. Add example Project States
 
-Run these from `slide-generator/` while the server is running.
-
-**1. Submit three example snapshots**, as the Intent Supervisor does after each merged PR:
+A new database is empty. With the server running, submit three example States as the Intent Supervisor does after each merged PR. In a second terminal, from `slide-generator/`:
 
 ```bash
 TOKEN=$(grep '^INGEST_TOKEN=' .env.local | cut -d= -f2- | tr -d '"')
@@ -60,145 +90,89 @@ for n in 1001 1002 1003; do
 done
 ```
 
-Each line should show `"ok":true`. If the snapshots were stored before, it shows `"duplicate":true`, which is also fine. A `409` means the project already has a newer snapshot; you can still read it in the next step.
-
-**2. Read the project's state:**
+Each line should show `"ok":true`. If the States were stored before, it shows `"duplicate":true`, which is also fine. Check them with:
 
 ```bash
 curl -s "$P/states"; echo   # one line per merged PR, oldest first
-curl -s "$P/state"; echo    # the latest snapshot, with its Markdown content
+curl -s "$P/state"; echo    # the latest State, with its Markdown content
 ```
 
-**3. Save the project's report and read it back:**
+Then open <http://localhost:3000/> and follow [Use the web page](#use-the-web-page).
 
-```bash
-curl -s -X PUT "$P/report" -H 'content-type: application/json' -d '{"report":"# Hello"}' -o /dev/null -w '%{http_code}\n'   # 204
-curl -s "$P/report"; echo   # {"report":"# Hello"}
-```
+## Use the web page
 
-Each project keeps one report. Generating a report (`POST $P/report/generate`) or slides (`POST $P/slide/generate`) calls the model, so neither is part of this check.
+1. Click **Project & range** to open the settings. Choose `demo-app` under **Available projects**, then click **Load project**. The refresh button next to the list loads newly added projects.
+2. Under **Report period**, drag the start to the left to include older States; the end is always the latest State. Hover a point to see its time and PR. **View state details** shows the selected States, and clicking one shows its full text.
+3. Edit the brief if you want, for example to name the audience or the length, then click **Generate Report**. The server reads every State in the range, asks the model for the report and saves it.
+4. Edit the report in **Edit**, **Preview** or **Split** view. **Download Markdown** saves `report.md`.
+5. Click **Continue to presentation**. If you changed the report, it is saved now, and any slides made from the old text are deleted.
+6. Click **Generate slides**. The model plans the deck, then writes it, and the preview shows it. **Open web preview** opens the slides in a new tab. **PowerPoint** downloads `slides.pptx`, and **Portable** downloads `slides.zip`, which opens offline in a browser. **Back to report** returns to the editor.
 
-### Run the API tests
+Loading a project again, or generating a new report over an existing one, asks for confirmation first, because it replaces the current report.
 
-With the server running, in a second terminal:
+### Limits
 
-```bash
-cd slide-generator
-npm run test:api
-```
+- A project's history shows at most 200 States, the most recent ones.
+- A report can use at most 200 States and 1,000,000 bytes of State text. Choose a shorter range if generation fails.
+- The model's own limits still apply, so a very long range can fail even under these caps.
 
-[`tests/api-test.ts`](tests/api-test.ts) runs 18 checks through the whole flow: submitting snapshots (including a resubmission, an out-of-order snapshot and invalid ones), listing and reading them, and saving, listing, overwriting and opening a report. Each run uses a new project, `api-test-<time>`, and deletes it from Firestore and its files from Blob when it finishes. Expected result: `pass 18`, `fail 0`.
+## How the slides are made
 
-To test the deployed site, run `BASE_URL=https://slide-generator-delta.vercel.app npm run test:api`. This needs the production `INGEST_TOKEN` in `.env.local`.
-
-### Other commands
-
-| Command | What it does |
-| --- | --- |
-| `npm run test:api` | Runs the API tests against a running server |
-| `npm run lint` | Runs ESLint |
-| `npm run build` | Builds for production. It needs a filled-in `.env.local`. |
-
-## Deployment
-
-Every push to `main` that changes `slide-generator/` is deployed to Vercel production by [`.github/workflows/deploy-slide-generator.yaml`](../.github/workflows/deploy-slide-generator.yaml), which then calls `/api/health`. To deploy without a new commit, open **Actions → Deploy Slide Generator → Run workflow**.
-
-- The Firebase values and `INGEST_TOKEN` for production are stored in the Vercel project settings.
-- The Blob store `slide-generator-blob` is connected to the Vercel project, which sets `BLOB_STORE_ID`. Deployed functions reach it with Vercel's OIDC token, so production does not need `BLOB_READ_WRITE_TOKEN`.
-- The workflow uses the repository secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`, and the variable `SLIDE_API_URL`. Only the repository owner can change them.
-
-## Where things are
-
-| Path | Contents |
-| --- | --- |
-| `app/api/` | The API routes |
-| `lib/` | Firestore and Blob access, request validation, and slide generation and rendering |
-| `tests/api-test.ts` | The API tests |
-| `schemas/` | The Project State and slide JSON Schemas, their field guide and examples |
-| `API.md` | Input and output of every endpoint |
-
-## Report workflow
-
-Use the [local setup](#run-it-locally) above. All npm commands run inside
-`slide-generator/`, where `package.json` lives; the repository root has no package.
-From the repository root you can also start it with:
-
-```sh
-npm --prefix slide-generator run dev
-```
-
-Windows: use `npm.cmd` if PowerShell blocks `npm.ps1`.
-Open **http://localhost:3000/**, or the port printed by Next.js.
-
-### AI settings
-
-Set one provider in `slide-generator/.env.local`, then restart the server:
-
-| `LLM_PROVIDER` | Required variables |
-| --- | --- |
-| `google` (default when omitted) | `GOOGLE_API_KEY`, `GOOGLE_MODEL` |
-| `anthropic` | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` |
-
-Use a model available to that key. The page uses the shared provider in `lib/ai/`.
-`LLM_PROVIDER` defaults to `google`; this app supports `google` and `anthropic`. The repository’s Python workflows also support `openai` with `OPENAI_API_KEY` and an optional `OPENAI_MODEL` override. Provider identifiers use vendor names; model IDs such as `gemini-*` and `claude-*` remain unchanged. `INGEST_TOKEN` is used by the upload API, not the report page.
-
-### Use the report editor
-
-1. Select an existing project and click **Load project**. **Refresh projects** preserves the draft.
-2. Under **Report period**, drag the start left; the end stays at the latest loaded State. Scroll to see more versions and hover a node for its time and PR title. The default is the latest State only.
-3. Expand **Project details** to inspect the selected States. Older content loads when opened; failed reads offer **Retry**.
-4. Enter a brief and generate the report. Every State in the selected range, including both ends, is sent in order. A failed read prevents a partial request and preserves the draft.
-5. Edit, preview or use synchronized split view, then **Download Markdown**. Reloading loses unsaved edits.
-
-Changing the period preserves the draft but requires regeneration before creating
-slides from a generated report. A report entered into an empty editor has no generated period to invalidate.
-Loading another project or regenerating an existing report asks for confirmation.
-
-### Slides (API only)
-
-The slide API is not yet connected to the editor: its presentation controls still call the legacy routes below. Use the endpoints in [API.md](API.md#report-and-slides) directly, or `npm run test:api`.
-
-`slide.json` holds the slides; see [the field guide](schemas/README.md#slidejson). Each slide uses one of 13 layouts, such as bullets, comparison, metrics, timeline or status. `POST /api/projects/{id}/slide/generate` makes them from the project's saved report: the model plans the deck, choosing a layout for each slide, then writes it. Two tools draw it:
+`slide.json` holds the slides; see [the field guide](schemas/README.md#slidejson). Each slide uses one of 13 layouts, such as bullets, comparison, metrics, timeline or status. The model first plans the deck, choosing a layout for each slide, then writes it; code checks each step and sends problems back to the model ([`lib/slides/`](lib/slides/)). Two tools draw the result:
 
 | Format | Tool | Result |
 | --- | --- | --- |
 | Web slides (new tab, or ZIP) | [marp-core](https://github.com/marp-team/marp-core) with Marp's uncover theme | A page with the Noto Sans TC font files; arrow keys move between slides, F toggles full screen |
 | PowerPoint | [PptxGenJS](https://gitbrent.github.io/PptxGenJS/) | Editable text boxes and shapes |
 
-They look the same because they share two sources:
+They look the same because [`lib/deck/layout.ts`](lib/deck/layout.ts) places every box once and both tools draw those boxes, in Marp's uncover theme with the font set to Noto Sans TC. Line breaks can still differ slightly, because browsers and PowerPoint wrap text differently. See [docs/slide-generator.md](../docs/slide-generator.md#6-slide-generation) for the details.
 
-- **Arrangement:** [`lib/deck/layout.ts`](lib/deck/layout.ts) places every box of every slide. Both renderers draw those boxes.
-- **Style:** Marp's uncover theme, with the font set to Noto Sans TC ([`lib/deck/theme.ts`](lib/deck/theme.ts)). The PPTX reads uncover's colors, sizes and spacing from [`lib/deck/uncover-tokens.json`](lib/deck/uncover-tokens.json), which `npm run theme:tokens` measures from the theme in Chromium.
+## Tests
 
-Line breaks can still differ slightly, because browsers and PowerPoint wrap text differently. The PPTX names Noto Sans TC; on a computer without it, PowerPoint substitutes another font. See [docs/slide-generation.md](../docs/slide-generation.md) for how it works.
+| Command | What it checks | Needs |
+| --- | --- | --- |
+| `npm test` | Unit tests: the API client, the slide schema, layouts and renderers, and slide generation with injected model answers | Nothing; no keys, no network |
+| `npm run test:api` | The whole API against a running server: submitting and reading States, saving and replacing a report, and exporting slides | A running server and a filled-in `.env.local`. It creates a project `api-test-<time>` and deletes it at the end. It does not call the model. |
+| `npm run lint` | ESLint | Nothing |
+| `npm run build` | The production build | A filled-in `.env.local` |
 
-Limits:
+Expected result: `fail 0` for both test commands. [TESTING.md](TESTING.md) lists what each test covers, the type check, the slide comparison and the manual checklist.
 
-- The history API lists at most 200 States. If truncated, only the latest State is enabled, with a notice.
-- Report input is capped at 1,000,000 UTF-8 bytes. Select fewer States if exceeded; model token limits still apply.
-- Range reads share a 290-second deadline. Failure, timeout or excessive input cancels pending reads and preserves the draft.
-- Reload the project to include newly submitted States.
+To test the deployed site instead of a local server, run `BASE_URL=https://slide-generator-delta.vercel.app npm run test:api`. This needs the production `INGEST_TOKEN` in `.env.local`.
 
-### Presentation status
+### Other commands
 
-The old Slidev renderer and its nested packages have been removed, and so have the
-legacy `/api/reports/*` endpoints. The editor's report, slide and export controls
-call those removed endpoints until it is switched to the report and slide API above.
-No Chromium installation is needed on the server.
+| Command | What it does |
+| --- | --- |
+| `npm start` | Serves the production build from `npm run build` |
+| `npm run schema` | Generates `schemas/slide.schema.json` from `lib/deck/schema.ts` |
+| `npm run theme:tokens` | Measures Marp's uncover theme in Chromium for the PPTX renderer |
+| `npm run visual:diff` | Compares the web slides with the PPTX, slide by slide |
+| `npm run fonts` | Copies the Noto Sans TC files to `public/fonts`; `npm run dev` and `npm run build` run it first |
 
-### Checks and code
+## Deployment
 
-See [TESTING.md](TESTING.md) for unit tests, optional browser regressions and manual
-acceptance. Injected responses do not prove live AI/database connectivity.
-For local production mode, run `npm run build`, then `npm start` inside `slide-generator/`.
+Every push to `main` that changes `slide-generator/` is deployed to Vercel production by [`.github/workflows/deploy-slide-generator.yaml`](../.github/workflows/deploy-slide-generator.yaml), which then calls `/api/health`. To deploy without a new commit, open **Actions → Deploy Slide Generator → Run workflow**.
 
-- `components/`: report editor, timeline and State details.
-- `app/`: page entry, browser API adapter and workspace types/errors.
-- `app/api/projects/[projectId]/report/`: generate, read and save the project's report.
-- `app/api/projects/[projectId]/slide/`: make slides from the saved report, and export them.
-- `lib/ai/`: shared Gemini/Claude calls; `lib/reports/prompt.ts`: report prompt.
-- `lib/store/`: the saved report and slides in Firestore and Blob, and the States of a range.
-- `lib/slides/`: the slide prompts and the two-step slide generation with checks and retries.
-- `lib/deck/`: the slide schema, layouts, arrangement and the Marp, ZIP and PPTX renderers.
-- `scripts/`: schema generation, theme measurement, the visual comparison, and copying the fonts to `public/fonts` (run by `npm run dev` and `npm run build`).
-- `tests/`: tests and fixtures. Storage API contracts are in [API.md](API.md).
+- The Firebase values, `INGEST_TOKEN` and the AI settings for production are stored in the Vercel project settings.
+- The Blob store is connected to the Vercel project, which sets `BLOB_STORE_ID`. Deployed functions reach it with Vercel's OIDC token, so production does not need `BLOB_READ_WRITE_TOKEN`.
+- The functions run in Tokyo (`hnd1`), where the Gemini, Claude and OpenAI APIs are available.
+- The workflow uses the repository secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`, and the variable `SLIDE_API_URL`. Only the repository owner can change them.
+
+## Where things are
+
+| Path | Contents |
+| --- | --- |
+| `app/page.tsx` | The web page |
+| `app/api-client.ts` | The page's calls to the API |
+| `app/contexts/` | The project context shared by the components |
+| `app/api/` | The API routes |
+| `components/` | `ProjectDetails` (project, range and brief), `ReportEditor`, `Presentation`, `StateTimeline`, `SnapshotDetail` and the Markdown editor |
+| `lib/ai/` | Calls to Gemini or Claude |
+| `lib/reports/prompt.ts` | The report prompt |
+| `lib/slides/` | The slide prompts, and the two-step slide generation with checks and retries |
+| `lib/deck/` | The slide schema, layouts, arrangement, and the Marp, ZIP and PPTX renderers |
+| `lib/store/` | The saved report and slides, and reading the States of a range |
+| `schemas/` | The Project State and slide JSON Schemas, their [field guide](schemas/README.md) and examples |
+| `scripts/` | Schema generation, theme measurement, the visual comparison and font copying |
+| `tests/` | Unit tests, the API tests and their fixtures |
