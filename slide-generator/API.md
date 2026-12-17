@@ -45,13 +45,7 @@ The old `/api/reports/*` endpoints are removed. The web page uses the endpoints 
 
 ## For GitHub Actions: submitting a snapshot
 
-### Setup
-
-| Name | Where | Value |
-| --- | --- | --- |
-| `INGEST_TOKEN` | Repository secret | The shared token. Ask Eddy for it. Never put it in the workflow file or in chat. |
-| `SLIDE_API_URL` | Repository variable | The base URL, without a trailing `/` |
-
+Configure the [Actions secret and base URL](../README.md#intent-supervisor) before submitting snapshots.
 ### Flow
 
 1. Call `GET /api/projects/{projectId}/state`.
@@ -307,10 +301,7 @@ Request body:
 
 Makes slides from the **saved** report and saves them as the project's `slide.json`, replacing any earlier slides. There is no request body, and the response has none: show the slides with `GET .../slide/export`.
 
-The model first plans the deck, choosing a layout for each slide, then writes it. Each step is checked, and the problems found are sent back to the model to fix, up to twice per step:
-
-- **Hard problems:** the deck breaks the schema, text does not fit on a slide, or a slide cites a link that is not in the report. A deck that still has them is rejected.
-- **Soft problems:** the layouts are too uniform, such as three slides in a row with the same layout. A deck with only these left is kept.
+The model plans the deck and then writes it. Each step allows two retries. See [checks and retries](../docs/slide-generator.md#checks-and-retries) for rejection criteria.
 
 | Status | Body |
 | --- | --- |
@@ -376,19 +367,7 @@ Response `503` when the Firebase values are missing or wrong, or Firestore canno
 
 ## For the frontend: common tasks
 
-| Task | Call |
-| --- | --- |
-| Show the project list | `GET /api/projects` |
-| Show a project's current state | `GET /api/projects/{projectId}/state`, then render `content` as Markdown |
-| List what was merged in a reporting period | `GET /api/projects/{projectId}/states?from=...&to=...`, then read each `pull_request` |
-| Open one snapshot from the list | `GET /api/projects/{projectId}/states/{eventId}` |
-| Write and save a report for a range | `POST /api/projects/{projectId}/report/generate` |
-| Open a project's saved report | `GET /api/projects/{projectId}/report` |
-| Save the edited report | `PUT /api/projects/{projectId}/report`, only if the text changed |
-| Make slides from the saved report | `POST /api/projects/{projectId}/slide/generate` |
-| Show the slides in the browser | Open `/slides/{projectId}` in a new tab |
-| Download the slides | `GET /api/projects/{projectId}/slide/export?format=zip` or `format=pptx` |
-
+The following examples query a period and then generate a report and slides for a selected range. See the [endpoint table](#endpoints) for all operations.
 ```ts
 const params = new URLSearchParams({
   from: "2026-11-14T00:00:00+08:00",

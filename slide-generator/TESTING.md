@@ -78,16 +78,16 @@ After changing [`lib/deck/theme.ts`](lib/deck/theme.ts) or upgrading `@marp-team
 
 ## Manual acceptance
 
-Set up the server as in [README.md](README.md#run-it-locally), add the example States, and open <http://localhost:3000/>. Steps 3 and 6 call the model.
+Follow the [web page walkthrough](README.md#use-the-web-page) with the example States. Generating a report or slides calls the model. Verify these outcomes as you go.
 
-1. Open **Project & range**. The project list loads by itself; the refresh button reloads it.
-2. Choose `demo-app` and click **Load project**. **Report period** starts at the latest State. Drag the start left: the range includes both ends, and the end stays at the latest State. Hover a point to see its time and PR. **View state details** lists exactly the selected States, and clicking one shows its text.
-3. Click **Generate Report**. The report appears in the editor. Reload the page and load the project again: the same report is shown, because it was saved on the server.
-4. Switch between **Edit**, **Preview** and **Split**, and click **Download Markdown**.
-5. Change the text and click **Continue to presentation**. Back in the editor after a reload, the change is still there.
-6. Click **Generate slides**. The preview shows the deck. **Open web preview** opens it in a new tab, and **PowerPoint** and **Portable** download `slides.pptx` and `slides.zip`. Open both: they show the same slides, and the ZIP opens offline.
-7. Go **Back to report**, change the text and continue again: the old slides are gone until you generate new ones.
-8. Load the project again, or click **Generate Report** again: both ask for confirmation before replacing the report.
+- [ ] Refresh picks up newly added projects. Loading starts the range at the newest State.
+- [ ] The end stays fixed. Hover shows the time and PR, and details match the selected range including both endpoints.
+- [ ] Reloading and loading the project restores the generated report.
+- [ ] Edit, Preview and Split show the same content. The Markdown download contains the edits.
+- [ ] Continuing to the presentation saves edits that survive a reload.
+- [ ] The embedded preview, new tab, PowerPoint file and offline ZIP show the same deck.
+- [ ] Continuing after another edit clears the old slides.
+- [ ] With a report open, loading a project or regenerating prompts for confirmation.
 
 ## Verification limits
 

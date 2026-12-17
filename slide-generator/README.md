@@ -22,15 +22,11 @@ Steps 1 and 2 give you your own empty database and store, so nothing you do touc
 
 ### 1. Create the Firebase project
 
-1. In the [Firebase console](https://console.firebase.google.com/), click **Create a project** and follow the steps. Google Analytics is not needed.
-2. Open **Build → Firestore Database → Create database**. Choose any location and **production mode**. The app reaches Firestore with a service account, which the security rules do not restrict, and it needs no indexes.
-3. Open **Project settings → Service accounts → Generate new private key**. A JSON file is downloaded. Keep it outside the repository and never commit it. You need three of its values: `project_id`, `client_email` and `private_key`.
+Follow the [Firebase setup in the root README](../README.md#slide-generator) through the service account download. Keep the JSON outside the repository.
 
 ### 2. Create the Blob store
 
-1. Sign in to [Vercel](https://vercel.com/) and open **Storage → Create → Blob**.
-2. Choose **Private** access and create the store. The app reads and writes private files only.
-3. In the store's **.env.local** tab, copy `BLOB_READ_WRITE_TOKEN`.
+In [Vercel](https://vercel.com/), open **Storage → Create → Blob** and select **Private**. Copy `BLOB_READ_WRITE_TOKEN` from the store's `.env.local` tab. For a store connected to a Vercel project, follow [step 3 of the Docker setup](../README.md#local-development-with-docker) to obtain a development token.
 
 ### 3. Get an AI key
 
@@ -49,18 +45,7 @@ npm ci
 cp .env.example .env.local
 ```
 
-Open `.env.local` and fill in:
-
-| Variable | Value |
-| --- | --- |
-| `FIREBASE_PROJECT_ID` | `project_id` from the service account file |
-| `FIREBASE_CLIENT_EMAIL` | `client_email` from the service account file |
-| `FIREBASE_PRIVATE_KEY` | `private_key` from the service account file. Keep it on one line in double quotes, with the `\n` sequences as they are. |
-| `BLOB_READ_WRITE_TOKEN` | The token from step 2 |
-| `INGEST_TOKEN` | Any long random string, for example the output of `openssl rand -hex 32`. Callers that submit Project States must send it. |
-| `LLM_PROVIDER` | `google` (the default) or `anthropic` |
-| `GOOGLE_API_KEY`, `GOOGLE_MODEL` | For `google`: the key and model from step 3 |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | For `anthropic`: the key and model from step 3 |
+Use the [environment variable table](../README.md#slide-generator) to fill in `.env.local`. Keep `FIREBASE_PRIVATE_KEY` in double quotes on one line with the literal `\n` sequences. Add `BLOB_READ_WRITE_TOKEN` from step 2 and the key and model from step 3. The default provider is `google`.
 
 `.env.local` is ignored by git. Never commit it, and never paste its values into an issue, a PR or a chat.
 
@@ -118,27 +103,11 @@ Loading a project again, or generating a new report over an existing one, asks f
 
 ## How the slides are made
 
-`slide.json` holds the slides; see [the field guide](schemas/README.md#slidejson). Each slide uses one of 13 layouts, such as bullets, comparison, metrics, timeline or status. The model first plans the deck, choosing a layout for each slide, then writes it; code checks each step and sends problems back to the model ([`lib/slides/`](lib/slides/)). Two tools draw the result:
-
-| Format | Tool | Result |
-| --- | --- | --- |
-| Web slides (new tab, or ZIP) | [marp-core](https://github.com/marp-team/marp-core) with Marp's uncover theme | A page with the Noto Sans TC font files; arrow keys move between slides, F toggles full screen |
-| PowerPoint | [PptxGenJS](https://gitbrent.github.io/PptxGenJS/) | Editable text boxes and shapes |
-
-They look the same because [`lib/deck/layout.ts`](lib/deck/layout.ts) places every box once and both tools draw those boxes, in Marp's uncover theme with the font set to Noto Sans TC. Line breaks can still differ slightly, because browsers and PowerPoint wrap text differently. See [docs/slide-generator.md](../docs/slide-generator.md#6-slide-generation) for the details.
+The app renders one [slide deck](schemas/README.md#slidejson) as web slides and editable PowerPoint shapes. Line breaks may differ between formats. See the [generation and rendering design](../docs/slide-generator.md#6-slide-generation) for details.
 
 ## Tests
 
-| Command | What it checks | Needs |
-| --- | --- | --- |
-| `npm test` | Unit tests: the API client, the slide schema, layouts and renderers, and slide generation with injected model answers | Nothing; no keys, no network |
-| `npm run test:api` | The whole API against a running server: submitting and reading States, saving and replacing a report, and exporting slides | A running server and a filled-in `.env.local`. It creates a project `api-test-<time>` and deletes it at the end. It does not call the model. |
-| `npm run lint` | ESLint | Nothing |
-| `npm run build` | The production build | A filled-in `.env.local` |
-
-Expected result: `fail 0` for both test commands. [TESTING.md](TESTING.md) lists what each test covers, the type check, the slide comparison and the manual checklist.
-
-To test the deployed site instead of a local server, run `BASE_URL=https://slide-generator-delta.vercel.app npm run test:api`. This needs the production `INGEST_TOKEN` in `.env.local`.
+Run `npm test` for offline unit tests. See [TESTING.md](TESTING.md) for coverage, linting, builds and manual checks. Read [API tests and cleanup](TESTING.md#automated-checks) before running `npm run test:api` against real storage.
 
 ### Other commands
 
