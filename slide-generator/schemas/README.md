@@ -1,6 +1,6 @@
 # Project State Schema
 
-The Intent Supervisor submits one Project State snapshot to the Slide Generator every time a PR is merged into the default branch. This page explains every field in [`project_state.schema.json`](project_state.schema.json). See [`examples/`](examples/) for three consecutive snapshots of a made-up project, from `gh-run-1001.json` to `gh-run-1003.json`.
+The Intent Supervisor submits one Project State snapshot to the Slide Generator when a same-repository PR is merged into `main`. This page explains every field in [`project_state.schema.json`](project_state.schema.json). See [`examples/`](examples/) for three consecutive snapshots of a made-up project, from `gh-run-1001.json` to `gh-run-1003.json`.
 
 A snapshot has two parts:
 
@@ -28,18 +28,19 @@ A snapshot has two parts:
 
 ## Where the script gets each value
 
-For a workflow triggered when a PR is merged (`pull_request` with type `closed` and `github.event.pull_request.merged == true`):
+The [workflow](../../.github/workflows/project-state-uploader.yaml) passes merge metadata to the [uploader](../../scripts/project_state_uploader.py), which builds the snapshot.
 
 | Field | Source |
 | --- | --- |
 | `event_id` | `gh-run-${{ github.run_id }}` |
-| `project_id`, `project_name` | Fixed in the workflow |
+| `project_id`, `project_name` | [`project.id` and `project.name`](../../.github/intent-supervisor.json) at the merge commit |
 | `repository.full_name` | `${{ github.repository }}` |
 | `repository.url` | `${{ github.server_url }}/${{ github.repository }}` |
 | `source_commit_sha` | `github.event.pull_request.merge_commit_sha` |
 | `base_state_id` | The `event_id` from `GET /api/projects/{projectId}/state`, or `null` if it returns `404` |
-| `updated_at` | `date -Iseconds` |
+| `updated_at` | The uploader's local time with UTC offset, formatted in Python with `now.isoformat(timespec="seconds")` |
 | `pull_request` | `number`, `title`, `html_url` and `merged_at` of `github.event.pull_request` |
+| `generator` | The uploader's `GENERATOR_NAME`, `GENERATOR_VERSION` and resolved model ID when available. |
 | `content` | The Markdown produced by the Intent Supervisor |
 
 Pass the PR title to scripts through an environment variable, not by writing `${{ github.event.pull_request.title }}` inside `run:`. A title can contain shell commands, and GitHub inserts `${{ }}` values into the script before it runs.

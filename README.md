@@ -1,12 +1,12 @@
 # Bridging Code and Intent
 
-An AI collaboration layer for software teams. It detects significant changes and design drift across pull requests, issues, and commits, then turns them into the right updates for the right people: technical context for engineers, progress and risk reports for managers.
+Bridging Code and Intent helps engineers review pull requests against project decisions and helps managers turn merged work into progress reports. The workflows assess same-repository PRs targeting `main`. They do not monitor standalone issues or individual commits as separate review events.
 
 ## Components
 
 | Component         | What it does                                                                                    | Guide                                                  |
 | ----------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Intent Supervisor | GitHub Actions that analyse each pull request and submit the project's state after it is merged | [docs/intent-supervisor.md](docs/intent-supervisor.md) |
+| Intent Supervisor | Scores PRs, routes reviews and uploads a Project State after an eligible merge | [docs/intent-supervisor.md](docs/intent-supervisor.md) |
 | Slide Generator   | Stores Project State snapshots, and turns them into reports and slides that users can edit      | [slide-generator/README.md](slide-generator/README.md) |
 
 ## Quick start
@@ -92,7 +92,7 @@ Deploy the Slide Generator to Vercel first. Intent Supervisor uses its productio
    Check the PR for the AI assessment and the `intent-supervisor/impact` status. By default, Level 4 changes request a review. Level 5 changes require an owner to approve the latest revision. To enforce this before merging, make `intent-supervisor/impact` a required status check on `main`.
 
 > [!NOTE]
-> If your default branch has a different name, update the `main` references in the copied workflows. PR analysis, review routing and uploads skip PRs from forks.
+> If your target branch has a different name, update the `main` references in the copied workflows. Fork PRs can start the checklist job, but the detector, router and uploader skip them. See [workflow triggers](docs/intent-supervisor.md#2-pipeline).
 
 5. Merge the PR. Go to **Actions → Project State Uploader** and check that the run for your PR succeeded. Download `project-state-pr-<number>` to inspect `snapshot.json`.
 
@@ -139,7 +139,7 @@ Docker Compose runs the Next.js frontend and API together on port 3000. You can 
 
 | Part | Command | Needs |
 | --- | --- | --- |
-| Intent Supervisor | `python3 -m unittest discover -s tests`, from the repository root | `git` on the `PATH`; no keys |
+| Intent Supervisor | `python3 -m unittest discover -s tests`, from the repository root | `git` on the `PATH`. See [optional schema validation](docs/intent-supervisor.md#tests). |
 | Slide Generator | `npm test`, in `slide-generator/` | Nothing; no keys |
 | Slide Generator API | `npm run test:api`, in `slide-generator/` | A running server and a filled-in `.env.local` |
 
