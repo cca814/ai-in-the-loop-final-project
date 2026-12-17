@@ -359,3 +359,18 @@ Not addressed here, and still to do: user tests (A2), the prompt test suite on t
 **Who:** Ray and Eddy.
 
 **Why:** Every member serves as code steward at least twice, and this is Ray's second time.
+
+## 2026-12-17 — Code steward: Aron
+
+**What:** Aron reviewed four Slide Generator pull requests covering API tests, dependency management, the report editor and slide delivery.
+
+**Outcome:**
+
+- [#28 — API tests](https://github.com/cca814/ai-in-the-loop-final-project/pull/28#discussion_r4726339696). Aron asked why the tests subtracted `1000` and `960` from the run number to derive dates and PR numbers. Eddy replaced those calculations with the example snapshots in `schemas/examples/`. Aron approved the PR.
+- [#39 — Dependencies](https://github.com/cca814/ai-in-the-loop-final-project/pull/39#issuecomment-7317342283). Aron suggested consolidating the separate package manifests into `slide-generator/package.json`. He approved the addition of `jszip`. The manifests remained separate in this PR.
+- [#52 — State timeline and report generation](https://github.com/cca814/ai-in-the-loop-final-project/pull/52#pullrequestreview-6211675531). Aron requested changes to convert the `.mjs` files to TypeScript. He also asked Ray to move React components into `components/`, separate shared utilities from the API client and reuse the report size check. Ray made those changes and simplified error handling. Aron approved the revised PR.
+- [#59 — Slide generation](https://github.com/cca814/ai-in-the-loop-final-project/pull/59#discussion_r4898125413). Aron questioned which endpoint would serve the web presentation. Brian confirmed that the page would have its own route and added `/slides/{projectId}` in [#62](https://github.com/cca814/ai-in-the-loop-final-project/pull/62).
+
+**Who:** Aron.
+
+**Why:** The reviews aimed to keep test data consistent with the schema examples, reduce duplicate dependency declarations and validation logic, and make it clear which URL opens a presentation in the browser.
