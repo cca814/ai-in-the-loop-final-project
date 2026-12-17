@@ -12,7 +12,7 @@ node node_modules/typescript/bin/tsc --noEmit --incremental false
 npm run lint
 ```
 
-`npm test` runs every `tests/*.test.ts` and skips the optional browser suite. Unit
+`npm test` runs every `tests/*.test.ts` and skips the optional browser suite by default. Unit
 tests use schema examples and injected responses; they need no Firebase, Blob or AI
 credentials, and no paid model is called. Run `next typegen` before TypeScript on a
 fresh checkout. `npm run build` also checks the production build, but needs the
@@ -34,7 +34,22 @@ Coverage:
 
 Expected result: `fail 0`. The browser suite (`tests/timeline-browser.test.ts`) is skipped unless `TIMELINE_TEST_URL` is set; see below.
 
-`npm run test:api` (`tests/api-test.ts`, 19 tests) checks the local or deployed API end to end: submitting States (including a missing token, a resubmission, an out-of-date base and invalid ones), listing and reading them, saving and replacing the project's report, checking report generation's input before any model call, and exporting slides as PPTX, ZIP and web slides. It does not call the model: it writes `slide.json` to Firestore and Blob directly. It needs a running server and the values in `.env.local`; without the Firebase and Blob values, the two slide tests are skipped. It creates a project `api-test-<time>` and deletes it at the end; see the [API test instructions](README.md#tests).
+## API tests and cleanup
+
+[`tests/api-test.ts`](tests/api-test.ts) covers snapshot ingestion and retrieval, report validation and replacement, and slide exports. It seeds slides directly and makes no model calls. **It writes real data** under a new `api-test-<time>` project each run. Prefer a dedicated test environment.
+
+1. Start the [local server](README.md#run-it-locally) or choose a deployment you can test.
+2. Check that `.env.local` targets the same environment as the server. HTTP requests use the server's `INGEST_TOKEN`. Slide setup and cleanup use the test runner's Firebase credentials and `BLOB_READ_WRITE_TOKEN` directly. Changing `BASE_URL` alone does not redirect those operations.
+3. Run `npm run test:api` for localhost or `BASE_URL=https://your-app.vercel.app npm run test:api` for a deployment. Check for failures, skipped tests and cleanup warnings.
+
+The two tests that seed slides skip when the Firebase private key or Blob token is absent. The teardown hook attempts each cleanup with the credentials available to the runner.
+
+| Required access | What to remove manually if cleanup fails or is skipped |
+| --- | --- |
+| Blob read-write token for the server's store | Files under `states/api-test-<time>/` and `reports/api-test-<time>/` |
+| Firebase Admin credentials for the server's database | The `projects/api-test-<time>` document and its subcollections |
+
+Use the exact project ID from that run. If credentials are invalid, point to another environment, or the process stops early, check both stores on the target server for leftover data.
 
 ## Optional browser regressions
 
@@ -92,6 +107,5 @@ Follow the [web page walkthrough](README.md#use-the-web-page) with the example S
 ## Verification limits
 
 - Unit tests use injected model answers, so they do not prove that a live model gives good reports or slides. That needs runs with a real model.
-- The browser suite answers every API call itself, so it checks the page, not the server or the model behind it. It is optional and does not run in `npm test`.
-- `npm run test:api` changes real data. Run it against your own Firebase project and Blob store, or use the team's only with care.
+- The browser suite answers every API call itself, so it checks the page, not the server or the model behind it. It runs under `npm test` when `TIMELINE_TEST_URL` is set.
 - Very long State ranges with a live model, Safari and mobile have not been checked.

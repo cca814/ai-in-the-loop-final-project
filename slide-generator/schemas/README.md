@@ -11,17 +11,17 @@ A snapshot has two parts:
 
 | Field | Required | What to fill in | Purpose |
 | --- | --- | --- | --- |
-| `event_id` | Yes | ID of this submission, e.g. `gh-run-<github.run_id>`. Must not contain `/`. | Detects resubmissions: the same `event_id` is stored only once. Also becomes the stored state's ID. |
-| `project_id` | Yes | Stable project ID, e.g. `demo-app`. Must equal `{projectId}` in the request URL. | Identifies the project in URLs and in Firestore. The name may change; the ID never does. |
-| `project_name` | Yes | Project name. | Shown in the project list and report titles. |
+| `event_id` | Yes | 1–128 ASCII letters, digits, dots, underscores or hyphens. Start with a letter or digit. | Identifies a submission within a project. Reuse it when retrying. |
+| `project_id` | Yes | Use the [URL project ID](../API.md#conventions), e.g. `demo-app`. | Preserves history across project renames. |
+| `project_name` | Yes | Project name, 1–200 characters. | Shown in the project list and supplied to the report model. |
 | `repository.full_name` | Yes | GitHub `owner/name`. | Shows which repository the data comes from. |
-| `repository.url` | Yes | Repository URL. | Linked from the website. |
-| `source_commit_sha` | Yes | The merge commit on the default branch (40-character SHA). | Traces which version of the code a report was based on. |
+| `repository.url` | Yes | Repository URL. | Identifies the source repository. |
+| `source_commit_sha` | Yes | The merge commit on the target branch, encoded as 40 lowercase hexadecimal digits. | Traces the snapshot to its source revision. |
 | `base_state_id` | Yes | `event_id` of the previous snapshot; `null` for the project's first snapshot. | Prevents an old state from overwriting a newer one: the server returns `409` if this is not the current state. |
-| `updated_at` | Yes | When the snapshot was built, ISO 8601 with a time zone, e.g. `2026-11-17T14:00:00+08:00`. | Shown as "data as of" on the website and in `report.md`. Used to find the snapshots in a reporting period. |
+| `updated_at` | Yes | When the snapshot was built, ISO 8601 with a time zone, e.g. `2026-11-17T14:00:00+08:00`. | Orders the timeline and determines which snapshots fall in a reporting period. |
 | `pull_request.number` | Yes | Number of the merged PR. | Shown as "PR #42". |
 | `pull_request.title` | Yes | Title of the merged PR. | Shown in the snapshot list. |
-| `pull_request.url` | Yes | `https://` link to the PR. | Linked from the website and reports. |
+| `pull_request.url` | Yes | `https://` link to the PR. | Available for optional citations in reports. |
 | `pull_request.merged_at` | Yes | When the PR was merged, ISO 8601 with a time zone. | The actual merge time, which can differ from `updated_at`. |
 | `generator` | No | Tool `name`, `version` and optional `model` that produced `content`. | Tracing when the data looks wrong. |
 | `content` | Yes | The project's state as Markdown, at least one character. | Material for reports. Describe the **whole project as it is now**, not only what the PR changed. |

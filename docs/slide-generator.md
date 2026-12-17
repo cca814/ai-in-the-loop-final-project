@@ -8,16 +8,11 @@ The architecture was recorded in the [Decisions Log](../DECISIONS.md) on 2026-11
 
 ## 2. Goals and Scope
 
-The full workflow should let a user:
+Users select a project, inspect individual States and choose a reporting period ending at the newest State. They can generate a Markdown report, edit it manually and download it. Generating again creates a replacement from the selected States and brief. The model does not revise the edited draft through chat.
 
-- Select a project and view its latest Project State.
-- Ask the LLM to generate a detailed Markdown report, then use it as context for separate slide generation.
-- Edit the report by hand or ask the LLM to revise it.
-- Keep one saved report per project, with the slides made from it, and open it again later.
-- Confirm a version and generate a presentation from it.
-- Download `report.md` and the presentation files.
+Each project keeps one saved report and its generated slides. Users can preview the slides, export them to PowerPoint or an offline web presentation, or regenerate them. The web app has no slide editor.
 
-Editing a report never changes the Project State. The Project State is updated only by the Intent Supervisor.
+Report edits leave the State history intact. The Intent Supervisor and other clients with the ingest token can submit new snapshots.
 
 ## 3. Project State Interface
 
@@ -31,13 +26,14 @@ Firestore stores metadata and a `content_path` pointing to private Markdown in B
 
 ### 4.1 The Saved Report
 
-Each project keeps one `report.md`, saved by the user after reviewing it, and one `slide.json`, made from that saved report by the server. Both are private files in Vercel Blob under `reports/{projectId}/{revision}/`, where `revision` is a new id made on every save. The project's Firestore document points at them in its `report` field:
+Each project points to one saved report. Generation saves it immediately. The server stores the following metadata in the project's Firestore document and uses the revision to locate its files in Blob.
 
 | Field | Meaning |
 | --- | --- |
 | `report.revision` | A new id made on every save, and the name of its Blob folder |
 | `report.updated_at` | When the report was last saved |
 | `report.slide` | `{ updated_at }` when `slide.json` exists, otherwise `null` |
+| `report.range` | First and last event IDs from generation, retained across edits, or `null` for a report saved without a range |
 
 The [report and slide API](../slide-generator/API.md#report-and-slides) describes replacement and access rules. Two design choices keep generated slides tied to the report.
 
@@ -143,7 +139,7 @@ After each call the result is checked ([`lib/deck/checks.ts`](../slide-generator
 | Kind | Checks | If still failing after the retries |
 | --- | --- | --- |
 | **Hard** | The deck follows the schema. The text of every slide fits on its page. Every cited link appears in the report. | The request fails with `502 invalid_model_output`, and nothing is saved. |
-| **Soft** | The first slide is `title`; `closing` is last; no more than 2 of the same layout in a row; `bullets` on at most 40% of slides; at least 4 different layouts from 6 slides up. | The deck is kept. |
+| **Soft** | Start with the only `title`. Use `closing` only at the end and follow `section` with content. Use at most two consecutive slides of one layout. From five slides up, limit `bullets` to 40%. From six slides up, use at least four layouts. | The deck is kept. |
 
 **Why the split.** A hard problem makes the deck wrong or unreadable: broken layout, cut-off text, an invented source. A soft problem only makes it dull, and failing the whole request for that would waste the work.
 
