@@ -4,7 +4,7 @@
 
 Intent Supervisor helps a team notice when a pull request (PR) has consequences beyond its own code. A PR can look small while it changes a public contract, goes against a recorded decision or creates work for another member. The author and the first reviewer often miss this, because they check whether the code is correct, not what else it changes.
 
-Intent Supervisor runs as GitHub Actions on every PR to `main`. It compares the change with a checklist built from the project's own documents, scores how significant the change is, asks the right owners to review it, and can hold the merge until one of them approves. After the PR is merged, it writes a new Project State for the [Slide Generator](slide-generator.md).
+Intent Supervisor uses GitHub Actions to assess same-repository pull requests targeting `main`. It compares the diff with a checklist built from project documents, scores the impact and can request owner reviews. A required status check can hold the merge until an owner approves. After a qualifying merge, the uploader sends a Project State to the [Slide Generator](slide-generator.md).
 
 AI writes the checklist, judges each item against the diff, and writes the Project State. Code decides the score, the routing and the merge gate, so the same AI answer always leads to the same action (§6). People still review the code, settle unclear intent and accept changes to the project's direction.
 
@@ -14,16 +14,18 @@ The original two-stage design is in the [Decisions Log](../DECISIONS.md#2026-11-
 
 | Step | Workflow | Runs on | What it does |
 | --- | --- | --- | --- |
-| Checklist | `significant-change-checklist-generator.yaml` | Every push to `main`, and every PR to `main` when no checklist exists for the current `main` | Builds the Significant Criteria Checklist from the project's Markdown files (§3) |
-| Stage 1 | `significant-change-detector.yaml`, called by the checklist workflow | Every PR to `main` that is opened, updated or reopened | Judges each checklist item against the PR's diff and scores the PR (§4) |
-| Stage 2 | `impact-router.yaml`, called after Stage 1, and on every review submitted or dismissed | The same PRs | Requests owner reviews and sets the merge gate (§5) |
-| Project State | `project-state-uploader.yaml` | A PR merged into `main` | Writes the new Project State and sends it to the Slide Generator (§7) |
+| Checklist | [Checklist workflow](../.github/workflows/significant-change-checklist-generator.yaml) | Push to `main` or PR opened, synchronized or reopened against `main` | Restores the checklist for the checked-out `main` commit or generates it on a cache miss (§3) |
+| Stage 1 | [Detector](../.github/workflows/significant-change-detector.yaml) | After the checklist job for a same-repository PR | Checks that the PR is still open and the head commit is current before assessing the diff (§4) |
+| Stage 2 | [Impact Router](../.github/workflows/impact-router.yaml) | After Stage 1 or on a decisive review or dismissal for a same-repository PR to `main` | Recomputes the gate for open PRs and requests reviewers only on the Stage 1 path (§5) |
+| Project State | [Uploader](../.github/workflows/project-state-uploader.yaml) | Same-repository PR merged into `main` | Generates and submits the snapshot (§7) |
 
-All PR runs share one concurrency group, `significant-change-checklist-main`, so they run one at a time across all PRs. PRs from forks are skipped, because their runs have no secrets. Editing only a PR's description does not start a new run.
+A fork PR can start the checklist job. On a cache miss, generation can fail if the job lacks the provider key. The detector, router and uploader skip fork PRs. Editing only a PR description does not trigger assessment.
 
 ## 3. Checklist
 
-`scripts/checklist_generator.py` reads every tracked Markdown file on `main` (at most 16,000 characters per file and 120,000 in total) and asks the model for 10 to 30 checklist items about future changes to the project's goals, decisions and components. Each item has this format; an item in any other format makes Stage 1 fail:
+`scripts/checklist_generator.py` collects eligible Markdown files from the current `main` commit in path order. The checklist and Project State uploader share a limit of **64,000 characters per file and 240,000 characters total** for document text. The uploader reads the merge commit. The collector marks partial files as `truncated` and lists files beyond the total limit in `skipped_files`. These limits exclude JSON overhead, the diff and other prompt inputs. Larger inputs can increase model costs.
+
+The checklist generator asks the model for 10 to 30 items about changes to the project's goals, decisions and components. The requested format is
 
 ```text
 - [ ] [Level N | Dimension] Question — Why it matters (source: path/to/document.md)
@@ -37,7 +39,9 @@ All PR runs share one concurrency group, `significant-change-checklist-main`, so
 | 4 | Breaking interfaces, security or data migrations, or large operational impact |
 | 5 | Project direction, architecture, requirements, or major dependency changes |
 
-The model chooses the dimension as free text, such as "architecture" or "data compatibility". The checklist is stored for each `main` commit and built again only when `main` changes, so every PR against the same `main` is judged with the same items. Items are numbered C1, C2… in the order they appear, so the numbers change between checklist versions; the `main` commit in the file name and in `<!-- main-commit -->` identifies the version.
+[Stage 1](../scripts/significant_change_detector.py) checks the level (1–5), dimension and question on recognized checkbox lines. It rejects a checklist over 60,000 characters or one with no recognized items. The requested item count, rationale and source citation are prompt instructions.
+
+The checklist cache key includes the `main` commit SHA. A cache miss can produce different items for the same SHA. Item IDs (`C1`, `C2`, …) reflect the order in the generated file. Use the checklist artifact from the assessment run to interpret them.
 
 ## 4. Stage 1: Judging the PR
 
@@ -74,19 +78,19 @@ Routing does not wait for the first approval: the information it needs is ready 
 
 | Action | When |
 | --- | --- |
-| Request reviewers | After Stage 1, on every PR open or update |
-| Search for dependent code | With the reviewer request; names come from Stage 1, the search is `git grep` (§5.3) |
-| Merge gate | After every Stage 1 run, and on every review submitted (not comments) or dismissed |
+| Request reviewers | After Stage 1 when the routing rules call for review. Only direct owners who have not already approved the current head are requested. |
+| Search for dependent code | When routing with a valid report, including on review events (§5.3) |
+| Recheck the merge gate | After Stage 1, on an approval or request for changes, or when a review is dismissed |
 
-Routing reads the Stage 1 `report.json` for the PR's current head commit. Only approvals of the current head commit count, so every push checks the gate again without dismissing old approvals. Reviewers are requested only after pushes; review events only check the gate again, so an owner who requests changes is not requested again at once.
+Comment-only submissions do not trigger the routing job. On review events the router looks for the newest unexpired report artifact for the PR's current head. Only a reviewer's latest decisive review counts, and an approval must match that head. A missing or stale report produces a failing status.
 
 ### 5.2 Routing rules
 
-The rules are in `.github/intent-supervisor.json`. The router script and this file are read from `main`, so a PR cannot change its own routing.
+Stage 2 reads the router and `.github/intent-supervisor.json` from `main`. Changes to those files in a PR do not directly change the routing rules for that PR. The PR can still affect its Stage 1 assessment (§10).
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `project.id` | | The project the uploader sends States to: 2 to 63 lowercase letters, digits or hyphens. Keep it when renaming the project, or its history starts again |
+| `project.id` | | Stable ID for snapshot history. Use 2–63 lowercase letters, digits or hyphens, starting with a letter or digit. |
 | `project.name` | | The name shown in the Slide Generator |
 | `reviewer_min_level` | 4 | Owners are requested when the highest matched level is at least this |
 | `block_min_level` | 5 | The merge is held when the highest matched level is at least this |
@@ -126,7 +130,9 @@ Dependent owners are not requested, and their approval does not release the merg
 
 ## 7. Project State uploader
 
-When a PR is merged into `main`, `scripts/project_state_uploader.py` reads `project.id` and `project.name` from `.github/intent-supervisor.json`, reads the latest Project State from the Slide Generator, asks the model to update it with the merged PR, and sends the result with `POST /api/projects/{projectId}/states`. If the Slide Generator answers `409` because another State arrived first, the uploader reads the new latest State and tries again, up to three attempts. The snapshot is saved as a run artifact only when the upload succeeds. The upload format is in the [Slide Generator API](../slide-generator/API.md).
+After a same-repository PR merges into `main`, [the uploader](../scripts/project_state_uploader.py) reads the project settings and documents at the merge commit. It uses the latest State, PR metadata and merged diff to generate a snapshot. On `409` it refreshes the base and regenerates, with three attempts total.
+
+The workflow saves the submitted `snapshot.json` after a successful response. On a duplicate (`200`), the service keeps the previously stored content, so the artifact can differ from the stored snapshot. See the [submission API](../slide-generator/API.md#post-apiprojectsprojectidstates).
 
 ## 8. When the AI fails, is slow, or is not configured
 
@@ -139,7 +145,7 @@ When a PR is merged into `main`, `scripts/project_state_uploader.py` reads `proj
 | The model is slow | Each request waits up to `ai.timeout_seconds` (300 seconds) for the network. Jobs stop at 10 minutes (checklist, Stage 1), 5 minutes (Stage 2) and 20 minutes (uploader). |
 | The model returns invalid JSON | Stage 1 fails with "Provider returned invalid JSON assessment." |
 
-When Stage 1 fails, no new comment is posted, so a comment from an earlier commit stays on the PR, and Stage 2 does not run. If `intent-supervisor/impact` is a required check, the merge waits for a status that does not come. On the next review, Stage 2 sets the status to failure with "Stage 1 report not found for `<commit>`; re-run this job after Stage 1 finishes." Re-run the whole failed workflow run, not only the Stage 2 job.
+If analysis fails before producing a report, an earlier PR comment may remain visible. The failed pipeline skips Stage 2, so a required status can remain missing. A qualifying review event can still run Stage 2 independently. If no report exists for the current head, re-run the full pipeline to produce one.
 
 ## 9. Configuration
 
@@ -158,19 +164,19 @@ When Stage 1 fails, no new comment is posted, so a comment from an earlier commi
 
 ### Tests
 
-The scripts and tests use only the Python standard library; the workflows use Python 3.12. From the repository root:
+The scripts use the Python standard library. The workflows use Python 3.12. From the repository root:
 
 ```bash
 python3 -m unittest discover -s tests
 ```
 
-The tests need `git` on the `PATH` and no API key. Expected result: 55 tests, `OK`. No workflow runs them; run them before opening a PR that changes `scripts/`.
+The tests need `git` on the `PATH` and no API key. Expect `OK`. The uploader schema test skips if the optional `jsonschema` package is missing. Install it with `python3 -m pip install jsonschema` in your virtual environment for full coverage. No workflow runs them; run them before opening a PR that changes `scripts/`.
 
 ## 10. Known limits
 
 - **A PR can change its own Stage 1.** The router and its config come from `main`, but Stage 1 runs the detector script, its prompt and the `ai` settings from the PR's own checkout, and GitHub runs the PR's version of the workflow files. A reviewer should look closely at PRs that change `scripts/`, `.github/workflows/` or `.github/intent-supervisor.json`.
 - **Model answers vary.** The same PR can get a different checklist status or different dependency names on another run. The evidence check and the module-name baseline limit this but do not remove it.
-- **One run at a time.** Because all PR runs share one concurrency group, a busy day queues them, and GitHub cancels an older pending run when a newer one is queued.
+- **Concurrency.** Pushes and PRs share the `significant-change-checklist-main` workflow group. A newer pending run can replace an older pending run. Detector jobs group by PR, router jobs by PR and event type, and uploads by repository. A review recheck can run while the checklist pipeline is active.
 
 Not implemented:
 

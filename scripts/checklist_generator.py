@@ -16,8 +16,8 @@ API_KEYS = {
     "anthropic": "ANTHROPIC_API_KEY",
     "google": "GOOGLE_API_KEY",
 }
-MAX_CONTEXT_CHARS = 120000
-MAX_FILE_CHARS = 16000
+MAX_CONTEXT_CHARS = 240_000
+MAX_FILE_CHARS = 64_000
 EXCLUDED_DIRS = {
     ".git",
     ".aws",

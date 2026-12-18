@@ -2,8 +2,8 @@
 
 The Slide Generator stores Project State snapshots and reports, and serves them over HTTP. The Markdown and JSON files (each snapshot's `content`, `report.md` and `slide.json`) are stored as private files in Vercel Blob; Firestore keeps the other fields and the path to each file. The API reads and writes both, so callers never deal with Blob directly.
 
-- **GitHub Actions** (Intent Supervisor) submit a snapshot after each merged PR.
-- **The frontend** reads projects, the current state and the snapshot history, drafts and saves each project's report (`report.md`), makes slides from it (`slide.json`), and shows or downloads them.
+- **Intent Supervisor** reads the current snapshot and submits an update after a same-repository PR merges into `main`.
+- **The web app** loads projects, snapshot history and individual snapshots. It generates and edits reports, then generates, previews and downloads slides.
 
 The format of a snapshot is defined in [`schemas/project_state.schema.json`](schemas/project_state.schema.json) and explained field by field in [`schemas/README.md`](schemas/README.md). Example snapshots are in [`schemas/examples/`](schemas/examples/).
 
@@ -13,7 +13,7 @@ The format of a snapshot is defined in [`schemas/project_state.schema.json`](sch
 | --- | --- | --- | --- |
 | `POST` | `/api/projects/{projectId}/states` | GitHub Actions | Bearer token |
 | `GET` | `/api/projects` | Frontend | None |
-| `GET` | `/api/projects/{projectId}/state` | Frontend, GitHub Actions | None |
+| `GET` | `/api/projects/{projectId}/state` | GitHub Actions | None |
 | `GET` | `/api/projects/{projectId}/states` | Frontend | None |
 | `GET` | `/api/projects/{projectId}/states/{eventId}` | Frontend | None |
 | `POST` | `/api/projects/{projectId}/report/generate` | Frontend | None |
@@ -29,8 +29,8 @@ The old `/api/reports/*` endpoints are removed. The web page uses the endpoints 
 ## Conventions
 
 - **Base URL:** `https://slide-generator-delta.vercel.app` in production, `http://localhost:3000` in local development.
-- **Format:** Requests and responses are JSON.
-- **Errors:** Every error response has an `error` code. Some also have `details`.
+- **Format:** Expect JSON unless an endpoint specifies an empty response, file download or HTML page.
+- **Errors:** JSON errors include an `error` code and sometimes `details`. The browser slide page returns plain-text errors.
 
   ```json
   { "error": "project_not_found" }
@@ -45,13 +45,7 @@ The old `/api/reports/*` endpoints are removed. The web page uses the endpoints 
 
 ## For GitHub Actions: submitting a snapshot
 
-### Setup
-
-| Name | Where | Value |
-| --- | --- | --- |
-| `INGEST_TOKEN` | Repository secret | The shared token. Ask Eddy for it. Never put it in the workflow file or in chat. |
-| `SLIDE_API_URL` | Repository variable | The base URL, without a trailing `/` |
-
+Configure the [Actions secret and base URL](../README.md#intent-supervisor) before submitting snapshots.
 ### Flow
 
 1. Call `GET /api/projects/{projectId}/state`.
@@ -76,11 +70,11 @@ Stores a new snapshot and makes it the project's current state.
 | --- | --- |
 | Header | `Authorization: Bearer <INGEST_TOKEN>` |
 | Header | `Content-Type: application/json` |
-| Body | One Project State snapshot, at most 800 KB |
+| Body | One JSON snapshot, at most 800 KiB (819,200 UTF-8 bytes) |
 
 Besides the JSON Schema, the server checks that `project_id` in the body equals `{projectId}` in the URL. It does not check the structure of `content`.
 
-The server saves `content` as `states/{projectId}/{eventId}.md` in Vercel Blob before it stores the snapshot. A repeated `event_id` returns `200` without writing the file again, so a re-run that generates different Markdown cannot replace the stored one.
+The server writes `content` to `states/{projectId}/{eventId}.md` in private Blob storage before committing metadata. A retry of an already stored event returns `200` without rewriting the file. See the [storage design](../docs/slide-generator.md#3-project-state-interface) for transaction boundaries.
 
 #### Responses
 
@@ -91,8 +85,8 @@ The server saves `content` as `states/{projectId}/{eventId}.md` in Vercel Blob b
 | `400` | The body is not valid JSON. | `{ "error": "invalid_json" }` |
 | `400` | The snapshot breaks the schema, or `project_id` does not match the URL. | `{ "error": "invalid_project_state", "details": [ ... ] }` |
 | `401` | The token is missing or wrong. | `{ "error": "unauthorized" }` |
-| `409` | `base_state_id` is not the project's current state. Not stored. | `{ "error": "stale_base_state", "current_state_id": "gh-run-1003" }` |
-| `413` | The body is larger than 800 KB. | `{ "error": "payload_too_large" }` |
+| `409` | The base is stale. No snapshot is committed to Firestore. | `{ "error": "stale_base_state", "current_state_id": "gh-run-1003" }` |
+| `413` | The body exceeds 800 KiB. | `{ "error": "payload_too_large" }` |
 
 `details` lists every schema problem found. `project_id` is compared with the URL only after the schema passes.
 
@@ -148,7 +142,7 @@ The full snapshot, in the same format as the POST body. See [`schemas/examples/g
 
 ### `GET /api/projects/{projectId}/states`
 
-Lists the project's snapshots, oldest first. Each item has only the merged PR, not `content`. To read one in full, call `GET /api/projects/{projectId}/states/{eventId}`.
+Lists snapshots oldest first. Each entry includes `event_id`, `updated_at`, `source_commit_sha` and `pull_request`. Use `GET /api/projects/{projectId}/states/{eventId}` for the full snapshot including `content`.
 
 #### Query parameters
 
@@ -157,7 +151,7 @@ Lists the project's snapshots, oldest first. Each item has only the merged PR, n
 | `from` | No | Include snapshots with `updated_at` at or after this time. |
 | `to` | No | Include snapshots with `updated_at` before this time. |
 
-Without `from` and `to`, all snapshots are listed. The range is `from <= updated_at < to`, so two adjacent periods never share a snapshot.
+The query returns the newest 200 matches at most, ordered oldest first. Omitting both parameters removes the time filter. The interval is `from <= updated_at < to`, so adjacent periods never share a snapshot.
 
 ```text
 GET /api/projects/demo-app/states?from=2026-11-14T00:00:00%2B08:00&to=2026-11-18T00:00:00%2B08:00
@@ -203,7 +197,7 @@ Response `200`:
 | `from`, `to` | The requested range in UTC, or `null` if not given. |
 | `snapshots[].updated_at` | As submitted, with its original offset. |
 | `snapshots[].pull_request` | The merged PR that produced the snapshot. |
-| `truncated` | `true` if more than 200 snapshots match. Only the newest 200 are meant to be returned, oldest first; narrow the range to see older ones. |
+| `truncated` | `true` when additional older matches exist. Narrow the range to retrieve them. |
 
 | Status | Body |
 | --- | --- |
@@ -247,10 +241,12 @@ Request body:
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `from_event_id`, `to_event_id` | Yes | The first and last snapshot of the range, as `GET .../states` lists them. Both are included, and they may be the same snapshot. |
-| `brief` | No | The audience, language, focus and structure. An empty or missing brief uses a default. At most 4,000 characters. |
+| `from_event_id`, `to_event_id` | Yes | Snapshot IDs that provide the inclusive start and end timestamps. They may be the same ID. |
+| `brief` | No | Audience, language, focus and structure. The server accepts up to 4,000 UTF-16 code units before trimming. An omitted, empty or whitespace-only brief uses the default. |
 
-The server reads every snapshot in the range itself, in the order `GET .../states` lists them: at most 200 snapshots and 1,000,000 bytes of JSON.
+The [range query](lib/store/state.ts) resolves both IDs to their stored `updated_at` timestamps and reads all snapshots between them, oldest first. Every snapshot tied at either boundary is included. For example, selecting a single event can include two States if they share its timestamp. This differs from the exclusive `to` filter on the history endpoint.
+
+The limit is 200 snapshots and 1,000,000 UTF-8 bytes summed over their serialized JSON, including metadata and Markdown. The brief is checked separately.
 
 Response `200`:
 
@@ -262,7 +258,7 @@ Response `200`:
 | --- | --- |
 | `400` | `{ "error": "invalid_json" }` |
 | `400` | `{ "error": "invalid_request" }`: an event id is missing or not valid, or `brief` is not text or is too long. |
-| `400` | `{ "error": "invalid_range" }`: `from_event_id` comes after `to_event_id`. |
+| `400` | `{ "error": "invalid_range" }` when the start timestamp is later than the end timestamp. |
 | `404` | `{ "error": "project_not_found" }` or `{ "error": "state_not_found" }`: the project or one of the two snapshots does not exist. |
 | `413` | `{ "error": "too_many_states" }` or `{ "error": "request_too_large" }`: the range has more than 200 snapshots or 1,000,000 bytes. Choose a shorter range. |
 | `429` | `{ "error": "rate_limited" }` |
@@ -305,12 +301,9 @@ Request body:
 
 ### `POST /api/projects/{projectId}/slide/generate`
 
-Makes slides from the **saved** report and saves them as the project's `slide.json`, replacing any earlier slides. There is no request body, and the response has none: show the slides with `GET .../slide/export`.
+Generates slides from the saved report, replacing earlier slides. The request and successful response have no body. Open [the presentation page](#get-slidesprojectid) to preview the result or use [export](#get-apiprojectsprojectidslideexport) to download it.
 
-The model first plans the deck, choosing a layout for each slide, then writes it. Each step is checked, and the problems found are sent back to the model to fix, up to twice per step:
-
-- **Hard problems:** the deck breaks the schema, text does not fit on a slide, or a slide cites a link that is not in the report. A deck that still has them is rejected.
-- **Soft problems:** the layouts are too uniform, such as three slides in a row with the same layout. A deck with only these left is kept.
+The model plans the deck and then writes it. Each step allows two retries. See [checks and retries](../docs/slide-generator.md#checks-and-retries) for rejection criteria.
 
 | Status | Body |
 | --- | --- |
@@ -376,19 +369,7 @@ Response `503` when the Firebase values are missing or wrong, or Firestore canno
 
 ## For the frontend: common tasks
 
-| Task | Call |
-| --- | --- |
-| Show the project list | `GET /api/projects` |
-| Show a project's current state | `GET /api/projects/{projectId}/state`, then render `content` as Markdown |
-| List what was merged in a reporting period | `GET /api/projects/{projectId}/states?from=...&to=...`, then read each `pull_request` |
-| Open one snapshot from the list | `GET /api/projects/{projectId}/states/{eventId}` |
-| Write and save a report for a range | `POST /api/projects/{projectId}/report/generate` |
-| Open a project's saved report | `GET /api/projects/{projectId}/report` |
-| Save the edited report | `PUT /api/projects/{projectId}/report`, only if the text changed |
-| Make slides from the saved report | `POST /api/projects/{projectId}/slide/generate` |
-| Show the slides in the browser | Open `/slides/{projectId}` in a new tab |
-| Download the slides | `GET /api/projects/{projectId}/slide/export?format=zip` or `format=pptx` |
-
+The following examples query a period and then generate a report and slides for a selected range. See the [endpoint table](#endpoints) for all operations.
 ```ts
 const params = new URLSearchParams({
   from: "2026-11-14T00:00:00+08:00",
