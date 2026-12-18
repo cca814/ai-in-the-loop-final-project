@@ -374,3 +374,21 @@ Not addressed here, and still to do: user tests (A2), the prompt test suite on t
 **Who:** Aron.
 
 **Why:** The reviews aimed to keep test data consistent with the schema examples, reduce duplicate dependency declarations and validation logic, and make it clear which URL opens a presentation in the browser.
+
+## 2026-12-18 — Code steward: Brian
+
+**What:** Brian's reviews, recorded by pull request.
+
+**Outcome:**
+
+- [#29](https://github.com/cca814/ai-in-the-loop-final-project/pull/29#discussion_r4728251719): asked Ray to remove leftover lines from both READMEs. Ray removed them.
+- [#50](https://github.com/cca814/ai-in-the-loop-final-project/pull/50#discussion_r4797863628): asked to apply `maxOutputTokens` to every provider. Aron did. One API key and model variable was postponed.
+- [#57](https://github.com/cca814/ai-in-the-loop-final-project/pull/57#discussion_r4859761650): requested changes to set `ai.provider` to `google`. Aron changed it.
+- [#68](https://github.com/cca814/ai-in-the-loop-final-project/pull/68#discussion_r4932965729): asked to merge `docs/slide-generation.md` into `docs/slide-generator.md`. Eddy merged them.
+- [#71](https://github.com/cca814/ai-in-the-loop-final-project/pull/71#discussion_r4925212022): requested changes for one output cap and no thinking. Eddy combined the caps and kept thinking after testing (see 2026-12-15).
+
+Brian also approved #7, #10, #11, #15, #16, #18, #19, #20, #27, #32, #33, #34, #35, #37, #38, #40, #41, #60, #67, #75 and #77.
+
+**Who:** Brian.
+
+**Why:** Steward turns did not rotate as planned, so each review is recorded with a link.
