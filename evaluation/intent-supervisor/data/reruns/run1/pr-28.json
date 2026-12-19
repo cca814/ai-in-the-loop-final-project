@@ -1,0 +1,298 @@
+{
+  "metrics": {
+    "significance_score": 40,
+    "max_level": 2,
+    "significant": false,
+    "threshold_level": 4,
+    "matched_count": 1,
+    "unknown_count": 0,
+    "total_count": 20,
+    "weighted_match_percent": 2.7,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The diff adds an end-to-end API test script (`scripts/api-test.mjs`, 17 tests) and a `test:api` npm script. It changes no server routes, response codes, Blob or Firestore schema, auth check, rendering, or routing config. The only checklist item it touches is C19, because it adds a new local run command with env-file requirements. The other 19 items are not matched by this diff.",
+    "assessments": [
+      {
+        "id": "C1",
+        "status": "not_matched",
+        "reason": "The diff only adds test code and a script entry. It does not touch the Intent Supervisor pipeline or its Stage 2 trigger.",
+        "evidence": []
+      },
+      {
+        "id": "C2",
+        "status": "not_matched",
+        "reason": "No rendering code, Marp/PptxGenJS dependency, or browser-side rendering is changed. The test only calls JSON endpoints.",
+        "evidence": []
+      },
+      {
+        "id": "C3",
+        "status": "not_matched",
+        "reason": "The Project State contract is not changed. The test reads existing example snapshots and asserts current behavior, such as `state_id`, `event_id`, and `base_state_id`, without altering them.",
+        "evidence": []
+      },
+      {
+        "id": "C4",
+        "status": "not_matched",
+        "reason": "No change to project goals, scope, or merge behavior.",
+        "evidence": []
+      },
+      {
+        "id": "C5",
+        "status": "not_matched",
+        "reason": "No change to evaluation thresholds or evaluation_plan content.",
+        "evidence": []
+      },
+      {
+        "id": "C6",
+        "status": "not_matched",
+        "reason": "The test checks existing behavior: a request without the token gets 401, and the test sends `Bearer ${process.env.INGEST_TOKEN}`. The server's bearer check and the unauthenticated report/slide/export endpoints are not changed. The test does need the production token for deployed runs, which is a handling concern noted in unknowns.",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "status": "not_matched",
+        "reason": "No change to dependent-owner search, AI extraction, diff validation, or `git grep` scope.",
+        "evidence": []
+      },
+      {
+        "id": "C8",
+        "status": "not_matched",
+        "reason": "No change to CSP, Marp allowlist, or HTML escaping. The test does not render slides.",
+        "evidence": []
+      },
+      {
+        "id": "C9",
+        "status": "not_matched",
+        "reason": "No change to Blob paths or Firestore `content_path`/`report` fields. The test only asserts API-level fields. The cleanup uses `recursiveDelete` on `projects/${PROJECT}`, which deletes test data only and does not change the schema.",
+        "evidence": []
+      },
+      {
+        "id": "C10",
+        "status": "not_matched",
+        "reason": "No route or response-code change in the server. The test codifies the current endpoint set and codes (201, 200, 400, 401, 404, 409, and the `/reports` routes), so later endpoint changes would break it, but this diff does not change them.",
+        "evidence": []
+      },
+      {
+        "id": "C11",
+        "status": "not_matched",
+        "reason": "No change to Vercel region, Firestore or Blob connection, or deployment workflow. The script only reads env vars and documents `BASE_URL` for the deployed site.",
+        "evidence": []
+      },
+      {
+        "id": "C12",
+        "status": "not_matched",
+        "reason": "No dependency is added, removed, or upgraded in package.json. Only the scripts block changes. The test uses `node:test` and existing firebase-admin imports.",
+        "evidence": []
+      },
+      {
+        "id": "C13",
+        "status": "not_matched",
+        "reason": "No draft schema or provider schema limit is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "status": "not_matched",
+        "reason": "No slide layout set or variety/fit rule is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "status": "not_matched",
+        "reason": "The report input range and 1,000,000-byte limit are not changed. The test does not exercise size limits.",
+        "evidence": []
+      },
+      {
+        "id": "C16",
+        "status": "not_matched",
+        "reason": "The PR template, code steward role, and review requirements are not changed. The PR body is a claim, not diff evidence.",
+        "evidence": []
+      },
+      {
+        "id": "C17",
+        "status": "not_matched",
+        "reason": "No `routing` configuration defaults or owner-resolution logic are changed.",
+        "evidence": []
+      },
+      {
+        "id": "C18",
+        "status": "not_matched",
+        "reason": "The time-zone and URL rules are not changed. The test uses `+08:00` timestamps in a `from`/`to` query, which exercises the existing behavior, but it does not alter that behavior.",
+        "evidence": []
+      },
+      {
+        "id": "C19",
+        "status": "matched",
+        "reason": "The diff adds a new documented local run command, `npm run test:api`, which loads `.env.local` via `--env-file` and runs the script. Contributors now need `.env.local` with Firebase values, and `INGEST_TOKEN` for deployed runs. The count in the script's comments is 17 tests, but the checklist expects 18 checks, so the documented expectation is inconsistent with this file.",
+        "evidence": [
+          {
+            "path": "slide-generator/package.json",
+            "quote": "    \"test:api\": \"node --env-file=.env.local scripts/api-test.mjs\""
+          },
+          {
+            "path": "slide-generator/scripts/api-test.mjs",
+            "quote": "//   npm run test:api"
+          }
+        ]
+      },
+      {
+        "id": "C20",
+        "status": "not_matched",
+        "reason": "No README wording or file references are changed.",
+        "evidence": []
+      }
+    ],
+    "unknowns": [
+      "The test count is 17 in the file, the PR body says 17, and the checklist expects 18 checks. The checklist's expected count and the PR's count disagree, so the documented expectation may need updating.",
+      "The test reads `../schemas/examples/gh-run-1001.json` through `gh-run-1003.json`. Those files are not in this diff and come from PR #19 or earlier. Their contents and the schema they must satisfy were not verified.",
+      "The server behavior the tests assert (status codes, 409 on stale base, 422/400 error shapes, `/api/health` returning `{ ok: true, firestore: true }`, `/reports` id regex) is not in the diff and was not verified against the server code.",
+      "Risk: the test writes to the same Firestore database as production. Cleanup runs only in an `after` hook, so Ctrl+C or a crash leaves a project behind. The script's `after` hook uses `recursiveDelete` on `projects/${PROJECT}`, which is scoped to the test project.",
+      "Risk: deployed runs with `BASE_URL` require the production `INGEST_TOKEN`. The script puts this token in a bearer header and reads it from `.env.local`. Handling and sharing of this secret are outside the diff.",
+      "`node --env-file` requires a recent Node version. The required Node version is not stated in the diff.",
+      "The PR body says `npx eslint scripts/api-test.mjs` passes and that a teammate still needs to run the tests (#22 acceptance). Those are claims, not verified by this diff.",
+      "Changes outside checklist scope: the new test file has no changes to production routes, schemas, or rendering. The PR body references a README in the `CP2` PR and a dependency on #19, neither of which is in this diff."
+    ]
+  },
+  "base": "5e452a74eea601a09c217fe2167b67719343ebdb",
+  "head": "151b63f1287c6d94d537affe2c6ed16d72ad92f6",
+  "merge_base": "5e452a74eea601a09c217fe2167b67719343ebdb",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [],
+  "dependency_keys": [
+    {
+      "key": "test:api",
+      "kind": "config",
+      "path": "slide-generator/package.json",
+      "why": "Documentation, contributor workflows, and CI may reference the `npm run test:api` command by name."
+    },
+    {
+      "key": "INGEST_TOKEN",
+      "kind": "config",
+      "path": "slide-generator/scripts/api-test.mjs",
+      "why": "The test depends on the `INGEST_TOKEN` environment variable name and the production secret used for deployed runs."
+    }
+  ],
+  "dependency_key_notes": []
+}

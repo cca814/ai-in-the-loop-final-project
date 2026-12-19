@@ -2,8 +2,8 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { generateText, Output, type LanguageModel } from "ai";
-import type { AIProvider } from "./type";
-import { AIConfigurationError } from "./errors";
+import type { AIProvider } from "./type.ts";
+import { AIConfigurationError } from "./errors.ts";
 
 let client: AIProvider | undefined;
 

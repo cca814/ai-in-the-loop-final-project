@@ -1,0 +1,307 @@
+{
+  "metrics": {
+    "significance_score": 80,
+    "max_level": 4,
+    "significant": true,
+    "threshold_level": 4,
+    "matched_count": 3,
+    "unknown_count": 0,
+    "total_count": 20,
+    "weighted_match_percent": 9.46,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The PR moves the report workspace from /reports to the site root, deletes unused Next.js template images, moves API tests from scripts/ to tests/, updates import paths and package.json, retitles the site, and updates docs. The diff directly supports the file moves, deletions, import/path changes and title change. The checklist is about design/architecture/security/data items; most are not touched by this PR (no change to the Intent Supervisor, rendering pair, Project State contract, INGEST_TOKEN, Blob paths, endpoint set, Vercel region, dependencies, draft schema, layouts, input limits, steward/review rules, routing defaults, or time/encoding rules). The one item that is partially engaged is C10: the public route surface changes (/reports removed, now 404 per the PR body), though the /api/reports/* endpoints are not shown changed in the diff. Documentation items (C20, C19 test path/command) are partially touched. Note the PR body claims /reports returns 404 and the diff does not include a redirect, which is consistent.",
+    "assessments": [
+      {
+        "id": "C1",
+        "reason": "No change to the Intent Supervisor pipeline or Stage 2 trigger in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C2",
+        "reason": "No change to report/slide rendering or the Marp/PptxGenJS pair in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C3",
+        "reason": "No change to the Project State contract, snapshot timing, or Stage 1 outputs in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C4",
+        "reason": "No change to stated goal or scope; the PR only relocates a UI page and tests.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C5",
+        "reason": "No change to the evidence threshold or evaluation plan in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C6",
+        "reason": "No change to INGEST_TOKEN checks or to authentication on report/slide/export endpoints in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "reason": "No change to dependent-owner search or untrusted-diff handling in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C8",
+        "reason": "No change to CSP, Marp allowlist or HTML escaping in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C9",
+        "reason": "No change to Blob path scheme or Firestore content_path/report fields in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C10",
+        "reason": "The page route moves from /reports to /, so the /reports public route is removed; the diff deletes app/reports/page.tsx and replaces app/page.tsx with the workspace. The /api/reports/* endpoints are not shown changed in this diff.",
+        "status": "matched",
+        "evidence": [
+          {
+            "path": "slide-generator/app/reports/page.tsx",
+            "quote": "export default function ReportsPage() {"
+          },
+          {
+            "path": "slide-generator/app/page.tsx",
+            "quote": "export default function ReportsPage() {"
+          }
+        ]
+      },
+      {
+        "id": "C11",
+        "reason": "No change to Vercel region, connections or deployment workflow in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C12",
+        "reason": "No change to package dependencies in the diff; only the test:api script path changed in package.json.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C13",
+        "reason": "No change to draft schema or provider schema limits in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "reason": "No change to slide layouts or variety/fit rules in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "reason": "No change to report input range or the 1,000,000-byte limit in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C16",
+        "reason": "No change to the steward role or PR template review requirements in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C17",
+        "reason": "No change to routing configuration defaults or owner resolution in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C18",
+        "reason": "No change to time zone or URL-encoding rules in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C19",
+        "reason": "The test:api command and documented script path change from scripts/api-test.mjs to tests/api-test.mjs, which alters local setup/testing instructions.",
+        "status": "matched",
+        "evidence": [
+          {
+            "path": "slide-generator/package.json",
+            "quote": "    \"test:api\": \"node --env-file=.env.local tests/api-test.mjs\""
+          },
+          {
+            "path": "slide-generator/README.md",
+            "quote": "[`tests/api-test.mjs`](tests/api-test.mjs) runs 17 checks through the whole flow: submitting snapshots (including a resubmission, an out-of-order snapshot and invalid ones), listing and reading them, and saving, listing, overwriting and opening a report. Each run uses a new project, `api-test-<time>`, and deletes it from Firestore when it finishes. Expected result: `pass 17`, `fail 0`."
+          }
+        ]
+      },
+      {
+        "id": "C20",
+        "reason": "The PR updates README/doc file references and paths, which is documentation maintenance; no behavior change is in the docs themselves beyond the moved routes and paths.",
+        "status": "matched",
+        "evidence": [
+          {
+            "path": "docs/slide-generator.md",
+            "quote": "Open the site root (`/`) after following [setup](../slide-generator/README.md). Select a project and click **Load project** to fetch its current State through `/api/projects/{projectId}/state`. The page supports report generation, manual Markdown editing, synchronized preview and Markdown downloads."
+          }
+        ]
+      }
+    ],
+    "unknowns": [
+      "The PR body states that /reports now returns 404 and that no redirect was added, but no next.config.ts change appears in the diff, so the 404 behavior is asserted rather than shown in the diff.",
+      "The diff moves app/reports/* files and changes app/layout.tsx title/description and deletes public template SVGs; the PR claims these SVGs are unused, which the diff cannot verify.",
+      "The API route handlers under app/api/reports/* are referenced in docs but not included in this diff, so whether their paths or responses changed cannot be confirmed.",
+      "The checklist item C10 mentions removal of /api/reports/* endpoints; the PR does not remove them, so only the /reports page route change is evidenced.",
+      "Changes to the .github workflows, Firestore, Blob, or Gemini connections are not in the diff and cannot be assessed."
+    ]
+  },
+  "base": "62bcde39fa5ab14bb964be34142d858f0fefaded",
+  "head": "2a8e041a8939e6feeb3459fbac24c224c3bf70f8",
+  "merge_base": "62bcde39fa5ab14bb964be34142d858f0fefaded",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [],
+  "dependency_keys": [
+    {
+      "key": "app/api-client.mjs",
+      "kind": "other",
+      "path": "slide-generator/tests/api-client.test.mjs",
+      "why": "The module moved from app/reports/api-client.mjs to app/api-client.mjs; other importers (connected-workspace.tsx, tests) must use the new path."
+    }
+  ],
+  "dependency_key_notes": [
+    "Dependency key 'app/reports/page.tsx' ignored: not found in a quoted diff excerpt.",
+    "Dependency key 'workspace-types' ignored: not found in a quoted diff excerpt.",
+    "Dependency key 'scripts/api-test.mjs' ignored: not found in a quoted diff excerpt."
+  ]
+}

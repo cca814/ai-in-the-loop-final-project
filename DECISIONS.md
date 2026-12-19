@@ -360,6 +360,20 @@ Not addressed here, and still to do: user tests (A2), the prompt test suite on t
 
 **Why:** Every member serves as code steward at least twice, and this is Ray's second time.
 
+## 2026-12-16 — How we evaluate the final version
+
+**What:** Added `evaluation/` with three parts, one per question in the CP3 evaluation section:
+
+- `intent-supervisor/`: Stage 1's detection rate against human labels, and its consistency when it judges the same PR twice.
+- `user-feedback/`: people outside the team use the tool for a real task and write what helped and where they got stuck.
+- `prompt-tests/`: a new prompt test suite for the final version, for report generation, slide generation and Stage 1.
+
+**Outcome:** The consistency run is done: 31 of 35 PRs got the same reviewer decision twice, and no PR went from Yes to No. All four of us labelled the 35 PRs. Against the majority answer (28 PRs; the 7 two-to-two splits are left out), the rerun asked for a reviewer on all 15 PRs that needed one, with 4 false alarms; the bot's own comments, from four setups, caught 11 of 15. The raters agreed with each other on 60% to 77% of PRs (Cohen's kappa 0.20 to 0.54). Prompt tests: 9 of 10 Slide Generator cases and 4 of 5 Stage 1 cases pass. The first user feedback session, on 2026-12-18, could not load any project on the site, so no report was made; the engineer found the review useful but wanted the decision before the scores. In the second session, on 2026-12-19, both tasks were finished: a PM update and an engineering handoff, exported as an 11-slide PPTX. The PM report stayed too technical after asking for plain English, and an earlier deck could not be exported. `lib/ai/index.ts` now imports its modules with their `.ts` extension, so the prompt tests can use the app's own AI client outside Next.js.
+
+**Who:** Eddy, with Claude Code (Claude Opus 5.5).
+
+**Why:** These follow the two criteria in [evaluation_plan.md](evaluation_plan.md): detecting significant changes, and the time to report progress. Each person labels a PR only `yes` or `no` (needs a reviewer), not a Level from 1 to 5. That is the decision the workflow acts on, and it takes about 30 minutes for 35 PRs. Rejected: four people labelling a Level each, which would show whether the AI's Level is right but would take each of us far longer. The CP2 prompt test suite tested the `report-agent` that #62 removed, so it was rewritten for the code on `main`. We first planned a timed user test, the same update by hand and with the tool, but replaced it with written feedback from each person: it shows where people get stuck, which a time cannot. Rejected: the timed comparison, so CP1's second criterion, the time to report progress, has no measurement; the only figure is the session 02 tester's own estimate, several hours by hand against one or two minutes to generate.
+
 ## 2026-12-17 — Code steward: Aron
 
 **What:** Aron reviewed four Slide Generator pull requests covering API tests, dependency management, the report editor and slide delivery.

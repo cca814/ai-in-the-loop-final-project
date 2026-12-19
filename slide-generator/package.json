@@ -15,6 +15,7 @@
     "schema": "node scripts/generate-slide-schema.ts",
     "theme:tokens": "node scripts/extract-theme-tokens.ts",
     "visual:diff": "node scripts/visual-diff.ts",
+    "prompt:test": "node --env-file-if-exists=.env.local scripts/prompt-tests.ts",
     "fonts": "node scripts/copy-fonts.ts"
   },
   "dependencies": {

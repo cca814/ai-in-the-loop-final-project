@@ -1,0 +1,286 @@
+{
+  "metrics": {
+    "significance_score": 0,
+    "max_level": 0,
+    "significant": false,
+    "threshold_level": 4,
+    "matched_count": 0,
+    "unknown_count": 1,
+    "total_count": 20,
+    "weighted_match_percent": 0.0,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The diff changes only three documentation files, replacing the production Vercel URL (`slide-generator-delta.vercel.app`) with a custom domain. The base URL in API.md and the production and health-check links in the Slide Generator README now point to `ai-in-the-loop-final.aronchiang.com`, and the root README's production link moves to `/reports`. No code, schema, route handler, Blob path, Firestore field, auth, rendering, routing, or workflow changes appear in the supplied diff. Most checklist items are therefore not matched. The change is a documentation URL update that could still affect callers and readers who use the documented endpoints, so the impact is noted under unknowns.",
+    "assessments": [
+      {
+        "id": "C1",
+        "status": "not_matched",
+        "reason": "No change to the Intent Supervisor pipeline or Stage 2 trigger model appears in the diff, which touches only URL strings in three documentation files.",
+        "evidence": []
+      },
+      {
+        "id": "C2",
+        "status": "not_matched",
+        "reason": "No change to report or slide rendering, Marp, or PptxGenJS appears in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C3",
+        "status": "not_matched",
+        "reason": "The Project State contract and snapshot timing are not changed. API.md only changes the base URL line.",
+        "evidence": []
+      },
+      {
+        "id": "C4",
+        "status": "not_matched",
+        "reason": "No stated goal, scope, or project boundary is changed in the supplied diff.",
+        "evidence": []
+      },
+      {
+        "id": "C5",
+        "status": "not_matched",
+        "reason": "No evaluation threshold or evidence requirement is changed in the supplied diff.",
+        "evidence": []
+      },
+      {
+        "id": "C6",
+        "status": "not_matched",
+        "reason": "The INGEST_TOKEN check and endpoint authentication are not changed. Only documented base URLs change.",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "status": "not_matched",
+        "reason": "No dependent-owner search, git grep scope, or AI extraction handling of diff content is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C8",
+        "status": "not_matched",
+        "reason": "No Content Security Policy, Marp allowlist, or HTML escaping change is present.",
+        "evidence": []
+      },
+      {
+        "id": "C9",
+        "status": "not_matched",
+        "reason": "No Blob path scheme or Firestore content_path/report field change is present.",
+        "evidence": []
+      },
+      {
+        "id": "C10",
+        "status": "not_matched",
+        "reason": "The endpoint set and response codes are not changed. The diff changes the documented base URL, which is a client-facing contract, but that is reported under unknowns rather than as an endpoint-set change.",
+        "evidence": []
+      },
+      {
+        "id": "C11",
+        "status": "not_matched",
+        "reason": "The diff changes documented production URLs only. It does not alter the Vercel region, the Firestore or Blob connection, or deployment workflow secrets or triggers.",
+        "evidence": []
+      },
+      {
+        "id": "C12",
+        "status": "not_matched",
+        "reason": "No dependency additions, removals, or upgrades appear in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C13",
+        "status": "not_matched",
+        "reason": "No draft schema or provider schema limit change is present.",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "status": "not_matched",
+        "reason": "No slide layout set or variety/fit rule change is present.",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "status": "not_matched",
+        "reason": "The report input range and 1,000,000-byte limit are not changed.",
+        "evidence": []
+      },
+      {
+        "id": "C16",
+        "status": "not_matched",
+        "reason": "No code steward role or PR template review requirement change is present.",
+        "evidence": []
+      },
+      {
+        "id": "C17",
+        "status": "not_matched",
+        "reason": "No routing defaults or owner resolution change is present.",
+        "evidence": []
+      },
+      {
+        "id": "C18",
+        "status": "not_matched",
+        "reason": "The time zone, URL-encoding rules, and snapshot timestamp rules are not changed.",
+        "evidence": []
+      },
+      {
+        "id": "C19",
+        "status": "not_matched",
+        "reason": "Local setup steps, required environment variables, and the test:api expectations are not changed. The local development base URL is untouched.",
+        "evidence": []
+      },
+      {
+        "id": "C20",
+        "status": "unknown",
+        "reason": "The change is a documentation URL update in the root README's Slide Generator section, not a quick start wording or file reference change. The local run instructions are unchanged. Whether a changed production link counts as this documentation-maintenance item cannot be settled from the diff.",
+        "evidence": [
+          {
+            "path": "README.md",
+            "quote": "Production: <https://ai-in-the-loop-final.aronchiang.com/reports>"
+          }
+        ]
+      }
+    ],
+    "unknowns": [
+      "The production base URL changes from the Vercel host to a custom domain with a `/reports` path prefix. Clients that call the documented endpoints must now use the new base, and the old host is no longer documented.",
+      "The health-check URL in slide-generator/README.md is `https://ai-in-the-loop-final.aronchiang.com/api/health`, which omits the `/reports` prefix used for the production base URL. Whether the custom domain serves the API at the root or under `/reports` is not verifiable from the diff.",
+      "The PR body says the change is needed because of problems with Vercel, but the diff does not show the cause, the hosting configuration, DNS, or any routing or proxy rewrite that makes the new domain serve the app.",
+      "The supplied diff does not show whether the new domain is live, reachable, or serves the same endpoints and response codes as the old Vercel host. These claims cannot be verified from the diff.",
+      "Other documents that mention `slide-generator-delta.vercel.app` may still reference the old host. Only the three changed files were supplied, so a repository-wide search is outside the supplied evidence.",
+      "The checklist mentions a Vercel-only constraint and a Tokyo (`hnd1`) region decision. The diff does not show whether the move away from the Vercel host changes region or deployment, so Operations items C11 and the Vercel-related constraints remain unverified."
+    ]
+  },
+  "base": "28b1dbeffe71b1a4c8e2ad8c36912114ac21b016",
+  "head": "b858dc005715e289edb5986bac549d9310a0c658",
+  "merge_base": "28b1dbeffe71b1a4c8e2ad8c36912114ac21b016",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [],
+  "dependency_keys": [
+    {
+      "key": "https://ai-in-the-loop-final.aronchiang.com/reports",
+      "kind": "config",
+      "path": "slide-generator/API.md",
+      "why": "API clients, scripts, and the Intent Supervisor's Project State upload may read this base URL to reach the report and slide endpoints."
+    }
+  ],
+  "dependency_key_notes": []
+}

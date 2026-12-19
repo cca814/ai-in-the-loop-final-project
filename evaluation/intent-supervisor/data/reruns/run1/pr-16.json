@@ -1,0 +1,365 @@
+{
+  "metrics": {
+    "significance_score": 80,
+    "max_level": 4,
+    "significant": true,
+    "threshold_level": 4,
+    "matched_count": 1,
+    "unknown_count": 1,
+    "total_count": 20,
+    "weighted_match_percent": 5.41,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The diff adds a PR-level AI significant-change detector (workflow plus Python script), wires it into the checklist-generator workflow, and adds __pycache__ to .gitignore. It does not touch the Intent Supervisor pipeline or Stage 2 routing, the slide generator (rendering, API, Blob/Firestore, Project State schema, endpoints, auth), or the PR template. Most checklist items have no supporting diff evidence and are not_matched. One item matches literally: the script adds provider model defaults for Claude and Gemini, although these belong to the new detector, not the slide generator's dependencies. The new workflow's secrets and triggers are noted as unknown for the deployment-workflow item.",
+    "assessments": [
+      {
+        "id": "C1",
+        "status": "not_matched",
+        "reason": "The checklist-generator workflow gains a detect_significant_changes job after first_stage, but no Stage 1/Stage 2 Intent Supervisor routing, reviewer request, or trigger timing is changed in the diff. The new job is a separate analysis that does not replace the pipeline.",
+        "evidence": [
+          {
+            "path": ".github/workflows/significant-change-checklist-generator.yaml",
+            "quote": "  detect_significant_changes:"
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "status": "not_matched",
+        "reason": "No slide or report rendering code, Marp, or PptxGenJS is touched. The only rendering added is Markdown report generation for the PR comment.",
+        "evidence": []
+      },
+      {
+        "id": "C3",
+        "status": "not_matched",
+        "reason": "No Project State JSON contract, snapshot timing, or uploader is changed. The detector reads an already-generated checklist artifact.",
+        "evidence": []
+      },
+      {
+        "id": "C4",
+        "status": "not_matched",
+        "reason": "The new report states it is an AI assessment requiring human review and the workflow posts a comment without blocking merges. This does not change the stated PR-only or human-decision scope of the Intent Supervisor design, and no automatic-merge or blocking logic is added.",
+        "evidence": [
+          {
+            "path": "scripts/significant_change_detector.py",
+            "quote": "_AI assessment; human review required._"
+          }
+        ]
+      },
+      {
+        "id": "C5",
+        "status": "not_matched",
+        "reason": "The script adds its own significance threshold (--significant-level default 4) for the new detector. It does not alter the evaluation plan's Level 5 detection-rate expectation.",
+        "evidence": [
+          {
+            "path": "scripts/significant_change_detector.py",
+            "quote": "    parser.add_argument(\"--significant-level\", type=int, choices=range(1, 6), default=4)"
+          }
+        ]
+      },
+      {
+        "id": "C6",
+        "status": "not_matched",
+        "reason": "No INGEST_TOKEN check, slide-generator endpoint, or report/export authentication is changed. The new workflow handles GitHub and provider API keys only.",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "status": "not_matched",
+        "reason": "The Intent Supervisor's dependent-owner search, git grep scope, and extraction step are not modified. The new detector has its own quote validation, which is a separate component and not the checklist item's subject.",
+        "evidence": []
+      },
+      {
+        "id": "C8",
+        "status": "not_matched",
+        "reason": "No Content Security Policy, Marp allowlist, or slide HTML rendering is changed. The new cell() helper escapes HTML only for the PR Markdown report, not for served slide pages.",
+        "evidence": []
+      },
+      {
+        "id": "C9",
+        "status": "not_matched",
+        "reason": "No Blob path scheme, states/ or reports/ path, Firestore content_path, or report field is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C10",
+        "status": "not_matched",
+        "reason": "No slide-generator API routes, response codes, or editor calls are changed.",
+        "evidence": []
+      },
+      {
+        "id": "C11",
+        "status": "unknown",
+        "reason": "The new significant-change-detector workflow declares secrets (GEMINI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY) and pull_request-based triggers via workflow_call. The checklist item refers to deployment workflows, Vercel region, and Firestore/Blob connections, none of which appear in the diff. Whether the new CI secrets fall within the item's scope cannot be determined from the supplied evidence.",
+        "evidence": [
+          {
+            "path": ".github/workflows/significant-change-detector.yaml",
+            "quote": "      GEMINI_API_KEY:"
+          }
+        ]
+      },
+      {
+        "id": "C12",
+        "status": "matched",
+        "reason": "The script adds provider model identifiers for Anthropic (Claude) and Gemini as defaults, which are changes to provider models used by Claude and Gemini. These belong to the new detector, not to the slide generator's marp-core or PptxGenJS dependencies, and no theme:tokens re-run is indicated. Downstream effect is limited to the detector's model choice.",
+        "evidence": [
+          {
+            "path": "scripts/significant_change_detector.py",
+            "quote": "    \"anthropic\": \"claude-sonnet-4-20250514\","
+          }
+        ]
+      },
+      {
+        "id": "C13",
+        "status": "not_matched",
+        "reason": "No slide-generation draft schema or provider schema limit is changed. The detector's JSON output schema is defined in prose instructions, not in the slide generator.",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "status": "not_matched",
+        "reason": "No slide layout set, variety rules, or fit checks are changed.",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "status": "not_matched",
+        "reason": "The 1,000,000-byte report input limit and range reads of the slide-generator API are not changed. The detector uses its own MAX_DIFF_CHARS of 120000 and a 16000-character body cap, which are separate limits for a different component.",
+        "evidence": [
+          {
+            "path": "scripts/significant_change_detector.py",
+            "quote": "MAX_DIFF_CHARS = 120000"
+          }
+        ]
+      },
+      {
+        "id": "C16",
+        "status": "not_matched",
+        "reason": "The code steward role and .github/PULL_REQUEST_TEMPLATE.md review requirements are not changed. The diff does not modify the PR template.",
+        "evidence": []
+      },
+      {
+        "id": "C17",
+        "status": "not_matched",
+        "reason": "The routing defaults (reviewer_min_level 4, block_min_level 5) and owner resolution are not changed. The new detector's significance threshold of 4 is an unrelated default in a different script.",
+        "evidence": []
+      },
+      {
+        "id": "C18",
+        "status": "not_matched",
+        "reason": "The only URL-encoding added is quote() applied to a Gemini model ID in the request path. No query-parameter, time zone, or snapshot timestamp rule is changed.",
+        "evidence": [
+          {
+            "path": "scripts/significant_change_detector.py",
+            "quote": "        model_id = quote(model.removeprefix(\"models/\"), safe=\"\")"
+          }
+        ]
+      },
+      {
+        "id": "C19",
+        "status": "not_matched",
+        "reason": "No slide-generator README setup steps, npm run test:api expectations, or environment variable documentation are changed. The .gitignore change only adds __pycache__/.",
+        "evidence": [
+          {
+            "path": ".gitignore",
+            "quote": "__pycache__/"
+          }
+        ]
+      },
+      {
+        "id": "C20",
+        "status": "not_matched",
+        "reason": "The README quick start and file references are not changed.",
+        "evidence": []
+      }
+    ],
+    "unknowns": [
+      "Binary contents were not reviewed (per supplied limitations).",
+      "The new detector's quote validation and dependent-owner logic are separate from the Intent Supervisor's dependent-owner search. Changes in the Intent Supervisor's own scripts were not supplied.",
+      "The new detect_significant_changes job runs after first_stage on pull_request events. Its effect on the checklist-generator's concurrency and artifact flow is outside the checklist items.",
+      "The new detector script's report format, PR comment marker, and 55000-byte truncation are outside checklist scope.",
+      "The detector's pinned model defaults (gpt-4.1-mini, claude-sonnet-4-20250514, gemini-3.5-flash-lite) are not verified against provider availability in the supplied evidence.",
+      "No tests or test results for the new script or workflow were supplied, and none are claimed."
+    ]
+  },
+  "base": "cf4395566f37006424bc414b5a55728a7c85cbdd",
+  "head": "fc6b8a928fbe2d70e8187ea28473ca240944195c",
+  "merge_base": "cf4395566f37006424bc414b5a55728a7c85cbdd",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [
+    "Binary contents were not reviewed."
+  ],
+  "dependency_keys": [
+    {
+      "key": "checklist-sha",
+      "kind": "config",
+      "path": ".github/workflows/significant-change-checklist-generator.yaml",
+      "why": "Output consumed by the detector job via needs.first_stage.outputs.checklist-sha; renaming it breaks the reusable call."
+    },
+    {
+      "key": "detect_significant_changes",
+      "kind": "other",
+      "path": ".github/workflows/significant-change-checklist-generator.yaml",
+      "why": "Job name is referenced by needs or status checks and may be used in branch protection."
+    },
+    {
+      "key": "significant_change_detector.py",
+      "kind": "other",
+      "path": ".github/workflows/significant-change-detector.yaml",
+      "why": "The workflow depends on this script path and its CLI flags; moving or renaming it breaks CI."
+    },
+    {
+      "key": "--significant-level",
+      "kind": "other",
+      "path": "scripts/significant_change_detector.py",
+      "why": "CLI flag that sets the significance threshold; callers and the workflow may depend on its default."
+    },
+    {
+      "key": "DEFAULT_MODELS",
+      "kind": "constant",
+      "path": "scripts/significant_change_detector.py",
+      "why": "Provider-to-model mapping used by main() and any code that imports it; changing keys breaks provider selection."
+    },
+    {
+      "key": "analyze_pr",
+      "kind": "function",
+      "path": "scripts/significant_change_detector.py",
+      "why": "Provider call and JSON parsing entry point; other scripts or tests may import it."
+    },
+    {
+      "key": "validate_assessment",
+      "kind": "function",
+      "path": "scripts/significant_change_detector.py",
+      "why": "Enforces evidence and checklist-coverage rules; callers rely on its validation contract."
+    },
+    {
+      "key": "GEMINI_API_KEY",
+      "kind": "config",
+      "path": ".github/workflows/significant-change-detector.yaml",
+      "why": "Secret name read by the provider selection step and the script; renaming requires repository secret changes."
+    }
+  ],
+  "dependency_key_notes": []
+}

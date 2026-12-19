@@ -115,6 +115,7 @@ Run `npm test` for offline unit tests. See [TESTING.md](TESTING.md) for coverage
 | `npm run schema` | Generates `schemas/slide.schema.json` from `lib/deck/schema.ts` |
 | `npm run theme:tokens` | Measures Marp's uncover theme in Chromium for the PPTX renderer |
 | `npm run visual:diff` | Compares the web slides with the PPTX, slide by slide |
+| `npm run prompt:test` | Runs the prompt test suite against the model in `.env.local`; see [evaluation/prompt-tests](../evaluation/prompt-tests/README.md). It calls the paid model |
 | `npm run fonts` | Copies the Noto Sans TC files to `public/fonts`; `npm run dev` and `npm run build` run it first |
 
 ## Deployment

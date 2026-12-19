@@ -1,0 +1,361 @@
+{
+  "metrics": {
+    "significance_score": 40,
+    "max_level": 2,
+    "significant": null,
+    "threshold_level": 4,
+    "matched_count": 2,
+    "unknown_count": 3,
+    "total_count": 20,
+    "weighted_match_percent": 4.05,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The PR adds a client-side report editor frontend (Markdown edit/preview/split, downloads, disabled backend-dependent controls) plus docs and DECISIONS entry. No backend, auth, Firestore, Blob, render-pipeline, model, or Project State contract changes are present, so most checklist items are not matched. The PR does add dependencies (react-markdown, remark-gfm) and new public-facing page behavior, which relate only loosely to items. Several items are unknown because the diff is limited to the frontend.",
+    "assessments": [
+      {
+        "id": "C1",
+        "reason": "No Intent Supervisor pipeline or Stage 2 trigger code/docs are changed in this PR.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C2",
+        "reason": "No change to server-side rendering or to marp-core/PptxGenJS. The page only adds an editor and disabled export controls that depend on future adapters; export remains unconnected.",
+        "status": "not_matched",
+        "evidence": [
+          {
+            "path": "slide-generator/app/reports/workspace.tsx",
+            "quote": "Presentation exports are not connected yet."
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "reason": "No Project State contract change is in the diff; the frontend only reuses the ProjectState type via a type-only import from lib/project-state.",
+        "status": "not_matched",
+        "evidence": [
+          {
+            "path": "slide-generator/app/reports/workspace-types.ts",
+            "quote": "import type { ProjectState } from '../../lib/project-state';"
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "reason": "The stated scope is frontend-only and backend integration is deferred; no change to project goal, PR-only analysis, or no-automatic-merge boundaries is present.",
+        "status": "not_matched",
+        "evidence": [
+          {
+            "path": "DECISIONS.md",
+            "quote": "Deliver two PRs: the frontend first, followed by backend API integration."
+          }
+        ]
+      },
+      {
+        "id": "C5",
+        "reason": "The evidence-threshold description in evaluation_plan.md is not touched.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C6",
+        "reason": "No INGEST_TOKEN check or endpoint authentication is changed in the supplied diff; the new page calls no API.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "reason": "No dependent-owner search or AI extraction code is changed.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C8",
+        "reason": "The PR adds react-markdown with skipHtml, which affects how user-entered Markdown is rendered in the browser (a CSP-adjacent concern for report content), but no CSP, Marp allowlist, or server-side slide escaping is changed. The preview renders user Markdown, not model output, so this is at most partially relevant.",
+        "status": "unknown",
+        "evidence": [
+          {
+            "path": "slide-generator/app/reports/markdown-editor.tsx",
+            "quote": "<Markdown remarkPlugins={[remarkGfm]} skipHtml components={{"
+          }
+        ]
+      },
+      {
+        "id": "C9",
+        "reason": "No Blob path scheme or Firestore content_path/report field change is present.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C10",
+        "reason": "The PR adds a new /reports page and declares adapter types but does not remove or alter any /api/reports/* route or response code. The README in slide-generator notes the existing editor's future switch, but the diff does not change API callers.",
+        "status": "not_matched",
+        "evidence": [
+          {
+            "path": "slide-generator/app/reports/workspace-types.ts",
+            "quote": "// Supplied by a client-side API adapter in the integration PR."
+          }
+        ]
+      },
+      {
+        "id": "C11",
+        "reason": "No Vercel region, Firestore/Blob connection, or deployment workflow change is in the diff.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C12",
+        "reason": "The diff adds react-markdown 10.1.0 and remark-gfm 4.0.1 to package.json and package-lock.json. This is a dependency change to frontend libraries, not marp-core or PptxGenJS, and does not touch the provider model. The checklist item names specific renderers and models, so only a partial match.",
+        "status": "unknown",
+        "evidence": [
+          {
+            "path": "slide-generator/package.json",
+            "quote": "\"react-markdown\": \"10.1.0\","
+          }
+        ]
+      },
+      {
+        "id": "C13",
+        "reason": "No draft schema or provider schema limits used in slide generation are changed.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "reason": "No slide layout set or variety/fit rules are changed.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "reason": "The report brief has a 4000-character maxLength in the UI, but no API input range, the 1,000,000-byte limit, or server-side range reads are changed. The UI limit is new user-facing behavior but not the checklist's range limit.",
+        "status": "unknown",
+        "evidence": [
+          {
+            "path": "slide-generator/app/reports/workspace.tsx",
+            "quote": "<textarea id=\"report-brief\" rows={4} maxLength={4000}"
+          }
+        ]
+      },
+      {
+        "id": "C16",
+        "reason": "No code steward assignment or PR template review requirement is changed; the DECISIONS.md entry records a steward handover line only as part of the new 2026-11-28 decision, which is unrelated to the steward rotation items. The PR body's AI-assistance section is not a template change.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C17",
+        "reason": "No routing configuration default, reviewer_min_level, block_min_level, or owner resolution code is changed.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C18",
+        "reason": "No time zone or URL-encoding rule for query parameters or snapshot timestamps is changed.",
+        "status": "not_matched",
+        "evidence": []
+      },
+      {
+        "id": "C19",
+        "reason": "The README and slide-generator README are updated with setup and check instructions (npm ci, npm run dev, tsc and eslint commands). They do not change required environment variables or the npm run test:api expectations.",
+        "status": "matched",
+        "evidence": [
+          {
+            "path": "slide-generator/README.md",
+            "quote": "From `slide-generator`:"
+          }
+        ]
+      },
+      {
+        "id": "C20",
+        "reason": "The README and slide-generator README wording change includes a new Report frontend section and quick-start walkthrough; this is documentation change, and it adds new setup and usage text rather than only rewording existing quick-start text.",
+        "status": "matched",
+        "evidence": [
+          {
+            "path": "README.md",
+            "quote": "## Report frontend"
+          }
+        ]
+      }
+    ],
+    "unknowns": [
+      "The PR's DECISIONS.md entry changes the Slide Generator scope to exclude public GitHub repo loading and to support only Gemini on the backend. This is an architecture-adjacent scope decision that the checklist's C1 and C2 do not directly cover.",
+      "The PR says it removes other provider implementations and settings in the future backend PR; this is not in this diff.",
+      "No tests were added and no automated test suite was run; the PR body states TypeScript, ESLint, and manual Chromium checks passed.",
+      "The PR body says the frontend stores edits only in page memory; localStorage is used for recent project IDs only, which is a browser-local data behavior not covered by checklist items.",
+      "Changed files also include the frontend page routing and new React components, which are outside the checklist scope."
+    ]
+  },
+  "base": "a04e93aa5ab5bc204abcfe8f36ad3c45405c9801",
+  "head": "e660570c1e8f96f57380c5bcf8e305b825a7fe10",
+  "merge_base": "a04e93aa5ab5bc204abcfe8f36ad3c45405c9801",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [],
+  "dependency_keys": [
+    {
+      "key": "ProjectState",
+      "kind": "type",
+      "path": "slide-generator/app/reports/workspace-types.ts",
+      "why": "The frontend depends on the shared ProjectState type; changes to lib/project-state affect this page."
+    },
+    {
+      "key": "WorkspaceActions",
+      "kind": "type",
+      "path": "slide-generator/app/reports/workspace-types.ts",
+      "why": "The future backend adapter and the page depend on this callback contract."
+    },
+    {
+      "key": "WorkspaceActionError",
+      "kind": "class",
+      "path": "slide-generator/app/reports/workspace-types.ts",
+      "why": "Adapters must throw this class for known failures; the page checks instanceof against it."
+    },
+    {
+      "key": "ReportWorkspace",
+      "kind": "function",
+      "path": "slide-generator/app/reports/workspace.tsx",
+      "why": "Imported by the /reports page route; the page passes it no adapter yet."
+    },
+    {
+      "key": "MarkdownEditor",
+      "kind": "function",
+      "path": "slide-generator/app/reports/markdown-editor.tsx",
+      "why": "Used by the workspace; its props define the editor contract."
+    },
+    {
+      "key": "rememberProject",
+      "kind": "function",
+      "path": "slide-generator/app/reports/recent-projects.ts",
+      "why": "Writes recent project IDs to localStorage; called after a successful load in the workspace."
+    },
+    {
+      "key": "report-workspace:recent-project-ids:v1",
+      "kind": "config",
+      "path": "slide-generator/app/reports/recent-projects.ts",
+      "why": "Browser storage key that other code or versions may read or migrate."
+    }
+  ],
+  "dependency_key_notes": []
+}

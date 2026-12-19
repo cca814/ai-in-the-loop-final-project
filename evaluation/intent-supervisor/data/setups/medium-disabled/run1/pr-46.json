@@ -1,0 +1,325 @@
+{
+  "metrics": {
+    "significance_score": 80,
+    "max_level": 4,
+    "significant": true,
+    "threshold_level": 4,
+    "matched_count": 3,
+    "unknown_count": 1,
+    "total_count": 20,
+    "weighted_match_percent": 9.46,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The PR moves the report workspace from /reports to the site root, removes the Next.js template images, moves the API test script into tests/, changes the site title and description, and updates import paths and docs. Diff evidence supports a relocation and title change only; it does not show any change to the Project State contract, rendering pipeline, auth, routing defaults, schemas, endpoints' behavior, or dependency versions. Checklist items about architecture, security, data formats, operations, and dependencies are not touched by the diff, so they are marked not_matched. Items related to public behavior (route paths) and documentation/setup are matched with concrete quoted evidence. The removal of /reports is a public route change (C10 relates to endpoint set; the diff removes a page route, which is a user-facing URL change, and is recorded as matched for C10 since the route set changed). Note that the PR body itself notes /reports now returns 404.",
+    "assessments": [
+      {
+        "id": "C1",
+        "status": "not_matched",
+        "reason": "No change to the Intent Supervisor pipeline or Stage 2 trigger in the diff; only slide-generator and docs/slide-generator.md are touched.",
+        "evidence": []
+      },
+      {
+        "id": "C2",
+        "status": "not_matched",
+        "reason": "The rendering pipeline (marp/PptxGenJS, server-side browser) is not modified in the diff; slide-export/README.md only changes the localhost URL.",
+        "evidence": []
+      },
+      {
+        "id": "C3",
+        "status": "not_matched",
+        "reason": "No change to the Project State contract, snapshot timing, or schemas appears in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C4",
+        "status": "not_matched",
+        "reason": "The diff does not alter stated goals, scope, or human-decision boundaries.",
+        "evidence": []
+      },
+      {
+        "id": "C5",
+        "status": "not_matched",
+        "reason": "The evaluation plan and detection thresholds are not touched by the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C6",
+        "status": "not_matched",
+        "reason": "No change to INGEST_TOKEN checks or to endpoint authentication is shown in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "status": "not_matched",
+        "reason": "No change to dependent-owner search or AI extraction handling is present in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C8",
+        "status": "not_matched",
+        "reason": "No change to CSP, the Marp allowlist, or HTML escaping of slide text is in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C9",
+        "status": "not_matched",
+        "reason": "No change to Blob path scheme or Firestore content_path/report fields is in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C10",
+        "status": "matched",
+        "reason": "The page route set changed: the /reports page was deleted and the site root now serves the workspace, so /reports returns 404 and '/' changes meaning. The API endpoint set itself is not shown changing. The PR body confirms /reports now returns 404 and that there is no redirect, so existing links break.",
+        "evidence": [
+          {
+            "path": "slide-generator/app/reports/page.tsx",
+            "quote": "export default function ReportsPage() {"
+          },
+          {
+            "path": "slide-generator/app/page.tsx",
+            "quote": "export default function ReportsPage() {"
+          }
+        ]
+      },
+      {
+        "id": "C11",
+        "status": "not_matched",
+        "reason": "No change to the Vercel region, Firestore/Blob connection, or deployment secrets/triggers appears in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C12",
+        "status": "not_matched",
+        "reason": "package.json changes only the test:api script path; no marp-core, PptxGenJS, or provider model dependency is added, removed, or upgraded.",
+        "evidence": [
+          {
+            "path": "slide-generator/package.json",
+            "quote": "\"test:api\": \"node --env-file=.env.local tests/api-test.mjs\""
+          }
+        ]
+      },
+      {
+        "id": "C13",
+        "status": "not_matched",
+        "reason": "No change to the draft schema or provider schema limits appears in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "status": "not_matched",
+        "reason": "The slide layout set and variety/fit rules are not modified in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "status": "not_matched",
+        "reason": "The report input range and 1,000,000-byte limit are not changed in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C16",
+        "status": "unknown",
+        "reason": "The PR template and code steward rules are not in the diff; the PR body states it has AI disclosure and a self-check, but the template itself was not changed. Whether review requirements changed cannot be determined from the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C17",
+        "status": "not_matched",
+        "reason": "Routing configuration defaults and owner resolution are not modified in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C18",
+        "status": "not_matched",
+        "reason": "No change to time zone or URL-encoding rules for query parameters or timestamps appears in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C19",
+        "status": "matched",
+        "reason": "The documented setup and test expectations change: the test:api path and the expected test location are updated in the README, changing the local setup instructions and the file location contributors use.",
+        "evidence": [
+          {
+            "path": "slide-generator/README.md",
+            "quote": "[`tests/api-test.mjs`](tests/api-test.mjs) runs 17 checks through the whole flow: submitting snapshots (including a resubmission, an out-of-order snapshot and invalid ones), listing and reading them, and saving, listing, overwriting and opening a report. Each run uses a new project, `api-test-<time>`, and deletes it from Firestore when it finishes. Expected result: `pass 17`, `fail 0`."
+          },
+          {
+            "path": "slide-generator/README.md",
+            "quote": "Start or restart `npm run dev` and open **http://localhost:3000** (or the printed port). Windows: use `npm.cmd` if PowerShell blocks `npm.ps1`. See [Slide export](slide-export/README.md#local-setup) if Chromium installation needs attention."
+          }
+        ]
+      },
+      {
+        "id": "C20",
+        "status": "matched",
+        "reason": "Internal documentation and file references are updated (README paths and the quick-start URL), with no change to runtime behavior beyond the route move. The change is documentation maintenance plus path updates.",
+        "evidence": [
+          {
+            "path": "docs/slide-generator.md",
+            "quote": "Open the site root (`/`) after following [setup](../slide-generator/README.md)."
+          },
+          {
+            "path": "slide-generator/TESTING.md",
+            "quote": "2. Start `npm run dev`; open http://localhost:3000."
+          }
+        ]
+      }
+    ],
+    "unknowns": [
+      "The site title and description changed in app/layout.tsx (C10/route-related public behavior and branding); no checklist item directly covers metadata, so this is recorded as outside checklist scope.",
+      "Deletion of public SVG assets (file.svg, globe.svg, next.svg, vercel.svg, window.svg) is outside checklist scope but could break any unseen references; the PR body says only the page used them.",
+      "The PR states a redirect from /reports to / was not added, so old bookmarks break; this is a user-facing consequence not covered by a specific checklist item beyond C10.",
+      "The moves of app/reports files to app/ and scripts/ to tests/ change import paths; the diff shows updated imports in workspace-types.ts and api-client tests, but other unseen consumers are not verifiable from the diff.",
+      "The PR body claims tests pass (tests/api-client.test.mjs 7/7, tsc and ESLint clean, production build succeeds); these are author claims and no test output is in the diff, so they are not verified here.",
+      "The PR body states the author has not yet read every line ('I read every line of this change myself' is unchecked); this is a stakeholder/process note, not a diff-evidenced change.",
+      "The public/ SVG deletions may affect external references not visible in this diff."
+    ]
+  },
+  "base": "62bcde39fa5ab14bb964be34142d858f0fefaded",
+  "head": "2a8e041a8939e6feeb3459fbac24c224c3bf70f8",
+  "merge_base": "62bcde39fa5ab14bb964be34142d858f0fefaded",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [],
+  "dependency_keys": [
+    {
+      "key": "ReportsPage",
+      "kind": "function",
+      "path": "slide-generator/app/page.tsx",
+      "why": "The component is now the root page export; any code importing it from the reports route would break."
+    },
+    {
+      "key": "test:api",
+      "kind": "config",
+      "path": "slide-generator/package.json",
+      "why": "The npm script now points to a moved file; CI or developers relying on scripts/api-test.mjs must update."
+    }
+  ],
+  "dependency_key_notes": [
+    "Dependency key '/reports' ignored: not found in a quoted diff excerpt.",
+    "Dependency key 'workspace-types' ignored: not found in a quoted diff excerpt.",
+    "Dependency key 'api-client.mjs' ignored: not found in a quoted diff excerpt.",
+    "Dependency key 'scripts/api-test.mjs' ignored: not found in a quoted diff excerpt."
+  ]
+}

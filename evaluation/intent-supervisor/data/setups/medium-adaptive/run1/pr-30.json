@@ -1,0 +1,410 @@
+{
+  "metrics": {
+    "significance_score": 100,
+    "max_level": 5,
+    "significant": true,
+    "threshold_level": 4,
+    "matched_count": 5,
+    "unknown_count": 2,
+    "total_count": 20,
+    "weighted_match_percent": 29.73,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The diff adds Stage 2 routing (impact_router.py, impact-router.yaml, intent-supervisor.json) and extends Stage 1 with verified dependency_keys. It moves the routing trigger from after first approval to after Stage 1 on every push, and it changes how unsupported evidence is handled. Matched items are C1, C4, C5, C7 and C17. C3 and C16 are unknown. The remaining items concern areas the diff does not touch. Nothing here shows that tests were run; the PR's test claim is taken from its description only.",
+    "assessments": [
+      {
+        "id": "C1",
+        "status": "matched",
+        "reason": "The diff replaces the Stage 2 trigger model. The old 'after an initial reviewer approves' step is removed and the doc now says Stage 2 routing runs after Stage 1 on every push and does not wait for approval. The workflow implements this by calling the router after the Stage 1 job. This is a deliberate change to the agreed design, and the PR says the DECISIONS.md entry is still pending discussion with Aron.",
+        "evidence": [
+          {
+            "path": "docs/intent-supervisor.md",
+            "quote": "- Assess broader impact after an initial reviewer approves the changes."
+          },
+          {
+            "path": "docs/intent-supervisor.md",
+            "quote": "Routing does not wait for the first approval. The information it needs is available as soon as Stage 1 finishes, and requesting owners late wastes a review round. Each routing action therefore has its own trigger:"
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "status": "not_matched",
+        "reason": "No changed file touches report or slide rendering, Marp, or PptxGenJS.",
+        "evidence": []
+      },
+      {
+        "id": "C3",
+        "status": "unknown",
+        "reason": "The Stage 1 report.json and its JSON output gain dependency_keys and dependency_key_notes fields. The checklist ties Stage 1 outputs to the Project State contract, but the diff does not show the uploader or the Project State schema, so it is unclear whether the shared contract changed.",
+        "evidence": [
+          {
+            "path": "scripts/significant_change_detector.py",
+            "quote": "\"dependency_keys\": dependency_keys, \"dependency_key_notes\": key_notes},"
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "status": "matched",
+        "reason": "The scope changes. AI-produced levels and AI-extracted dependency names now decide who is requested and whether a commit status fails, which blocks merging. The PR does not perform a merge, and the approval path still depends on humans, but the gate is now computed from AI output rather than only shown to reviewers.",
+        "evidence": [
+          {
+            "path": "scripts/impact_router.py",
+            "quote": "\"state\": \"failure\" if blocking else \"success\", \"description\": description[:140],"
+          }
+        ]
+      },
+      {
+        "id": "C5",
+        "status": "matched",
+        "reason": "The evidence threshold changes. Previously a matched item without verifiable diff evidence failed validation. Now evidence whose quote cannot be found in the cited file's diff is dropped, and a matched item left with no evidence becomes unknown. This can lower detected matches, which affects the detection rate the evaluation plan measures. The quote matching is also looser: each quote line is matched separately and diff markers are ignored.",
+        "evidence": [
+          {
+            "path": "scripts/significant_change_detector.py",
+            "quote": "row[\"status\"] = \"unknown\""
+          }
+        ]
+      },
+      {
+        "id": "C6",
+        "status": "not_matched",
+        "reason": "The INGEST_TOKEN check and the report, slide and export endpoints are not changed in any diff hunk.",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "status": "matched",
+        "reason": "The diff changes how dependent-owner search treats PR-derived content. Stage 1 dependency_keys are accepted only if the path is a changed file and the quote is found in that file's diff. Stage 2 runs git grep -F -w over the main checkout, excluding changed files, lock files and checklists. The quote-matching rule is looser than before (markers and whitespace are ignored per line), so the validation that screens AI output is weaker than the previous exact-substring check.",
+        "evidence": [
+          {
+            "path": "scripts/impact_router.py",
+            "quote": "[\"git\", \"-C\", str(repo_path), \"grep\", \"-n\", \"-I\", \"-F\", \"-w\", \"-e\", key, \"--\", \".\","
+          },
+          {
+            "path": "scripts/significant_change_detector.py",
+            "quote": "elif path not in context[\"changed_files\"]:"
+          }
+        ]
+      },
+      {
+        "id": "C8",
+        "status": "not_matched",
+        "reason": "No change touches CSP, the Marp allowlist, or HTML escaping of slide text. The new escaping helper is in the Stage 1 report markdown, not in slide rendering.",
+        "evidence": []
+      },
+      {
+        "id": "C9",
+        "status": "not_matched",
+        "reason": "No Blob path, Firestore content_path or report field is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C10",
+        "status": "not_matched",
+        "reason": "No API route or response code is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C11",
+        "status": "not_matched",
+        "reason": "No Vercel region, Firestore or Blob connection, or deployment workflow is changed. The added workflow is a Stage 2 CI job, not a deployment workflow.",
+        "evidence": []
+      },
+      {
+        "id": "C12",
+        "status": "not_matched",
+        "reason": "No dependency on marp-core, PptxGenJS, or the Gemini or Claude models is added, removed or upgraded.",
+        "evidence": []
+      },
+      {
+        "id": "C13",
+        "status": "not_matched",
+        "reason": "The slide generation draft schema and provider schema limits are not changed. The Stage 1 prompt output schema is extended, which is outside this checklist item (see unknowns).",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "status": "not_matched",
+        "reason": "No slide layout set or variety/fit rules are changed.",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "status": "not_matched",
+        "reason": "The report input range and the 1,000,000-byte limit are not changed.",
+        "evidence": []
+      },
+      {
+        "id": "C16",
+        "status": "unknown",
+        "reason": "The diff adds default_owners and path_owners in .github/intent-supervisor.json, which assign people to review requests for paths and dimensions. The PR template is not changed. It is unclear whether these assignments modify the code steward role or only add routing for this feature. The PR asks the team to confirm the logins.",
+        "evidence": [
+          {
+            "path": ".github/intent-supervisor.json",
+            "quote": "\"default_owners\": [\"EddyLai228\"],"
+          }
+        ]
+      },
+      {
+        "id": "C17",
+        "status": "matched",
+        "reason": "The routing defaults are set in the new config: reviewer_min_level 4, block_min_level 5, review_inconclusive true, block_inconclusive false. Owner resolution is also defined in decide(): evidence paths and dimensions first, then changed-file owners, then default_owners, with the author excluded. Direct and dependent owners can unblock a merge.",
+        "evidence": [
+          {
+            "path": ".github/intent-supervisor.json",
+            "quote": "\"reviewer_min_level\": 4,"
+          },
+          {
+            "path": ".github/intent-supervisor.json",
+            "quote": "\"block_min_level\": 5,"
+          },
+          {
+            "path": "scripts/impact_router.py",
+            "quote": "owners = unique(path_owners(config, evidence_paths)"
+          }
+        ]
+      },
+      {
+        "id": "C18",
+        "status": "not_matched",
+        "reason": "No time zone or URL-encoding rule for query parameters or snapshot timestamps is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C19",
+        "status": "not_matched",
+        "reason": "The local setup steps and the npm run test:api expectations are not changed. New Python tests are added but no setup documentation is changed.",
+        "evidence": []
+      },
+      {
+        "id": "C20",
+        "status": "not_matched",
+        "reason": "The README quick start and file references are not changed.",
+        "evidence": []
+      }
+    ],
+    "unknowns": [
+      "tests/test_impact_router.py inserts the path '<repo>/backend' into sys.path and then imports impact_router, but the module is added under scripts/. As written, the import may fail unless a backend/impact_router.py exists elsewhere. The PR says 22 tests pass locally; this diff does not show that they run.",
+      "The Stage 1 prompt (INSTRUCTIONS in significant_change_detector.py) is extended with a dependency_keys output schema. This affects the Intent Supervisor prompt, which the PR marks as unchecked for prompt evaluation. Its before/after results are missing from the PR body.",
+      "The checklist generator workflow gains a route_impact job that reads impact-router.yaml from main. The PR body says this job will fail until the router exists on main. Branch protection for intent-supervisor/impact is not part of the diff.",
+      "The PR body says a DECISIONS.md entry will be added after discussion, so the diff does not include the decision record for the changed Stage 2 trigger.",
+      "Dependent-owner search is based on names extracted by AI and on module-name baselines. Dynamic references, name collisions and matches in non-diff code are not verified by the diff; the PR states this limitation.",
+      "The new workflow grants pull-requests: write and statuses: write and reads artifacts from other runs. The diff does not show repository settings or branch protection."
+    ]
+  },
+  "base": "eeed98fd270d0eb21d1ce40d54664f305e869025",
+  "head": "e2996efa12b1c51963d717d67967302f36751f74",
+  "merge_base": "eeed98fd270d0eb21d1ce40d54664f305e869025",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [],
+  "dependency_keys": [
+    {
+      "key": "intent-supervisor/impact",
+      "kind": "config",
+      "path": "scripts/impact_router.py",
+      "why": "Branch protection and status checks must reference this context name."
+    },
+    {
+      "key": "reviewer_min_level",
+      "kind": "config",
+      "path": ".github/intent-supervisor.json",
+      "why": "Read by impact_router.py and by any tooling or docs that describe routing thresholds."
+    },
+    {
+      "key": "block_min_level",
+      "kind": "config",
+      "path": ".github/intent-supervisor.json",
+      "why": "Read by impact_router.py to decide whether a merge is blocked."
+    },
+    {
+      "key": "max_files_per_key",
+      "kind": "config",
+      "path": ".github/intent-supervisor.json",
+      "why": "Read by find_dependents and load_config to skip overly common names."
+    },
+    {
+      "key": "path_owners",
+      "kind": "config",
+      "path": ".github/intent-supervisor.json",
+      "why": "Read by impact_router.py to map paths to reviewers, and documented in docs/intent-supervisor.md."
+    },
+    {
+      "key": "dependency_keys",
+      "kind": "schema_field",
+      "path": "scripts/significant_change_detector.py",
+      "why": "Read by impact_router.py from report.json (report.get(\"dependency_keys\")) and documented in docs/intent-supervisor.md §3.4."
+    },
+    {
+      "key": "validate_dependency_keys",
+      "kind": "function",
+      "path": "scripts/significant_change_detector.py",
+      "why": "Called by main() and exercised by tests/test_detector_dependency_keys.py."
+    },
+    {
+      "key": "decide",
+      "kind": "function",
+      "path": "scripts/impact_router.py",
+      "why": "Called by main() and by the routing tests."
+    },
+    {
+      "key": "find_dependents",
+      "kind": "function",
+      "path": "scripts/impact_router.py",
+      "why": "Called by main() and by the dependents tests."
+    },
+    {
+      "key": "load_config",
+      "kind": "function",
+      "path": "scripts/impact_router.py",
+      "why": "Called by main() and by the config validation test."
+    },
+    {
+      "key": "--pr-context",
+      "kind": "other",
+      "path": "scripts/impact_router.py",
+      "why": "CLI flag passed by the impact-router workflow and used by tests."
+    },
+    {
+      "key": "route_impact",
+      "kind": "other",
+      "path": ".github/workflows/significant-change-checklist-generator.yaml",
+      "why": "Job name that other workflow logs, branch rules or status checks may reference."
+    },
+    {
+      "key": "report-run-id",
+      "kind": "config",
+      "path": ".github/workflows/significant-change-checklist-generator.yaml",
+      "why": "Input passed to impact-router.yaml via workflow_call."
+    },
+    {
+      "key": "significant-change-report-pr-",
+      "kind": "other",
+      "path": ".github/workflows/impact-router.yaml",
+      "why": "Artifact name that the Stage 1 upload and the Stage 2 lookup must match."
+    }
+  ],
+  "dependency_key_notes": []
+}

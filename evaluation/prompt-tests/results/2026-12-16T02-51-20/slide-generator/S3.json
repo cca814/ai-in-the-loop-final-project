@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "title": "Demo App progress",
+  "lang": "en",
+  "slides": [
+    {
+      "layout": "title",
+      "title": "Demo App progress",
+      "subtitle": "Project progress report"
+    },
+    {
+      "layout": "status",
+      "title": "Work status",
+      "done": [
+        "Email login is done"
+      ],
+      "inProgress": [
+        "The report editor is in progress"
+      ],
+      "blocked": [],
+      "sources": [
+        {
+          "label": "PR #40",
+          "url": "https://github.com/example-org/demo-app/pull/40"
+        }
+      ]
+    },
+    {
+      "layout": "closing",
+      "title": "Summary",
+      "points": [
+        "Email login is completed",
+        "Report editor development continues"
+      ]
+    }
+  ]
+}

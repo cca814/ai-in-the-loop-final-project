@@ -1,0 +1,429 @@
+{
+  "metrics": {
+    "significance_score": 100,
+    "max_level": 5,
+    "significant": true,
+    "threshold_level": 4,
+    "matched_count": 9,
+    "unknown_count": 3,
+    "total_count": 20,
+    "weighted_match_percent": 40.54,
+    "assessment_complete": false
+  },
+  "assessment": {
+    "summary": "The diff is documentation-only: no code, workflow, script, schema, or PR template files changed. It rewrites the Intent Supervisor and Slide Generator guides, adds decision-log entries for PRs #37 to #66, revises the AI usage guidelines and README, and adds CLAUDE.md and a contributors table. Most checklist items are not matched because no behavior changed. Matches rest on documented changes: a removed planned trigger for AI review (C1), a removed scope statement (C4), a new `report`/`slide` field and newest-200 truncation wording in the API (C10), server-side range limits and reads (C15), a stricter approval rule in the guidelines (C16), changed Inconclusive and owner-search behavior recorded in the decisions log (C17), recorded dependency and model changes (C12), a changed variety rule (C14), and a changed setup environment table and test count (C19). Where the diff only describes behavior that code outside this diff may implement, the item is marked unknown or the claim is limited to the documentation.",
+    "assessments": [
+      {
+        "id": "C1",
+        "status": "matched",
+        "reason": "The diff keeps the two-stage pipeline and the Stage 2 trigger timing, but removes the documented planned trigger for AI review of dependent code (`ready_for_review` or first approval) from the trigger table. The new 'Not yet implemented' list does not restore it. This changes the documented plan for when AI spends tokens on dependent code, though no code changed in this diff.",
+        "evidence": [
+          {
+            "path": "docs/intent-supervisor.md",
+            "quote": "| AI review of dependent code     | Not implemented. Planned for `ready_for_review` or the first approval, because it costs AI tokens.   |"
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "status": "not_matched",
+        "reason": "The slide-generation.md changes only reword the late-result explanation and add an API client test row. The Marp and PptxGenJS pair and the server-side rendering choice are unchanged.",
+        "evidence": []
+      },
+      {
+        "id": "C3",
+        "status": "not_matched",
+        "reason": "No Project State schema or snapshot-production rule changed. The uploader description was extended to document the 409 retry (up to three attempts) and the artifact-on-success rule, and the README says a successful run saves the artifact. These describe the existing workflow in documentation; the schemas/ directory and the uploader script are not in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C4",
+        "status": "matched",
+        "reason": "The original 'Goals and Scope' section was removed. It stated the PR-only initial scope, excluded automatic merging and code repair from the core workflow, and said AI provides assessments while humans decide. The new Purpose section keeps 'AI writes the checklist... People still review' and the merge-gate description, but the explicit scope boundary is no longer stated as a section.",
+        "evidence": [
+          {
+            "path": "docs/intent-supervisor.md",
+            "quote": "The initial scope is PR-based analysis. Issue analysis, commit-only workflows, automatic code repair, and automatic merging are outside this document's core workflow."
+          }
+        ]
+      },
+      {
+        "id": "C5",
+        "status": "not_matched",
+        "reason": "evaluation_plan.md only gained a header note stating it is kept unchanged from CP1. The Level 5 detection threshold text is not altered.",
+        "evidence": [
+          {
+            "path": "evaluation_plan.md",
+            "quote": "> This is the Phase 1 plan as submitted for CP1, kept unchanged so that the final results can be compared with it criterion by criterion."
+          }
+        ]
+      },
+      {
+        "id": "C6",
+        "status": "not_matched",
+        "reason": "No change to the INGEST_TOKEN check or to authentication on report, slide or export endpoints. The docs still state that the report and slide endpoints need no token. The README adds explanation that callers submitting States must send the token, which describes existing behavior.",
+        "evidence": []
+      },
+      {
+        "id": "C7",
+        "status": "not_matched",
+        "reason": "The §5.3 dependent-owner text was reworded and restates the existing validation (quoted excerpts, dependency_key_notes, whole-word search, skipped lock files, max_files_per_key). No code in the diff changed. The rewrite drops the explanation that the search has no language-specific rules and the note on AI variance, so the documented safeguards are described slightly differently but not removed.",
+        "evidence": [
+          {
+            "path": "docs/intent-supervisor.md",
+            "quote": "1. **Extract names (Stage 1, AI).** The model returns up to 20 `dependency_keys`: functions, types, API routes, schema fields, config keys or events that the diff changes and other files may reference. Each key must appear in a quoted diff excerpt from a changed file. Keys that fail this check are dropped and listed in `dependency_key_notes`; they never fail the report or change its score."
+          }
+        ]
+      },
+      {
+        "id": "C8",
+        "status": "not_matched",
+        "reason": "No change to Content Security Policy, the Marp allowlist, or HTML escaping of slide text appears in the diff. slide-generation.md changes concern the late-result wording and a test table row only.",
+        "evidence": []
+      },
+      {
+        "id": "C9",
+        "status": "unknown",
+        "reason": "slide-generation.md now says each save gets a new folder with a revision identifier, replacing the earlier wording that the folder was named after the report's hash. This suggests the Blob path scheme or the 409 mechanism was described differently, but the code in lib/store/report.ts and the Firestore field definitions are not in the diff, so whether the scheme changed cannot be verified.",
+        "evidence": [
+          {
+            "path": "docs/slide-generation.md",
+            "quote": "Generation can take a minute. If the report is generated again or saved in the meantime, the slides belong to a report that no longer exists. Because every save gets a new folder, the late slides are written to the old folder, and the Firestore transaction that would record them sees a different revision and refuses (`409 report_changed`). A late result can never replace or mix with the current files. See [`lib/store/report.ts`](../slide-generator/lib/store/report.ts)."
+          }
+        ]
+      },
+      {
+        "id": "C10",
+        "status": "matched",
+        "reason": "API.md adds `report` and `slide` fields to each item in the `GET /api/projects` response, and documents that the web page uses them. It also changes the `truncated` description for `GET .../states` to say the newest 200 are meant to be returned and notes a known bug that drops the newest snapshot. Clients of the project list and states endpoints must expect these fields and the revised truncation behavior. The removal of `/api/reports/*` is restated, and the editor is documented as switched to the new endpoints.",
+        "evidence": [
+          {
+            "path": "slide-generator/API.md",
+            "quote": "      \"report\": true,"
+          },
+          {
+            "path": "slide-generator/API.md",
+            "quote": "| `truncated` | `true` if more than 200 snapshots match. Only the newest 200 are meant to be returned, oldest first; narrow the range to see older ones. Known bug: the route currently leaves out the newest snapshot when this happens (see [DECISIONS.md](../DECISIONS.md#2026-12-14--the-newest-200-states-instead-of-the-oldest)). |"
+          }
+        ]
+      },
+      {
+        "id": "C11",
+        "status": "unknown",
+        "reason": "The README and slide-generator guide describe Tokyo as the function region and list AI settings in Vercel project settings for production, but the deploy workflow, the Vercel configuration and the secrets are not in the diff. The region decision is unchanged context in DECISIONS.md. Whether the deployment settings changed cannot be verified from this diff.",
+        "evidence": [
+          {
+            "path": "slide-generator/README.md",
+            "quote": "- The functions run in Tokyo (`hnd1`), where the Gemini, Claude and OpenAI APIs are available."
+          }
+        ]
+      },
+      {
+        "id": "C12",
+        "status": "matched",
+        "reason": "The decisions log now records dependency and model changes that were merged in Phase 3: the move to the Vercel AI SDK for model calls supporting Gemini and Claude, and the Intent Supervisor model change to `gemini-4-hydrogen` with raised output tokens. The entries describe changes already made in PRs; the package manifests and the theme-token step are not in this diff, so this is a documentation record rather than verified code.",
+        "evidence": [
+          {
+            "path": "DECISIONS.md",
+            "quote": "**What:** Replaced the legacy `report-agent` and Slidev export code with a provider layer in `lib/ai/` built on the Vercel AI SDK, supporting Gemini and Claude ([#50](https://github.com/cca814/ai-in-the-loop-final-project/pull/50))."
+          }
+        ]
+      },
+      {
+        "id": "C13",
+        "status": "not_matched",
+        "reason": "No draft schema or provider schema limit is changed in the diff. The slide-generation.md change concerns variety rules, not the schema limits.",
+        "evidence": []
+      },
+      {
+        "id": "C14",
+        "status": "unknown",
+        "reason": "Unverified match (no supporting diff evidence): The documented variety rules now require that the deck puts a closing slide only at the end and that every section slide is followed by content. These are new or changed checks users see in the slide output. The rule text is documented here; the checking code in lib/slides/ is not in the diff.",
+        "evidence": []
+      },
+      {
+        "id": "C15",
+        "status": "matched",
+        "reason": "The report input cap is now described as a server limit of 200 States and 1,000,000 UTF-8 bytes, replacing the earlier browser-only description. The docs also say the browser now sends only the brief and the first and last State of a range, and the server reads the States between them. This moves range reads to the server and changes what limits users and the model see.",
+        "evidence": [
+          {
+            "path": "docs/slide-generator.md",
+            "quote": "The server limits report input to 200 States and 1,000,000 UTF-8 bytes; this is not a model token"
+          }
+        ]
+      },
+      {
+        "id": "C16",
+        "status": "matched",
+        "reason": "The AI usage guidelines now state that an approval with an empty body does not count as a review, and a changed-rules statement says the new rules take effect when all four members approve this PR. These change the review requirement the team follows. The PR template file is not in the diff, so it is unchanged here.",
+        "evidence": [
+          {
+            "path": "ai_usage_guidelines.md",
+            "quote": "8. **An approval says what the reviewer checked.** Every approval has a comment that explains the change in the reviewer's words, names one risk, and says what was run or tried. An approval with an empty body does not count as a review."
+          }
+        ]
+      },
+      {
+        "id": "C17",
+        "status": "matched",
+        "reason": "The decisions log records that a report is Inconclusive only when an unknown item at or above the threshold exists, and that Stage 2 no longer searches generic manifest names. This changes when owner reviews are requested for PRs with unknown low-level items and how dependent owners are found. The routing table also now documents `review_inconclusive`, `max_files_per_key` and `ignore_keys` defaults.",
+        "evidence": [
+          {
+            "path": "DECISIONS.md",
+            "quote": "**Outcome:** A report is Inconclusive only when an unknown checklist item is at or above the threshold level. Stage 2 no longer searches for generic manifest names such as `package` or `go`; package names the AI extracts from those files are still searched. The PR that added `jszip` scored 0/100 but had requested two owners; with this change it requests none."
+          }
+        ]
+      },
+      {
+        "id": "C18",
+        "status": "not_matched",
+        "reason": "The API.md changes do not alter time zone or URL-encoding rules. The `updated_at` sentence still says the value is converted to UTC. The query-parameter section is not changed except for the truncated description.",
+        "evidence": []
+      },
+      {
+        "id": "C19",
+        "status": "matched",
+        "reason": "The Slide Generator setup now lists `LLM_PROVIDER`, `GOOGLE_API_KEY`, `GOOGLE_MODEL` and the Anthropic variables as required .env.local values, and the test expectation changed: the API test is documented as 19 tests and the earlier 'pass 18' expectation was removed from the README. Contributors following these steps will set different variables and see a different count.",
+        "evidence": [
+          {
+            "path": "slide-generator/README.md",
+            "quote": "| `LLM_PROVIDER` | `google` (the default) or `anthropic` |"
+          },
+          {
+            "path": "slide-generator/TESTING.md",
+            "quote": "`npm run test:api` (`tests/api-test.ts`, 19 tests) checks the local or deployed API end to end: submitting States (including a missing token, a resubmission, an out-of-date base and invalid ones), listing and reading them, saving and replacing the project's report, checking report generation's input before any model call, and exporting slides as PPTX, ZIP and web slides. It does not call the model: it writes `slide.json` to Firestore and Blob directly. It needs a running server and the values in `.env.local`; without the Firebase and Blob values, the two slide tests are skipped. It creates a project `api-test-<time>` and deletes it at the end; see the [API test instructions](README.md#tests)."
+          }
+        ]
+      },
+      {
+        "id": "C20",
+        "status": "matched",
+        "reason": "The root README quick start and file references were reworded: the production URL moved from /reports to /, the Report workflow section was removed, a Tests table and documentation links were added, and the setup steps were rewritten. No code behavior changes in this diff. Some setup instructions overlap with C19, which covers the environment and test expectations.",
+        "evidence": [
+          {
+            "path": "README.md",
+            "quote": "To run it locally you need Node.js 24, your own Firebase project and Vercel Blob store (both free), and a Gemini or Claude API key. The [Slide Generator guide](slide-generator/README.md#run-it-locally) explains how to create each one, step by step. Then:"
+          }
+        ]
+      }
+    ],
+    "unknowns": [
+      "Only documentation changed. Code, workflow YAML, scripts, schemas, the PR template and the deploy configuration are not in the diff, so claims about documented behavior are not verified as implemented.",
+      "DECISIONS.md entries for PRs #37 to #66 describe merged code changes that this diff does not contain; they are recorded here as documentation only.",
+      "The docs record a known bug: the states route reads the newest 201 States in ascending order and keeps the first 200, which drops the newest State. The fix is deferred to a follow-up PR.",
+      "The PR description's AI assistance and How I checked it sections are still unfilled template text, and the test checkboxes are unchecked.",
+      "The diff rewrites docs/intent-supervisor.md, the slide-generator guides and the API docs heavily; some sections (for example, the Stage 1 and checklist descriptions) were reworded and their behavior could not be compared against code here.",
+      "Changes to ai_usage_guidelines.md that take effect on approval of this PR may affect how the team reviews future changes, which is outside the checklist's scoped items except C16.",
+      "The TESTING.md browser test is documented as out of date (written before #58 and #65), so this diff describes a known-broken test without fixing it.",
+      "CONTRIBUTORS.md, CLAUDE.md and the removal of the 'Report workflow' section are documentation-only changes outside the checklist's scope.",
+      "C14: dropped 1 evidence quote(s) not found in the diff of the cited file."
+    ]
+  },
+  "base": "c4a13d2ad6660db932934261c641efa127a2751b",
+  "head": "e7587a7fdbad159ba7b42c2e5cd554fd85c6fd9c",
+  "merge_base": "c4a13d2ad6660db932934261c641efa127a2751b",
+  "items": [
+    {
+      "id": "C1",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change replace the two-stage Intent Supervisor pipeline or the Stage 2 trigger model (for example, moving routing back to after first approval, or using AI on dependent code before the planned trigger)? — This alters the agreed design the team reviewed together, and the trigger timing decides when reviewers are requested. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C2",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change move report or slide rendering back onto a server-side browser, or replace Marp/PptxGenJS as the rendering pair? — The Vercel-only constraint and the shared `layout.ts` arrangement depend on this choice, and the decision was recorded only on 2026-12-09. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C3",
+      "level": 5,
+      "dimension": "Architecture",
+      "text": "Does a change alter the Project State contract, such as adding structured fields back or changing when a snapshot is produced (merged PRs only, complete snapshots)? — Stage 1 outputs, the uploader, Blob paths, and the Slide Generator all depend on this contract. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C4",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the stated goal or scope (PR-only analysis, no automatic merging, AI provides assessments and humans make decisions)? — These are core project boundaries in the design document and evaluation plan. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C5",
+      "level": 5,
+      "dimension": "Requirements",
+      "text": "Does a change alter the minimum evidence threshold, such as the expectation that Level 5 changes are detected at a very high rate? — The evaluation plan defines success by this threshold, and the level scale is shared across documents. (source: evaluation_plan.md)"
+    },
+    {
+      "id": "C6",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect the `INGEST_TOKEN` bearer check, or add authentication to the currently unauthenticated report, slide, or export endpoints? — Anyone can currently read or replace a project's report or trigger a paid model call, and the token protects snapshot ingest. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C7",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change alter how dependent-owner search or the AI extraction step treats untrusted diff content, such as the quoted-excerpt validation or the `git grep` scope? — The AI-extracted names come from PR content, and the documented filters are the main safeguard. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C8",
+      "level": 4,
+      "dimension": "Security",
+      "text": "Does a change affect Content Security Policy, the Marp allowlist, or HTML escaping of model-generated slide text? — Slide text is untrusted model output and is rendered into a served page. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C9",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the Blob path scheme (`states/`, `reports/{projectId}/{revision}/`) or the Firestore `content_path` and `report` fields? — Existing data was migrated to Blob, and saved version 1 `slide.json` files are already rejected with `422`. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C10",
+      "level": 4,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the endpoint set or response codes, such as the planned removal of `/api/reports/*` or the switch of the editor to the new endpoints? — The current editor still calls removed routes, and the frontend and API must change together. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C11",
+      "level": 4,
+      "dimension": "Operations",
+      "text": "Does a change alter the Vercel region, the Firestore or Blob connection, or the deployment workflow secrets and triggers? — Provider availability depends on region, and production deployment depends on these settings. (source: DECISIONS.md)"
+    },
+    {
+      "id": "C12",
+      "level": 4,
+      "dimension": "Dependencies",
+      "text": "Does a change add, remove, or upgrade marp-core, PptxGenJS, or the provider model used by Gemini or Claude, and does it require re-running `npm run theme:tokens`? — Renderer output and the measured theme values depend on these versions. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C13",
+      "level": 4,
+      "dimension": "Data compatibility",
+      "text": "Does a change alter the draft schema or provider schema limits used in slide generation? — Provider constrained decoding can reject schemas that are too large, and the draft must stay in sync with the full schema. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C14",
+      "level": 3,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the slide layout set or the rules for variety and fit checks? — Users see these results directly, and the prompt, schema and examples depend on the list. (source: docs/slide-generation.md)"
+    },
+    {
+      "id": "C15",
+      "level": 3,
+      "dimension": "Product intent",
+      "text": "Does a change alter the report input range or the 1,000,000-byte limit, or move range reads to the browser? — These limits affect what the model sees and the user experience. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C16",
+      "level": 3,
+      "dimension": "Stakeholder impact",
+      "text": "Does a change alter the code steward role or the review requirements in the PR template? — The steward assignments and AI disclosure rules shape how every member reviews changes. (source: .github/PULL_REQUEST_TEMPLATE.md)"
+    },
+    {
+      "id": "C17",
+      "level": 3,
+      "dimension": "Architecture",
+      "text": "Does a change alter the `routing` configuration defaults (`reviewer_min_level` 4, `block_min_level` 5, inconclusive handling) or how owners are resolved? — These defaults change which people are requested and whether merges are blocked. (source: docs/intent-supervisor.md)"
+    },
+    {
+      "id": "C18",
+      "level": 2,
+      "dimension": "Public behavior",
+      "text": "Does a change alter the time zone or URL-encoding rules for query parameters or snapshot timestamps? — Clients must handle these correctly, and the rules are documented for callers. (source: slide-generator/API.md)"
+    },
+    {
+      "id": "C19",
+      "level": 2,
+      "dimension": "Operations",
+      "text": "Does a change alter local setup steps, such as required environment variables or the `npm run test:api` expectations (18 checks)? — Contributors follow these steps, and the expected counts are documented. (source: slide-generator/README.md)"
+    },
+    {
+      "id": "C20",
+      "level": 1,
+      "dimension": "Documentation",
+      "text": "Does a change alter the wording of the README quick start or file references without changing behavior? — This is internal documentation maintenance. (source: README.md)"
+    }
+  ],
+  "limitations": [],
+  "dependency_keys": [
+    {
+      "key": "review_inconclusive",
+      "kind": "config",
+      "path": "README.md",
+      "why": "Users editing .github/intent-supervisor.json and the router script rely on this key name and its default."
+    },
+    {
+      "key": "max_files_per_key",
+      "kind": "config",
+      "path": "docs/intent-supervisor.md",
+      "why": "Config consumers and the router script must use this exact key to tune dependent-owner search."
+    },
+    {
+      "key": "ignore_keys",
+      "kind": "config",
+      "path": "docs/intent-supervisor.md",
+      "why": "Config consumers must spell this key exactly to exclude dependency names."
+    },
+    {
+      "key": "ai.timeout_seconds",
+      "kind": "config",
+      "path": "docs/intent-supervisor.md",
+      "why": "Python scripts read this config key; a rename would break the timeout setting in the JSON config."
+    },
+    {
+      "key": "LLM_PROVIDER",
+      "kind": "config",
+      "path": "slide-generator/README.md",
+      "why": "Slide Generator code and operators set this environment variable to pick the model provider."
+    },
+    {
+      "key": "GOOGLE_API_KEY",
+      "kind": "config",
+      "path": "README.md",
+      "why": "Repository secrets and both the Python workflows and the Slide Generator read this name."
+    },
+    {
+      "key": "/api/reports/*",
+      "kind": "route",
+      "path": "slide-generator/API.md",
+      "why": "Clients or the page that still call the removed report routes will fail."
+    },
+    {
+      "key": "report",
+      "kind": "schema_field",
+      "path": "slide-generator/API.md",
+      "why": "Clients of GET /api/projects read this new field to decide whether a saved report exists."
+    },
+    {
+      "key": "truncated",
+      "kind": "schema_field",
+      "path": "slide-generator/API.md",
+      "why": "Clients paging the states list read this field to know whether the list is complete."
+    },
+    {
+      "key": "HISTORY_LIMIT",
+      "kind": "constant",
+      "path": "DECISIONS.md",
+      "why": "The states route and its follow-up fix refer to this constant; changing it affects how many States are returned."
+    },
+    {
+      "key": "intent-supervisor/impact",
+      "kind": "event",
+      "path": "docs/intent-supervisor.md",
+      "why": "Branch protection rules and the merge gate depend on this exact status name."
+    },
+    {
+      "key": "dependency_keys",
+      "kind": "schema_field",
+      "path": "docs/intent-supervisor.md",
+      "why": "The checklist generator output and the router read this field name from the model's JSON."
+    },
+    {
+      "key": "GOOGLE_MODEL",
+      "kind": "config",
+      "path": "docs/intent-supervisor.md",
+      "why": "Operators override the model per run with this variable name."
+    }
+  ],
+  "dependency_key_notes": []
+}

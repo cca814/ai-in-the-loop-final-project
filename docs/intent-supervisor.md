@@ -170,7 +170,7 @@ The scripts use the Python standard library. The workflows use Python 3.12. From
 python3 -m unittest discover -s tests
 ```
 
-The tests need `git` on the `PATH` and no API key. Expect `OK`. The uploader schema test skips if the optional `jsonschema` package is missing. Install it with `python3 -m pip install jsonschema` in your virtual environment for full coverage. No workflow runs them; run them before opening a PR that changes `scripts/`.
+The tests need `git` on the `PATH` and no API key. Expected result: 64 tests, `OK`. Seven of them check the evaluation script in `evaluation/intent-supervisor/`. The uploader schema test skips if the optional `jsonschema` package is missing. Install it with `python3 -m pip install jsonschema` in your virtual environment for full coverage. No workflow runs them; run them before opening a PR that changes `scripts/`.
 
 ## 10. Known limits
 
