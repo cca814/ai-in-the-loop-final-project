@@ -155,7 +155,7 @@ All of them should end with no failures. See [TESTING.md](slide-generator/TESTIN
 - [Slide Generator API](slide-generator/API.md) and [Project State and slide schemas](slide-generator/schemas/README.md)
 - Design: [Slide Generator](docs/slide-generator.md)
 - [Testing](slide-generator/TESTING.md)
-- [Evaluation](evaluation/README.md): how we measure the Intent Supervisor, the user test and the prompt tests
+- [Evaluation](evaluation/README.md): how we measure the Intent Supervisor, user feedback and the prompt tests
 - [Decisions log](DECISIONS.md)
 - [AI usage guidelines](ai_usage_guidelines.md) and [CLAUDE.md](CLAUDE.md), the instructions for AI coding tools
 - [Contributors](CONTRIBUTORS.md)
