@@ -69,3 +69,9 @@ A project manager preset and an engineer preset would make the first attempt eas
 I appreciated the warning about unsaved drafts and the confirmation before replacing a report. However, loading the project brought up an existing report, and a separate session later showed the PM report I had generated.
 
 That made the saving behavior difficult to understand. I would like the interface to distinguish the generated report from my manual edits and tell me which parts remain available after refreshing the page or opening another session.
+
+## Follow-up question (2026-12-19, asked by Eddy)
+
+Asked afterwards, in Mandarin: how long would the same update take by hand, and how long did it take with the tool? Their answer, translated by Eddy: by hand it could take several hours to make an update that looks good enough to present; with the tool it was generated in one or two minutes.
+
+This is the tester's own estimate, not a measured time. The one or two minutes is the generation time. It does not include the editing the tester said the PM report still needed before sharing.

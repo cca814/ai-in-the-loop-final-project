@@ -27,6 +27,6 @@ Generating a report replaces the project's saved report on the shared site. Tell
 
 ## Limits
 
-- We record what people say and do, not time: this does not measure whether the tool cuts the time to report progress (CP1 criterion 2).
+- We record what people say and do, not a measured time. The only time figure is the session 02 tester's own estimate (several hours by hand, one or two minutes to generate with the tool), which does not count the editing still needed, so it does not measure CP1 criterion 2.
 - Two sessions, each with one person in both roles, show problems, not how common they are.
 - Session 02 used only the Slide Generator, and the demo project had one State (PR #8), so it did not test a report over a range of PRs.
