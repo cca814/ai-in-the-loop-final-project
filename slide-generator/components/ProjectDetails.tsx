@@ -22,6 +22,9 @@ interface ProjectDetailsProp {
   onReportReplaced: () => void;
 }
 
+const countStates = (count: number) =>
+  `${count} ${count === 1 ? "state" : "states"}`;
+
 export default function ProjectDetails({
   actions,
   busyRef,
@@ -217,7 +220,7 @@ export default function ProjectDetails({
             <p className="text-ui-caption font-normal text-[#7a7e82]">Report range</p>
             <p className="text-ui-control font-semibold">
               {snapshots.length > 0
-                ? `PR #${snapshots[rangeStart].pull_request.number} - #${snapshots.at(-1)?.pull_request.number} · ${snapshots.length - rangeStart} states`
+                ? `PR #${snapshots[rangeStart].pull_request.number} - #${snapshots.at(-1)?.pull_request.number} · ${countStates(snapshots.length - rangeStart)}`
                 : "Not available"}
             </p>
           </div>
@@ -283,9 +286,11 @@ export default function ProjectDetails({
                 }}
               >
                 <option className="text-ui-control font-normal font-ui" value="">
-                  {!projects.length
-                    ? "No projects available"
-                    : "Choose a project..."}
+                  {isLoadingProjectList
+                    ? "Loading projects…"
+                    : !projects.length
+                      ? "No projects available"
+                      : "Choose a project..."}
                 </option>
                 {projects.map((project) => (
                   <option
@@ -325,8 +330,9 @@ export default function ProjectDetails({
                 </p>
               </div>
               <p className="text-ui-tight font-normal font-ui text-[#6c7074]">
-                {snapshots.length > 0 ? snapshots.length - rangeStart : 0}{" "}
-                states
+                {countStates(
+                  snapshots.length > 0 ? snapshots.length - rangeStart : 0,
+                )}
               </p>
             </div>
             {snapshots.length <= 0 ? (
@@ -342,7 +348,9 @@ export default function ProjectDetails({
                   onChange={setRangeStart}
                 />
                 <p className="text-ui-tight font-normal font-ui text-[#6c7074] mt-1 pb-4 border-b border-stroke">
-                  Scroll horizontally to browse 200 states.
+                  {snapshots.length === 1
+                    ? "This project has one state, so the report covers that PR only."
+                    : `Scroll horizontally to browse ${countStates(snapshots.length)}.`}
                 </p>
                 <details className="text-ui-compact font-semibold font-ui mt-4 cursor-pointer">
                   <summary>View state details</summary>

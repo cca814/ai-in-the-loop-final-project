@@ -206,7 +206,7 @@ describe('web page in a browser', { skip: !baseURL && 'set TIMELINE_TEST_URL to 
       await loadProject(page);
       const slider = page.getByRole('slider', { name: 'Report period' });
       assert.equal(await slider.inputValue(), '199', 'starts at the latest State');
-      await page.getByText('PR #200 - #200 · 1 states', { exact: true }).waitFor();
+      await page.getByText('PR #200 - #200 · 1 state', { exact: true }).waitFor();
 
       // Keyboard selection moves the start, scrolls it into view and names the PR.
       await slider.focus();
