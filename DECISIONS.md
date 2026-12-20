@@ -416,3 +416,11 @@ Brian also approved #7, #10, #11, #15, #16, #18, #19, #20, #27, #32, #33, #34, #
 **Who:** Brian.
 
 **Why:** In session 02 (2026-12-19) the picker said "No projects available" until the project appeared, which made the tester think the setup was missing something, and the panel showed "1 states" next to an instruction to browse 200 States, so the tester could not tell whether more history should be there. Both texts were wrong for the page's actual state. Rejected for now: the larger changes the sessions asked for, which need design work beyond fixing the text.
+
+## 2026-12-21 — README verification
+
+**What:** Aron followed the [README](README.md) from start to finish and successfully ran the full project.
+
+**Who:** Aron.
+
+**Why:** Aron wanted to check whether the README covered every step a new contributor would need to set up and run the full project.
