@@ -406,3 +406,13 @@ Brian also approved #7, #10, #11, #15, #16, #18, #19, #20, #27, #32, #33, #34, #
 **Who:** Brian.
 
 **Why:** Steward turns did not rotate as planned, so each review is recorded with a link.
+
+## 2026-12-20 — Project picker and history text after user feedback
+
+**What:** Fixed two problems from the user feedback sessions in `slide-generator/components/ProjectDetails.tsx`. While the project list loads, the picker now says "Loading projects…" instead of "No projects available". The hint under the timeline gives the real number of loaded States instead of the fixed "Scroll horizontally to browse 200 states.", and a project with one State says that the report covers that PR only. State counts are singular for one State ("1 state").
+
+**Outcome:** `npm test` passes (50 tests, the browser suite skipped without `TIMELINE_TEST_URL`), and the type check and lint are clean. The browser test now expects "1 state". The other suggestions from the two sessions are still open: an explanation and next step when the list is really empty, choosing both ends of the range, audience presets, a less technical PM report, export of an earlier deck, and the review comment leading with the decision.
+
+**Who:** Brian.
+
+**Why:** In session 02 (2026-12-19) the picker said "No projects available" until the project appeared, which made the tester think the setup was missing something, and the panel showed "1 states" next to an instruction to browse 200 States, so the tester could not tell whether more history should be there. Both texts were wrong for the page's actual state. Rejected for now: the larger changes the sessions asked for, which need design work beyond fixing the text.
